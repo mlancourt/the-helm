@@ -186,6 +186,8 @@ CORS: allow `https://helm.lannyai.com` (the page, v1.30.0), `https://mlancourt.g
 
 **v1.52.0 (2026-11-20) — Site Pulse's face is the weekly scoreboard (`wss_traffic`, helm-v82).** Matt, 2026-11-20: this 7 days against the previous 7 and the 4-week average, in red / yellow / green, on the tile he opens every day. The engine's `weekly` block (built once by the vault's `site-pulse.py`, the same numbers Mission Control's weekly digest carries) replaces the one-day row face: six rows toned on `ratio` (0.95 / 0.80), the previous-7 change as a faint arrow, yesterday in one footer line, the full table and the flagged searches behind the tap. Vault spec `Site-Pulse-Scoreboard-Spec.md` SB1–SB12; the tile's contract row above is the rule.
 
+**v1.52.1 (2026-11-22) — Watching: a show with no aired episode is never new (`entertainment`, helm-v83).** Matt, 2026-11-22: the Watching chip came back after he opened the face. Mechanism: an item with no arrival stamp fell back to the face `updated_at`, and the watching face restamps on every hourly engine pass, so an announced-but-unaired show (`last: null`) re-announced itself every hour. Now `itemIsNew` returns false for a watching row with no `last.air_date`; it counts the day its first episode airs. The face-level fallback stays for Top 5 and Listening, whose `updated_at` moves only when their content does. Page only; tests updated.
+
 Every tile supports **long-press / right-click → "Explain"** → opens `ask` with `tile_id` + that tile's `data` pinned.
 
 ## agent/ — the brain (Phase 2, vault spec `Brain-Service-Spec.md`, A1–A10)
