@@ -165,6 +165,9 @@ function newerThan(stamp, sinceIso) {
 function itemIsNew(faceKey, item, sinceIso, faceFresh) {
   if (!sinceIso) return true; // never opened on this device
   const stamp = ARRIVED[faceKey] ? ARRIVED[faceKey](item) : null;
+  // A show with no aired episode has not arrived. The watching face restamps
+  // on every engine pass, so the face fallback would re-announce it hourly.
+  if (faceKey === 'watching' && !stamp) return false;
   const verdict = newerThan(stamp, sinceIso);
   return verdict === null ? faceFresh : verdict;
 }

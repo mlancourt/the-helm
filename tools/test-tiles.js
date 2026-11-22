@@ -1152,9 +1152,8 @@ async function main() {
     console.log('\nentertainment — counts against lastOpened');
     //
     // Opened ten days ago. Of the watching rows, only the one whose last
-    // episode aired since then is new; the row with no `last` at all has no
-    // arrival stamp of its own and falls back to the face, which is older
-    // still. Of the podcasts, the recent instant and the recent date-only both
+    // episode aired since then is new; the row with no `last` at all has not
+    // arrived and never counts. Of the podcasts, the recent instant and the recent date-only both
     // count; the twelve-day-old one does not.
     const SINCE = daysAgoIso(10);
     const counted = entTile({
@@ -1186,8 +1185,9 @@ async function main() {
     check('watching counts only what aired since it was last opened', chipOf(entBtns(seen)[0]).textContent === '1 new', chipOf(entBtns(seen)[0])?.textContent);
     check('podcasts counts instants and date-only alike', chipOf(entBtns(seen)[1]).textContent === '2 new', chipOf(entBtns(seen)[1])?.textContent);
 
-    // An item with no arrival stamp of its own falls back to the face: the
-    // same payload, with a face that refreshed since the last open.
+    // The watching face restamps every engine pass, so a row with no aired
+    // episode must not follow it: the same payload, with a face that
+    // refreshed since the last open, still counts one.
     const freshFace = JSON.parse(JSON.stringify(counted.data));
     freshFace.watching.updated_at = daysAgoIso(1);
     const fell = withStorage(fakeStorage({ watching: SINCE }), () => {
@@ -1195,7 +1195,7 @@ async function main() {
       ent.render(r, entTile(freshFace), { id: 'entertainment', actions: {} });
       return r;
     });
-    check('an item with no stamp of its own follows the face', chipOf(entBtns(fell)[0]).textContent === '2 new', chipOf(entBtns(fell)[0])?.textContent);
+    check('a show with no aired episode never counts, even when the face refreshed', chipOf(entBtns(fell)[0]).textContent === '1 new', chipOf(entBtns(fell)[0])?.textContent);
 
     // Never opened here, storage blocked, storage full of junk — all three
     // mean the same thing, and it is never "nothing new".
