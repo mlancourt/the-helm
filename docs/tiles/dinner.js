@@ -13,8 +13,8 @@
  * disagree. Dates are Central 'YYYY-MM-DD' strings compared as strings, never
  * parsed (rule 7).
  *
- * The HIT / MISS buttons lived here until 2026-09-18. Matt rules verdicts
- * during the Meal Planner's approval pass, and only on new recipes, so the
+ * The HIT / MISS buttons lived here until 2026-09-18. Matt gives verdicts
+ * to Hunter, who keeps the meal plan, and only on new recipes, so the
  * board carried a write affordance that duplicated a decision made elsewhere.
  * Removed rather than hidden. The `meal_verdict` event type stays defined in
  * the Worker and handled by the engine — dormant plumbing, not dead code — so
