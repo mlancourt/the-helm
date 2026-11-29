@@ -863,7 +863,7 @@ output. **Never add a function to `fmt.js` that passes a date-only string to
 ### Writes are proposals
 
 There is no write affordance on the board today: the dinner tile went
-read-only in v1.5.1 (verdicts are ruled in the Meal Planner's approval pass,
+read-only in v1.5.1 (verdicts go to Hunter, who keeps the meal plan,
 not here), so every event now arrives through the ask panel's build-request
 offer. The machinery is unchanged and still the rule for anything that files
 one — a submitted write is badged **pending** and never rendered as applied,
