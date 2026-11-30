@@ -12,7 +12,8 @@
  *   total_over    win   the moment the total clears the line
  *   total_under   lose  the moment the total clears the line
  *   team_total_*  the same, on the pick side's score alone
- *   spread_1h     decided at halftime, or once the third period starts
+ *   spread_1h     decided at halftime, or once the second half starts (period 3;
+ *                 period 2 in men's college basketball, whose halves ARE periods)
  *   anytime_td    win   on the scoring play; LOSS only at the final whistle
  *   anytime_goal  same (still behind its flag)
  *   btts          win   as soon as both sides are on the board; LOSS at post
@@ -168,7 +169,9 @@ function hasWord(hay, word) {
  *     most that can be known from it
  */
 function nameHits(playText, player) {
-  const want = surname(player);
+  // H-15: the surname is folded the way the play text is — "O'Brien" and
+  // "Ibáñez" read "obrien" and "ibanez" on both sides, or they never meet.
+  const want = norm(surname(player));
   if (!want) return false;
 
   const hay = norm(scorerText(playText));
@@ -270,10 +273,22 @@ function atHalftime(game) {
   return /halftime|half time/i.test(`${game.statusName || ''} ${game.detail || ''}`);
 }
 
-/** First-half total for one side. Soccer has no linescores, so this is []. */
-function firstHalf(side) {
+/**
+ * How many periods make the first half (H-14). Men's college basketball is
+ * played in two halves, so its first half is period 1 alone; every other
+ * league here plays quarters (or is not graded by half) and keeps two.
+ */
+const HALF_PERIODS = { 'basketball/mens-college-basketball': 1 };
+export function halfPeriods(league) {
+  return HALF_PERIODS[String(league || '').toLowerCase()] || 2;
+}
+
+/** First-half total for one side: its first `periods` linescores. Soccer has no linescores, so this is 0. */
+function firstHalf(side, periods = 2) {
   const ls = Array.isArray(side.linescores) ? side.linescores : [];
-  return (Number(ls[0]) || 0) + (Number(ls[1]) || 0);
+  let sum = 0;
+  for (let i = 0; i < periods; i++) sum += Number(ls[i]) || 0;
+  return sum;
 }
 
 const fmtLine = (n) => (Number(n) > 0 ? `+${n}` : String(n));
@@ -322,11 +337,14 @@ function gradeSpread(ticket, game, { half = false } = {}) {
     if (!pick.linescores.length && game.state !== 'pre') {
       return r('unsupported', 'N/A', 'no period scores in this feed');
     }
-    pickScore = firstHalf(pick);
-    oppScore = firstHalf(opp);
-    // B3: the first half is over at halftime — not when the third period's
-    // clock starts, and certainly not at the final whistle.
-    decided = game.period >= 3 || atHalftime(game) || game.state === 'post';
+    const periods = halfPeriods(ticket.league || game.league);
+    pickScore = firstHalf(pick, periods);
+    oppScore = firstHalf(opp, periods);
+    // B3: the first half is over at halftime — not when the next period's
+    // clock starts, and certainly not at the final whistle. H-14: "the next
+    // period" is the league's: period 2 in college basketball, 3 elsewhere,
+    // and every period after it stays decided, so a result never un-locks.
+    decided = game.period > periods || atHalftime(game) || game.state === 'post';
     scope = 'first half';
   }
 

@@ -31,7 +31,7 @@ function check(name, cond, detail) {
 }
 
 /** Install a fetch stub that records every call. */
-function stubFetch({ scoreboards = {}, summaries = {}, fail = new Set() } = {}) {
+function stubFetch({ scoreboards = {}, summaries = {}, fail = new Set(), failSummary = new Set() } = {}) {
   const calls = [];
   globalThis.fetch = async (url) => {
     calls.push(String(url));
@@ -46,6 +46,7 @@ function stubFetch({ scoreboards = {}, summaries = {}, fail = new Set() } = {}) 
     }
     if (u.pathname.endsWith('/summary')) {
       const id = u.searchParams.get('event');
+      if (failSummary.has(id)) throw new Error('summary down');
       return { ok: true, json: async () => summaries[id] || {} };
     }
     return { ok: false, status: 404, json: async () => ({}) };
@@ -418,6 +419,90 @@ const snapshotWith = (tickets, leagues = null, dateCt = null) => {
     check('a healthy league still grades', got.grades.get('b').state === 'win');
     check('the dead league degrades to no-match', got.grades.get('a').state === 'pre');
     check('partial failure is flagged', got.error === 'some feeds unavailable');
+  }
+
+  // ------------------------------ a failed tick keeps the last good grade (H-13)
+  //
+  // One league's call, or one summary, failing for a tick must not regrade a
+  // ticket against nothing. It keeps its last good grade — the SAME object,
+  // so the tile's flip-pulse table (B8, keyed on the state it saw last) sees
+  // no move — and its game, and is regraded on the next tick that has data.
+  console.log('\na failed tick keeps the last good grade (H-13)');
+  {
+    const both = [tkt({ id: 'a' }), tkt({ id: 'b', league: 'baseball/mlb', espn_event_id: mlbPost.id, side: 'away' })];
+    stubFetch({ scoreboards: { 'football/nfl': [nflPost], 'baseball/mlb': [mlbPost] } });
+    let got = null;
+    const band = createLiveBand((s) => (got = s));
+    await band.runOnce(snapshotWith(both));
+    const good = got.grades.get('a');
+    check('baseline: the NFL ticket is a WIN', good.state === 'win');
+
+    stubFetch({ scoreboards: { 'baseball/mlb': [mlbPost] }, fail: new Set(['football/nfl']) });
+    const res = await band.runOnce(snapshotWith(both));
+    check('its scoreboard fails: the WIN is held, not PRE "no ESPN event matched"', got.grades.get('a').state === 'win', got.grades.get('a').why);
+    check('  …the very same grade object, so no flip pulse can fire', got.grades.get('a') === good);
+    check('  …and its game is still on the board', got.games.has(String(nflPost.id)));
+    check('  …the healthy league still grades', got.grades.get('b').state === 'win');
+    check('  …and the partial failure is still flagged', got.error === 'some feeds unavailable');
+    check('  …and the loop keeps going to retry it', nextDelay(res) !== 0);
+
+    stubFetch({ scoreboards: { 'football/nfl': [asLive(nflPost)], 'baseball/mlb': [mlbPost] } });
+    await band.runOnce(snapshotWith(both));
+    check('the next tick with data regrades it', got.grades.get('a') !== good && got.grades.get('a').state === 'lead');
+  }
+  {
+    const atd = [tkt({ id: 'td', market: 'anytime_td', player: 'Chase Brown' })];
+    stubFetch({ scoreboards: { 'football/nfl': [asLive(nflPost)] }, summaries: { [nflPost.id]: { scoringPlays: FIX.nfl_scoring_plays } } });
+    let got = null;
+    const band = createLiveBand((s) => (got = s));
+    await band.runOnce(snapshotWith(atd));
+    const good = got.grades.get('td');
+    check('baseline: the anytime TD is a WIN on the scoring play', good.state === 'win');
+    stubFetch({ scoreboards: { 'football/nfl': [asLive(nflPost)] }, failSummary: new Set([String(nflPost.id)]) });
+    await band.runOnce(snapshotWith(atd));
+    check('its summary fails: the WIN is held, not "waiting on scoring plays"', got.grades.get('td') === good, got.grades.get('td').why);
+    check('  …the scoreboard was fine, so no error flag', got.error === null);
+  }
+  {
+    const atd = [tkt({ id: 'td', market: 'anytime_td', player: 'Chase Brown' })];
+    stubFetch({ scoreboards: { 'football/nfl': [asLive(nflPost)] }, summaries: { [nflPost.id]: { scoringPlays: [] } } });
+    let got = null;
+    const band = createLiveBand((s) => (got = s));
+    await band.runOnce(snapshotWith(atd));
+    const trail = got.grades.get('td');
+    stubFetch({ scoreboards: { 'football/nfl': [nflPost] }, failSummary: new Set([String(nflPost.id)]) });
+    const res = await band.runOnce(snapshotWith(atd));
+    check('a TRAILING scorer whose summary fails at the final is held, not called', got.grades.get('td') === trail && trail.state === 'trail');
+    check('  …and the loop does not stop on a final it could not read', nextDelay(res) === PRE_MS);
+  }
+  {
+    const parlay = [{ id: 'p', market: 'parlay', stake_u: 1, league: 'football/nfl', espn_event_id: nflPost.id,
+      games: [{ game: 'TB @ CIN', league: 'football/nfl', espn_event_id: nflPost.id }],
+      legs: [{ label: 'Chase Brown ATD', market: 'anytime_td', player: 'Chase Brown' }] }];
+    stubFetch({ scoreboards: { 'football/nfl': [nflPost] }, summaries: { [nflPost.id]: { scoringPlays: FIX.nfl_scoring_plays } } });
+    let got = null;
+    const band = createLiveBand((s) => (got = s));
+    await band.runOnce(snapshotWith(parlay, ['baseball/mlb'], MLB_DAY));
+    const good = got.grades.get('p');
+    check('baseline: the parlay grades', good && good.state === 'win', good && good.state);
+    stubFetch({ scoreboards: { 'football/nfl': [nflPost] }, failSummary: new Set([String(nflPost.id)]) });
+    await band.runOnce(snapshotWith(parlay, ['baseball/mlb'], MLB_DAY));
+    check('a parlay whose game summary fails holds its grade', got.grades.get('p') === good);
+    stubFetch({ scoreboards: { 'baseball/mlb': [] }, fail: new Set(['football/nfl']) });
+    await band.runOnce(snapshotWith(parlay, ['baseball/mlb'], MLB_DAY));
+    check('a parlay whose game scoreboard fails holds its grade and its game', got.grades.get('p') === good && got.games.has(String(nflPost.id)));
+  }
+  {
+    // The first tick ever, failing: nothing to hold, so today's degrade stands.
+    stubFetch({ scoreboards: { 'football/nfl': [asLive(nflPost)] }, failSummary: new Set([String(nflPost.id)]) });
+    let got = null;
+    const band = createLiveBand((s) => (got = s));
+    await band.runOnce(snapshotWith([tkt({ id: 'td', market: 'anytime_td', player: 'Chase Brown' })]));
+    check('a first-ever summary failure still reads "waiting on scoring plays"', got.grades.get('td').state === 'pre' && /waiting on scoring plays/.test(got.grades.get('td').why));
+    stubFetch({ scoreboards: { 'baseball/mlb': [mlbPost] }, fail: new Set(['football/nfl']) });
+    const band2 = createLiveBand((s) => (got = s));
+    await band2.runOnce(snapshotWith([tkt({ id: 'a' }), tkt({ id: 'b', league: 'baseball/mlb', espn_event_id: mlbPost.id, side: 'away' })]));
+    check('a first-ever scoreboard failure still degrades to no-match', got.grades.get('a').state === 'pre' && /no ESPN event matched/.test(got.grades.get('a').why));
   }
 
   // ----------------------------------------------------- live scheduling

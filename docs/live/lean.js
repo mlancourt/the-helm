@@ -138,7 +138,11 @@ function bell(ticket, grade, game, progress, p0, table) {
   let r = 1 - progress;
   if (market === 'spread_1h') {
     sigma *= Math.SQRT1_2;
-    // The grader's halftime lock decides it from there.
+    // The first half is half the game in every league priced here — two
+    // quarters, or the one period of a college basketball half (H-14) — so
+    // this is the share of the half still to play, and `m` is the grader's
+    // margin on that league's half. The grader's halftime lock decides it
+    // from there.
     r = clamp(1 - 2 * progress, R_FLOOR, 1);
   }
   if (game.state === 'in') r = Math.max(r, R_FLOOR);

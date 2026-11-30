@@ -470,6 +470,70 @@ function check(name, cond, detail) {
   check('no regression: a hockey ML level at a final is still PUSH', st({ id: 'h', league: 'hockey/nhl', market: 'ml', side: 'home' }, { ...NFL_TIE, league: 'hockey/nhl' }) === 'push');
   check('no regression: a baseball ML level at a final is still PUSH', st({ id: 'b', league: 'baseball/mlb', market: 'ml', side: 'home' }, { ...MLB, home: { ...MLB.home, score: 6 } }) === 'push');
 
+  // ----------------------------------------- college first half (H-14)
+  //
+  // Men's college basketball plays two halves, so ITS first half is period 1
+  // alone. Invented numbers, marked as such: HCG 40–30 RFO at the half, RFO
+  // wins the second half 45–30, 75–70 final. HCG −5.5 for the half won by 4.5
+  // and must read WIN at the half, through the second half and at the final;
+  // RFO +5.5 for the half lost and must stay LOSS — the old sum of two
+  // periods read the whole game and flipped both by the final.
+  console.log('\ncollege basketball first half (H-14) — invented HCG 40–30 RFO at the half, 70–75 final');
+  const CBB = 'basketball/mens-college-basketball';
+  const cbb = (state, period, hLs, aLs, over = {}) => ({
+    ...NFL, league: CBB, state, completed: state === 'post', period, clock: over.clock || '0:00', detail: over.detail || '', statusName: over.statusName || '',
+    home: { ...NFL.home, abbr: 'HCG', score: hLs.reduce((a, b) => a + b, 0), linescores: hLs },
+    away: { ...NFL.away, abbr: 'RFO', score: aLs.reduce((a, b) => a + b, 0), linescores: aLs },
+  });
+  const C_MID1 = cbb('in', 1, [22], [18], { clock: '5:00', detail: '1st 5:00' });
+  const C_HALF = cbb('in', 1, [40], [30], { detail: 'Halftime', statusName: 'STATUS_HALFTIME' });
+  const C_MID2 = cbb('in', 2, [40, 12], [30, 25], { clock: '11:20', detail: '2nd 11:20' });
+  const C_FINAL = cbb('post', 2, [40, 30], [30, 45], { detail: 'Final' });
+  const C_OT = cbb('post', 3, [40, 28, 9], [30, 38, 11], { detail: 'Final/OT' });
+  const c1 = (side, line) => ({ id: 'c1', league: CBB, market: 'spread_1h', side, line });
+  check('halfPeriods: college basketball is 1, the NBA and NFL 2, unknown 2',
+    G.halfPeriods(CBB) === 1 && G.halfPeriods('basketball/nba') === 2 && G.halfPeriods('football/nfl') === 2 && G.halfPeriods('') === 2);
+  check('mid first half: a lean off period 1 (22−18−2.5 = +1.5)', lb(c1('home', -2.5), C_MID1) === 'COVERING' && mg(c1('home', -2.5), C_MID1) === 1.5);
+  check('halftime: HCG −5.5 WIN (40−30−5.5 = +4.5)', st(c1('home', -5.5), C_HALF) === 'win' && mg(c1('home', -5.5), C_HALF) === 4.5);
+  check('halftime: RFO +5.5 LOSS', st(c1('away', 5.5), C_HALF) === 'lose');
+  check('mid second half: the WIN stays WIN, off the first half alone', st(c1('home', -5.5), C_MID2) === 'win' && mg(c1('home', -5.5), C_MID2) === 4.5,
+    `${st(c1('home', -5.5), C_MID2)} ${mg(c1('home', -5.5), C_MID2)}`);
+  check('mid second half: the LOSS stays LOSS', st(c1('away', 5.5), C_MID2) === 'lose');
+  check('final: still WIN for the bet that won the half', st(c1('home', -5.5), C_FINAL) === 'win' && /first half/.test(gradeTicket(c1('home', -5.5), C_FINAL).why));
+  check('final: still LOSS for the bet that lost it', st(c1('away', 5.5), C_FINAL) === 'lose');
+  check('overtime final: still the first half', st(c1('home', -5.5), C_OT) === 'win' && mg(c1('home', -5.5), C_OT) === 4.5);
+  check('the game\'s league alone decides it when the ticket carries none', st({ id: 'c', market: 'spread_1h', side: 'home', line: -5.5 }, C_MID2) === 'win');
+  // NBA and NFL keep two periods.
+  const nba = (state, period, hLs, aLs, over = {}) => ({ ...cbb(state, period, hLs, aLs, over), league: 'basketball/nba' });
+  const n1 = (side, line) => ({ id: 'n1', league: 'basketball/nba', market: 'spread_1h', side, line });
+  check('NBA Q2: the half is two quarters and still a lean', lb(n1('home', -3.5), nba('in', 2, [28, 20], [25, 18], { clock: '6:00', detail: 'Q2 6:00' })) === 'COVERING'
+    && mg(n1('home', -3.5), nba('in', 2, [28, 20], [25, 18], { clock: '6:00' })) === 1.5);
+  check('NBA Q3: decided off Q1+Q2', st(n1('home', -3.5), nba('in', 3, [28, 30, 5], [25, 30, 9], { clock: '9:00' })) === 'lose'
+    && mg(n1('home', -3.5), nba('in', 3, [28, 30, 5], [25, 30, 9])) === -0.5);
+  check('NFL unchanged: Q2 lean, Q3 WIN off 24–10', lb(h1('home', -13.5), q2) === 'COVERING' && st(h1('home', -13.5), q3) === 'win' && mg(h1('home', -13.5), q3) === 0.5);
+
+  // ------------------------------------- folded scorer names (H-15)
+  //
+  // Invented players and plays. The play text is folded (accents off,
+  // apostrophes out); the wanted surname now is too, so an apostrophe or an
+  // accent on either side still meets.
+  console.log('\nscorer names with apostrophes and accents (H-15) — invented plays');
+  const INV_PLAYS = { scoringPlays: [
+    { type: { abbreviation: 'TD', text: 'Passing Touchdown' }, text: "Dylan O'Brien 12 Yd pass from Invented Passer (Invented Kicker Kick)", homeScore: 7, awayScore: 0, period: { number: 1 } },
+    { type: { abbreviation: 'TD', text: 'Rushing Touchdown' }, text: 'Javier Ibáñez 3 Yd Run (Invented Kicker Kick)', homeScore: 14, awayScore: 0, period: { number: 2 } },
+  ] };
+  for (const name of ["D. O'Brien", "O'Brien", 'Dylan O’Brien', "Dylan O'Brien", 'J. Ibáñez', 'Ibáñez', 'Ibanez', 'Javier Ibanez']) {
+    check(`anytime TD on "${name}" is a WIN`, st(td(name), NFL, INV_PLAYS) === 'win', gradeTicket(td(name), NFL, INV_PLAYS).why);
+  }
+  check('a different apostrophe surname is not credited ("D. O\'Neil")', st(td("D. O'Neil"), NFL, INV_PLAYS) === 'lose');
+  check('a different first name on the same surname is not credited ("Kevin O\'Brien")', st(td("Kevin O'Brien"), NFL, INV_PLAYS) === 'lose');
+  check('the passer named in the text is still not credited', st(td('Invented Passer'), NFL, INV_PLAYS) === 'lose');
+  const goalOf = (name) => ({ keyEvents: [{ scoringPlay: true, type: { text: 'Goal' }, period: { number: 1 }, clock: { displayValue: "23'" },
+    participants: [{ athlete: { displayName: name } }], shortText: `${name} Goal` }] });
+  const ag2 = (player) => ({ id: 'ag', league: 'soccer/eng.1', market: 'anytime_goal', player });
+  check('anytime goal: "Luis Ibañez" on the slip, "Luis Ibáñez" in the feed', st(ag2('Luis Ibañez'), SOC, goalOf('Luis Ibáñez')) === 'win');
+  check('anytime goal: "S. O\'Hara" on the slip, "Sean O’Hara" in the feed', st(ag2("S. O'Hara"), SOC, goalOf('Sean O’Hara')) === 'win');
+
   console.log(`\n${pass} passed, ${failures.length} failed`);
   if (failures.length) {
     console.log('failed:\n  - ' + failures.join('\n  - '));

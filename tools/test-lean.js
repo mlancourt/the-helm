@@ -169,6 +169,32 @@ const near = (a, b, tol = 0.01) => typeof a === 'number' && Math.abs(a - b) <= t
   const h1p = pOf(h1, h1g);
   check('1H spread at the last second of the half: finite (r clamps at 0.02)', Number.isFinite(h1p) && h1p > 0.9, String(h1p));
 
+  // ----------------------------------------- college first half (H-14)
+  //
+  // The lean reads the half through the grader's margin and the clock: r is
+  // the share of the FIRST HALF still to play, 1 − 2·progress, which holds in
+  // every league whose first half is half the game — and men's college
+  // basketball's first half is period 1. Invented numbers.
+  console.log('\ncollege basketball first half (H-14) — the lean follows the grader');
+  const CBB = 'basketball/mens-college-basketball';
+  const c1 = tk({ league: CBB, market: 'spread_1h', line: -2.5, p0: 0.5 });
+  const cbbG = (period, clock, hLs, aLs) => game(CBB, hLs.reduce((a, b) => a + b, 0), aLs.reduce((a, b) => a + b, 0), {
+    period, clock, home: { abbr: 'HOM', score: hLs.reduce((a, b) => a + b, 0), linescores: hLs },
+    away: { abbr: 'AWY', score: aLs.reduce((a, b) => a + b, 0), linescores: aLs } });
+  const mid1 = cbbG(1, '5:00', [22], [18]);   // 5 of the half's 20 minutes left: r = 0.25, margin 22−18−2.5 = +1.5
+  const p1 = pOf(c1, mid1);
+  check('mid first half: priced off the period-1 margin with r = 0.25', Number.isFinite(p1) && p1 > 0.5 && p1 < 1, String(p1));
+  check('  …the same number the bell gives for margin +1.5 at r = 0.25',
+    near(p1, leanProb(c1, { state: 'lead', margin: 1.5 }, mid1).p, 1e-9) && GR.gradeTicket(c1, mid1).margin === 1.5);
+  const mid2 = cbbG(2, '11:20', [22, 30], [18, 40]);   // the half is over: HOM won it 22–18; the game is 52–58
+  check('mid second half: the grader has locked the half, so the lean is the lock (p = 1)', leanProb(c1, gradeTicket(c1, mid2), mid2)?.p === 1,
+    JSON.stringify(gradeTicket(c1, mid2)));
+  const away1 = tk({ league: CBB, market: 'spread_1h', side: 'away', line: 2.5, p0: 0.5 });
+  check('  …and the bet that lost the half is p = 0, not a second-half lean', leanProb(away1, gradeTicket(away1, mid2), mid2)?.p === 0);
+  const nbaH = tk({ league: 'basketball/nba', market: 'spread_1h', line: -2.5, p0: 0.5 });
+  const nbaQ2 = game('basketball/nba', 48, 43, { period: 2, clock: '6:00', home: { abbr: 'HOM', score: 48, linescores: [28, 20] }, away: { abbr: 'AWY', score: 43, linescores: [25, 18] } });
+  check('NBA Q2 unchanged: still a lean on the two-quarter half', (() => { const x = pOf(nbaH, nbaQ2); return Number.isFinite(x) && x > 0 && x < 1; })());
+
   // ------------------------------------------------------------- locks
   console.log('\nlocks win (B31)');
   const any = tk({ league: 'football/nfl', market: 'spread', line: -3.5, p0: 0.52 });

@@ -73,6 +73,15 @@ export function nextDelay({ anyLive, anyPre }) {
 }
 
 /**
+ * The `dates=` a ticket (or one parlay game) is fetched on: the leading
+ * YYYY-MM-DD of its kick_ct, by string ops only (RULE 7), else today. One
+ * function, so the plan and the failed-call check (H-13) cannot disagree.
+ */
+function ticketDay(kick, today) {
+  return compactCtDate(String(kick || '').slice(0, 10)) || today;
+}
+
+/**
  * What the current snapshot needs from ESPN: the tickets to grade, the leagues
  * to board, and the deduped list of scoreboard calls that covers both.
  *
@@ -110,12 +119,11 @@ export function requirements(snapshot, now = new Date()) {
       // plan, each on ITS OWN kick date, coalesced with everything else.
       // The ticket's own league/espn_event_id are games[0]'s and add nothing.
       for (const g of parlayGames(t)) {
-        add(String(g.league || ''), compactCtDate(String(g.kick_ct || '').slice(0, 10)) || ticketDate);
+        add(String(g.league || ''), ticketDay(g.kick_ct, ticketDate));
       }
       continue;
     }
-    const day = compactCtDate(String(t?.kick_ct || '').slice(0, 10)) || ticketDate;
-    add(String(t?.league || ''), day);
+    add(String(t?.league || ''), ticketDay(t?.kick_ct, ticketDate));
   }
 
   const leagues = [];
@@ -183,6 +191,7 @@ export function createLiveBand(onUpdate, deps = {}) {
 
     const results = new Map(); // "league|date" -> events
     const games = new Map();
+    const failedCalls = new Set(); // "league|date" whose scoreboard failed this tick (H-13)
     let failures = 0;
 
     // One call per (league, date). A league that fails does not sink the rest.
@@ -194,6 +203,7 @@ export function createLiveBand(onUpdate, deps = {}) {
           for (const e of events) games.set(e.id, e);
         } catch {
           failures++;
+          failedCalls.add(`${league}|${date}`);
         }
       })
     );
@@ -226,6 +236,7 @@ export function createLiveBand(onUpdate, deps = {}) {
     // AND that game is actually under way. Pre-game summaries carry no
     // scoringPlays key at all, so there would be nothing to learn.
     const summaryFor = new Map();
+    const failedSummaries = new Set(); // event ids whose summary failed this tick (H-13)
     const wanted = new Map();
     for (const t of req.tickets) {
       if (!NEEDS_SUMMARY.has(t.market)) continue;
@@ -242,22 +253,53 @@ export function createLiveBand(onUpdate, deps = {}) {
         try {
           summaryFor.set(eventId, await fetchSummary(league, eventId));
         } catch {
-          // Leave it unset: the grader reports "waiting on scoring plays"
-          // rather than claiming the player did not score.
+          // Leave it unset: with no earlier grade the grader reports "waiting
+          // on scoring plays" rather than claiming the player did not score;
+          // with one, the ticket holds it (H-13, below).
+          failedSummaries.add(eventId);
         }
       })
     );
 
     if (gen !== generation) return { anyLive: false, anyPre: false };
 
+    // H-13: a ticket whose data did not arrive THIS tick — its scoreboard
+    // call failed and its game is missing, or a summary it needs failed —
+    // keeps its last good grade and game, and is regraded only on a tick
+    // that has the data. Regrading it against nothing read a locked WIN as
+    // PRE "no ESPN event matched" for twenty seconds and fired the flip pulse
+    // twice. A ticket with no earlier grade degrades exactly as before.
+    const callFailed = (league, kick) => failedCalls.has(`${league}|${ticketDay(kick, req.ticketDate)}`);
+    const lastGame = (id) => live.games.get(String(id)) || null;
     const grades = new Map();
+    let heldAny = false;
     for (const t of req.tickets) {
+      const prior = live.grades.get(t.id);
       if (isParlay(t)) {
-        const slots = parlaySlots.get(t.id).map((g) => ({ game: g, summary: g ? summaryFor.get(g.id) : undefined }));
-        grades.set(t.id, gradeParlay(t, slots));
+        const slots = parlaySlots.get(t.id);
+        const gs = parlayGames(t);
+        const missing = slots.some((g, i) => !g && callFailed(String(gs[i].league || ''), gs[i].kick_ct));
+        if (prior && (missing || slots.some((g) => g && failedSummaries.has(g.id)))) {
+          const held = slots.map((g, i) => g || lastGame(gs[i].espn_event_id));
+          for (const g of held) if (g && !games.has(g.id)) games.set(g.id, g);
+          parlaySlots.set(t.id, held);
+          grades.set(t.id, prior);
+          heldAny = true;
+          continue;
+        }
+        grades.set(t.id, gradeParlay(t, slots.map((g) => ({ game: g, summary: g ? summaryFor.get(g.id) : undefined }))));
         continue;
       }
       const g = ticketGame.get(t.id);
+      const missing = !g && callFailed(String(t.league || ''), t.kick_ct);
+      if (prior && (missing || (g && failedSummaries.has(g.id)))) {
+        const held = g || lastGame(t.espn_event_id);
+        if (held && !games.has(held.id)) games.set(held.id, held);
+        ticketGame.set(t.id, held);
+        grades.set(t.id, prior);
+        heldAny = true;
+        continue;
+      }
       grades.set(t.id, gradeTicket(t, g, g ? summaryFor.get(g.id) : undefined));
     }
 
@@ -316,6 +358,9 @@ export function createLiveBand(onUpdate, deps = {}) {
       if (g.state === 'in') anyLive = true;
       else if (g.state === 'pre') anyPre = true;
     }
+    // A held ticket is owed a retry: never let the loop stop on it, the way a
+    // tick where every call failed holds its cadence above.
+    if (heldAny && !anyLive) anyPre = true;
     lastAnyLive = anyLive;
     return { anyLive, anyPre };
   }
