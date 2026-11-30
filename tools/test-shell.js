@@ -616,6 +616,120 @@ console.log('\nsubhead never contains me.name');
     }
   }
 
+  // The load path (review 2026-11-30, S3). Same move as ownsErrorLine above:
+  // the SHIPPED functions are pulled out of app.js and run against stubs, so
+  // the behaviour is asserted, not the spelling.
+  //   H-26  a 401 is never papered over with the cache — it reaches the gate
+  //   H-27  GETs time out at 15 s, and the saved board is painted first
+  //   H-28  a snapshot the service worker served from its cache is offline
+  console.log('\nthe load path: 401 → gate, GETs time out, the saved board first, the SW copy is offline');
+  {
+    const SRC = stripJsComments(APP);
+    const fnSrc = (name) => (SRC.match(new RegExp(`(?:async )?function ${name}\\([^)]*\\)\\s*\\{[\\s\\S]*?\\n\\}`)) || [''])[0];
+    const constSrc = (name) => (SRC.match(new RegExp(`const ${name} = [^;]+;`)) || [''])[0];
+    for (const n of ['api', 'timeoutSignal', 'loadData', 'paintCached', 'refresh']) check(`app.js defines ${n}()`, fnSrc(n).length > 0);
+    check('the GET timeout is 15 s', /const GET_TIMEOUT_MS = 15_?000;/.test(constSrc('GET_TIMEOUT_MS')), constSrc('GET_TIMEOUT_MS'));
+
+    // ---- api()
+    const makeApi = (fetchImpl, AbortSignalStub) =>
+      new Function(
+        'fetch',
+        'AbortSignal',
+        `const token = 'tok'; const API = 'https://w.test'; ${constSrc('GET_TIMEOUT_MS')}\n${fnSrc('timeoutSignal')}\n${fnSrc('api')}\nreturn api;`
+      )(fetchImpl, AbortSignalStub);
+    const respond = (status, body, headers = {}) => ({ ok: status >= 200 && status < 300, status, headers: new Headers(headers), text: async () => JSON.stringify(body) });
+    const timeouts = [];
+    const AS = { timeout: (ms) => (timeouts.push(ms), { fake: 'signal', ms }) };
+    const seen = [];
+    const api = makeApi(async (url, init) => (seen.push(init), respond(200, { ok: 1 })), AS);
+    await api('/api/data');
+    check('a GET carries a timeout signal', seen[0].signal && seen[0].signal.ms === 15000, JSON.stringify(seen[0].signal));
+    await api('/api/event', { method: 'POST', body: { a: 1 } });
+    check('a POST carries none (an ask has its own clock)', seen[1].signal === undefined);
+    const timedOut = makeApi(async () => { const e = new Error('t'); e.name = 'TimeoutError'; throw e; }, AS);
+    const tErr = await timedOut('/api/data').catch((e) => e);
+    check('a stalled GET fails as a timeout, not a hang', /timed out/.test(tErr && tErr.message), tErr && tErr.message);
+    const fromSw = makeApi(async () => respond(200, { snapshot: { schema: 1, from: 'sw' } }, { 'X-Helm-Cached': '1' }), AS);
+    const swErr = await fromSw('/api/data').catch((e) => e);
+    check('a response the SW served from cache is an offline answer', swErr instanceof Error && swErr.status === undefined, String(swErr));
+    check('and carries the saved copy with it', swErr && swErr.saved && swErr.saved.snapshot.from === 'sw');
+    const rejected = makeApi(async () => respond(401, { reason: 'unauthorized' }), AS);
+    const rErr = await rejected('/api/data').catch((e) => e);
+    check('a 401 keeps its status', rErr && rErr.status === 401);
+
+    // ---- loadData()
+    const LOCAL = { snapshot: { schema: 1, from: 'local' }, cached_at: '2026-11-30T12:00:00.000Z' };
+    const makeLoad = (apiImpl, local) => {
+      const st = { snapshot: null, offline: false, cachedAt: null, error: null };
+      const load = new Function(
+        'state', 'api', 'readCachedSnapshot', 'cacheSnapshot',
+        `const MOCK = false;\n${fnSrc('loadData')}\nreturn loadData;`
+      )(st, apiImpl, () => local, () => {});
+      return { st, load };
+    };
+    const thrower = (props) => async () => { throw Object.assign(new Error(props.message || 'x'), props); };
+    {
+      const { st, load } = makeLoad(thrower({ status: 401, message: 'unauthorized' }), LOCAL);
+      const e = await load().catch((x) => x);
+      check('a 401 is rethrown even with a saved board on hand (H-26)', e && e.status === 401);
+      check('and the saved board is not adopted', st.snapshot === null && st.offline === false);
+    }
+    {
+      const { st, load } = makeLoad(thrower({ message: 'offline — could not reach the Worker' }), LOCAL);
+      await load();
+      check('any other failure still falls back to the saved board', st.snapshot.from === 'local' && st.offline === true && st.cachedAt === LOCAL.cached_at);
+    }
+    {
+      const { st, load } = makeLoad(thrower({ message: 'offline', saved: { snapshot: { schema: 1, from: 'sw' } } }), null);
+      await load();
+      check('the SW copy stands in when this device kept none (H-28)', st.snapshot.from === 'sw' && st.offline === true && st.cachedAt === null);
+    }
+    {
+      const { st, load } = makeLoad(thrower({ message: 'offline', saved: { snapshot: { schema: 1, from: 'sw' } } }), LOCAL);
+      await load();
+      check('this device\'s own copy wins over the SW\'s, with its age', st.snapshot.from === 'local' && st.offline === true && st.cachedAt === LOCAL.cached_at);
+    }
+
+    // ---- refresh() + paintCached()
+    const makeRefresh = (loadImpl, local) => {
+      const log = { renders: [], gates: [] };
+      const st = { snapshot: null, offline: false, cachedAt: null, error: null };
+      const refresh = new Function(
+        'state', 'loadData', 'readCachedSnapshot', 'renderAll', 'showGate', 'localStorage',
+        `const MOCK = false; const LS_TOKEN = 'k'; let token = 'tok';\n${fnSrc('paintCached')}\n${fnSrc('refresh')}\nreturn refresh;`
+      )(st, loadImpl, () => local, () => log.renders.push(st.snapshot && st.snapshot.from), (t) => log.gates.push(t), { removeItem() {} });
+      return { st, log, refresh };
+    };
+    {
+      const { log, refresh } = makeRefresh(() => new Promise(() => {}), LOCAL); // a fetch that never settles
+      refresh();
+      await Promise.resolve();
+      check('the saved board is painted before the network answers (H-27)', log.renders.length === 1 && log.renders[0] === 'local', JSON.stringify(log.renders));
+    }
+    {
+      const { st, log, refresh } = makeRefresh(async () => {}, LOCAL);
+      st.snapshot = { from: 'live' };
+      await refresh();
+      check('a board already on screen is not repainted from the saved copy', log.renders.length === 1 && log.renders[0] === 'live', JSON.stringify(log.renders));
+    }
+    {
+      const { log, refresh } = makeRefresh(async () => { throw Object.assign(new Error('unauthorized'), { status: 401 }); }, LOCAL);
+      await refresh();
+      check('a rotated token reaches the gate even after the saved board painted', log.gates[0] === 'Token rejected', JSON.stringify(log.gates));
+    }
+    {
+      // ...and stays there: a live-band tick behind the gate must not fall
+      // through to renderAll() and paint the saved board back over it.
+      let renders = 0;
+      const renderFeed = new Function(
+        'document', 'renderAll', 'state',
+        `${fnSrc('renderFeed')}\nreturn renderFeed;`
+      )({ querySelector: (s) => (s === '#board > .gate' ? {} : null) }, () => renders++, { snapshot: { tiles: {} } });
+      renderFeed('live');
+      check('a feed tick behind the token gate paints nothing', renders === 0, String(renders));
+    }
+  }
+
   console.log(`\n${pass} passed, ${failures.length} failed`);
   if (failures.length) {
     console.log('failed:\n  - ' + failures.join('\n  - '));

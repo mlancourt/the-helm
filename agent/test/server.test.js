@@ -44,6 +44,8 @@ test('query() options are the fence — exactly as specified', () => {
   assert.deepEqual(o.tools, []);
   assert.deepEqual(o.settingSources, []);
   assert.equal(o.persistSession, false, 'H-02: no session transcript is ever written to ~/.claude/projects/');
+  assert.equal(o.strictMcpConfig, true, 'H-41: no user-scope, project or plugin MCP server rides along');
+  assert.deepEqual(Object.keys(o.mcpServers), ['vault'], 'H-41: the vault server is passed in mcpServers, so strict mode keeps it');
   assert.equal(o.permissionMode, 'dontAsk');
   assert.deepEqual(o.allowedTools, ['mcp__vault__read_file', 'mcp__vault__grep_vault', 'mcp__vault__list_dir']);
   assert.equal(o.maxTurns, 12);
@@ -303,6 +305,39 @@ test('SDK throws → 502 upstream, outcome error', async () => {
     assert.equal(r.status, 502);
     assert.equal(readAudit(V)[0].outcome, 'error');
     assert.ok(!logs.join('\n').includes('secret question'));
+  } finally {
+    await s.close();
+  }
+});
+
+test('H-31: a queued ask gets what is left of the clock, not a fresh one', async () => {
+  const V = makeVault();
+  const HOLD = 400; // the first ask holds the mutex this long
+  const CLOCK = 600; // the wall clock each ask has from the moment it arrived
+  let n = 0;
+  const sdk = fakeSdk(async function* ({ options }) {
+    n++;
+    if (n === 1) {
+      await new Promise((r) => setTimeout(r, HOLD));
+      yield success('first');
+      return;
+    }
+    yield assistant('m2', 'thinking', { input_tokens: 10, output_tokens: 0 });
+    await new Promise((resolve, reject) => {
+      options.abortController.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+    });
+  });
+  const s = await serve({ env: V.env, loadSdk: async () => sdk, timeoutMs: CLOCK, busyWaitMs: 2000 });
+  try {
+    const first = s.req('POST', '/ask', { q: Q });
+    await new Promise((r) => setTimeout(r, 20));
+    const t0 = Date.now();
+    const second = await s.req('POST', '/ask', { q: Q });
+    const took = Date.now() - t0;
+    assert.equal((await first).status, 200);
+    assert.equal(second.status, 504);
+    // Without H-31 the queued ask waits ~HOLD, then runs a fresh CLOCK: ~1000 ms. With it, CLOCK from arrival: ~600 ms.
+    assert.ok(took < CLOCK + 200, `the queued ask ended ${took} ms after it was sent — past its ${CLOCK} ms clock`);
   } finally {
     await s.close();
   }

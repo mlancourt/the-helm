@@ -521,7 +521,9 @@ export function createWeatherBand(onUpdate, deps = {}) {
       run(hourlyUrl, () => fetchHourly(hourlyUrl)),
     ]);
 
-    if (gen !== generation) return weatherDelay(live.alerts, clock); // superseded
+    // Superseded (a refresh tap or a tab-return started a newer cycle while this one was in flight): 0 = schedule
+    // nothing. The newer cycle owns the clock; this one rescheduling too left two polling loops running (H-32).
+    if (gen !== generation) return 0;
 
     if (Array.isArray(hours)) hourly = hours;
     if (Array.isArray(days) && days.length) forecastAt = t;
@@ -555,7 +557,7 @@ export function createWeatherBand(onUpdate, deps = {}) {
       live = { ...live, error: 'feed unavailable' };
       onUpdate(live);
     }
-    if (!running) return;
+    if (!running || !next) return; // 0 = a superseded cycle, whose newer twin already owns the clock (H-32)
     timer = setTimeout(() => tick(getSnapshot), next);
   }
 

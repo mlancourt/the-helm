@@ -112,6 +112,9 @@ export async function readFile(vault, p) {
 export function grepArgv(vault, pattern, glob) {
   return [
     '-n', '-C', '1', '--max-count', '5', '--color', 'never',
+    // H-43: one minified or single-line file could fill the whole stdout cap with one match; a line past 400
+    // columns prints as a preview of its first 400, never in full.
+    '--max-columns', '400', '--max-columns-preview',
     ...(glob ? ['-g', glob] : []),
     '--iglob', '!.git', '--iglob', '!.obsidian', '--iglob', '!.trash',
     '--', pattern, vault,

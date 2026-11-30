@@ -15,7 +15,7 @@
  * Bump CACHE_VERSION to evict the old shell on deploy.
  */
 
-const CACHE_VERSION = 'helm-v86';
+const CACHE_VERSION = 'helm-v87';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 
@@ -91,6 +91,19 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+/**
+ * H-28 (review 2026-11-30): a snapshot served from this cache because the
+ * network failed says so. Served as a plain 200 it read as live, so an offline
+ * board showed no "stale since" banner. The Worker is cross-origin, so the
+ * page can read the mark only if the response exposes it.
+ */
+function markCached(hit) {
+  const headers = new Headers(hit.headers);
+  headers.set('X-Helm-Cached', '1');
+  headers.set('Access-Control-Expose-Headers', 'X-Helm-Cached');
+  return new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers });
+}
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -124,7 +137,7 @@ self.addEventListener('fetch', (e) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((hit) => hit || Response.error()))
+        .catch(() => caches.match(req).then((hit) => (hit ? markCached(hit) : Response.error())))
     );
     return;
   }

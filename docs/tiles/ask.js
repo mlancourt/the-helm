@@ -231,6 +231,7 @@ export function render(root, tile, ctx) {
 
     busy = true;
     sendBtn.disabled = true;
+    clearBtn.disabled = true; // H-34: clearing mid-answer detached the "thinking…" bubble, threw, and lost the answer's chip
     input.value = '';
     history.push({ role: 'user', content: q });
     paint();
@@ -274,6 +275,7 @@ export function render(root, tile, ctx) {
     } finally {
       busy = false;
       sendBtn.disabled = false;
+      clearBtn.disabled = false;
       // Trim the in-memory transcript so it cannot grow without bound.
       while (history.length > MAX_TURNS * 2) history.shift();
       paint();
@@ -290,27 +292,23 @@ export function render(root, tile, ctx) {
   });
 
   // --------------------------------------------------------------- assemble
-  root.appendChild(
-    el('div', { cls: 'ask-head' }, [
-      el('span', { cls: 'ask-title', text: 'Ask' }),
-      modeChip,
-      signInBtn,
-      el('button', {
-        cls: 'link-btn ask-clear',
-        text: 'clear',
-        attrs: { type: 'button' },
-        on: {
-          click: () => {
-            history.length = 0;
-            setPinned(null);
-            clearOffer();
-            setChip('vault');
-            paint();
-          },
-        },
-      }),
-    ])
-  );
+  // Disabled while an answer is pending (H-34); submit() turns it back on.
+  const clearBtn = el('button', {
+    cls: 'link-btn ask-clear',
+    text: 'clear',
+    attrs: { type: 'button' },
+    on: {
+      click: () => {
+        if (busy) return;
+        history.length = 0;
+        setPinned(null);
+        clearOffer();
+        setChip('vault');
+        paint();
+      },
+    },
+  });
+  root.appendChild(el('div', { cls: 'ask-head' }, [el('span', { cls: 'ask-title', text: 'Ask' }), modeChip, signInBtn, clearBtn]));
   root.appendChild(pinBar);
   root.appendChild(transcript);
   root.appendChild(offer);

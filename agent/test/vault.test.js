@@ -124,6 +124,7 @@ test('grep argv: an array, fixed flags, the glob, then the deny globs, pattern a
   assert.ok(!opts || !opts.shell, 'never a shell');
   assert.deepEqual(argv, [
     '-n', '-C', '1', '--max-count', '5', '--color', 'never',
+    '--max-columns', '400', '--max-columns-preview',
     '-g', '*.md',
     '--iglob', '!.git', '--iglob', '!.obsidian', '--iglob', '!.trash',
     '--', '-rf --pre=sh', real,
@@ -134,6 +135,9 @@ test('grep argv: an array, fixed flags, the glob, then the deny globs, pattern a
   assert.equal(argv[dd + 1], '-rf --pre=sh', 'the pattern sits right after --');
   assert.deepEqual(grepArgv(real, 'x').slice(-3), ['--', 'x', real], 'no glob → no -g for it');
   assert.ok(!grepArgv(real, 'x').includes('-g'), 'no glob → no -g at all');
+  const mc = argv.indexOf('--max-columns');
+  assert.ok(mc >= 0 && argv[mc + 1] === '400' && argv.includes('--max-columns-preview'), 'H-43: a long line is cut to a 400-column preview');
+  assert.ok(mc < argv.indexOf('--'), 'H-43: the cap is a flag, before --, never part of the pattern');
 });
 
 test('grep: paths come back vault-relative; match cap holds; context rides free', async () => {
@@ -226,5 +230,19 @@ test(
         assert.ok(r.text.includes('Notes/ok.md'), `glob ${glob} still finds the visible note: ${r.text}`);
       }
     }
+  }
+);
+
+test(
+  'H-43: real ripgrep — one long line comes back as a 400-column preview, not in full',
+  { skip: RG ? false : `ripgrep not installed (looked for ${RG_BIN} and rg on PATH) — the argv test above still pins the flags` },
+  async () => {
+    const root = fs.mkdtempSync(path.join(path.dirname(V.vault), 'rg-cols-'));
+    const TOKEN = 'INVENTED-NEEDLE-9K';
+    fs.writeFileSync(path.join(root, 'minified.json'), `{"a":"${TOKEN}","pad":"${'x'.repeat(50_000)}"}`);
+    const r = await grepVault(root, { pattern: TOKEN }, { rgBin: RG });
+    assert.ok(!r.error, r.error);
+    assert.ok(r.text.includes(TOKEN), 'the match itself is still reported');
+    assert.ok(r.text.length < 2_000, `one 50 KB line came back as ${r.text.length} characters`);
   }
 );

@@ -90,6 +90,9 @@ export function queryOptions({ system, model, apiKey, mcpServer, abortController
     // H-02: the SDK saves every session as a .jsonl transcript under ~/.claude/projects/ unless told not to —
     // question, history, system prompt, every file read, the answer. A8 allows two files and neither is that.
     persistSession: false,
+    // H-41: only the MCP servers passed in `mcpServers` (the in-process vault server) — never the mini's user-scope,
+    // project or plugin servers, whose tools would be denied anyway but whose schemas would ride every ask.
+    strictMcpConfig: true,
     permissionMode: 'dontAsk',
     allowedTools: ALLOWED_TOOLS.slice(),
     maxTurns: MAX_TURNS,

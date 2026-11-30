@@ -235,7 +235,16 @@ function leanUnits(tickets, grades, games) {
   if (!grades) return null;
   let net = 0;
   for (const t of tickets) net += ticketUnits(t, grades.get(t.id), gameOf(t, games)).value;
-  return net;
+  return toCents(net);
+}
+
+/**
+ * A sum of unit figures, rounded to the cent BEFORE anything reads its sign
+ * (H-35): +0.5 + 0.3 − 0.8 is 2.8e-17 in floats, which printed a green
+ * `+0.00u` where the contract says a flat `0.00u`. `+ 0` turns −0 into 0.
+ */
+function toCents(n) {
+  return Number(n.toFixed(2)) + 0;
 }
 
 /** A single ticket's live game, or null (a parlay has many and needs none here). */
@@ -259,7 +268,7 @@ function closedUnits(tickets, grades, games) {
     any = true;
     net += ticketUnits(t, grades.get(t.id), gameOf(t, games)).value;
   }
-  return any ? net : 0;
+  return any ? toCents(net) : 0;
 }
 
 /** Is every game this ticket rides on final? A parlay needs all of its own. */

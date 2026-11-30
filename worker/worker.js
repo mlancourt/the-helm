@@ -1536,6 +1536,9 @@ async function handleAdminTopSystem(request, env) {
 
 export default {
   async fetch(request, env) {
+    // H-23 (review 2026-11-30): every handler is `return await`ed inside this try, so a rejected handler (a KV error) lands in
+    // the catch below and goes back as this Worker's own JSON 500 with CORS headers — not Cloudflare's HTML 1101 page, which
+    // the page could only read as a network failure.
     try {
       const url = new URL(request.url);
       const path = url.pathname.replace(/\/+$/, '') || '/';
@@ -1550,13 +1553,13 @@ export default {
       // ---- admin surface -------------------------------------------------
       if (path.startsWith('/api/admin/')) {
         if (!adminOk(request, env)) return err(request, 401, 'unauthorized', 'bad or missing X-Admin-Secret');
-        if (path === '/api/admin/publish' && method === 'POST') return handleAdminPublish(request, env);
-        if (path === '/api/admin/events' && method === 'GET') return handleAdminEvents(request, env);
-        if (path === '/api/admin/events/ack' && method === 'POST') return handleAdminAck(request, env);
-        if (path === '/api/admin/tokens' && method === 'POST') return handleAdminTokens(request, env);
-        if (path === '/api/admin/ask-system' && method === 'PUT') return handleAdminAskSystem(request, env);
-        if (path === '/api/admin/draft-system' && method === 'PUT') return handleAdminDraftSystem(request, env);
-        if (path === '/api/admin/top-system' && method === 'PUT') return handleAdminTopSystem(request, env);
+        if (path === '/api/admin/publish' && method === 'POST') return await handleAdminPublish(request, env);
+        if (path === '/api/admin/events' && method === 'GET') return await handleAdminEvents(request, env);
+        if (path === '/api/admin/events/ack' && method === 'POST') return await handleAdminAck(request, env);
+        if (path === '/api/admin/tokens' && method === 'POST') return await handleAdminTokens(request, env);
+        if (path === '/api/admin/ask-system' && method === 'PUT') return await handleAdminAskSystem(request, env);
+        if (path === '/api/admin/draft-system' && method === 'PUT') return await handleAdminDraftSystem(request, env);
+        if (path === '/api/admin/top-system' && method === 'PUT') return await handleAdminTopSystem(request, env);
         return err(request, 404, 'no_route', `${method} ${path}`);
       }
 
@@ -1565,16 +1568,16 @@ export default {
         const caller = await resolveCaller(env, extractToken(request, url));
         if (!caller) return err(request, 401, 'unauthorized', 'bad or missing token');
 
-        if (path === '/api/data' && method === 'GET') return handleGetData(request, env, caller);
-        if (path === '/api/event' && method === 'POST') return handlePostEvent(request, env, caller);
-        if (path === '/api/health' && method === 'GET') return handleHealth(request, env);
-        if (path === '/api/ask' && method === 'POST') return handleAsk(request, env);
-        if (path === '/api/draft' && method === 'POST') return handleDraft(request, env);
-        if (path === '/api/top' && method === 'GET') return handleGetTop(request, env);
-        if (path === '/api/top' && method === 'POST') return handlePostTop(request, env);
+        if (path === '/api/data' && method === 'GET') return await handleGetData(request, env, caller);
+        if (path === '/api/event' && method === 'POST') return await handlePostEvent(request, env, caller);
+        if (path === '/api/health' && method === 'GET') return await handleHealth(request, env);
+        if (path === '/api/ask' && method === 'POST') return await handleAsk(request, env);
+        if (path === '/api/draft' && method === 'POST') return await handleDraft(request, env);
+        if (path === '/api/top' && method === 'GET') return await handleGetTop(request, env);
+        if (path === '/api/top' && method === 'POST') return await handlePostTop(request, env);
 
         const del = path.match(/^\/api\/event\/(.+)$/);
-        if (del && method === 'DELETE') return handleDeleteEvent(request, env, caller, del[1]);
+        if (del && method === 'DELETE') return await handleDeleteEvent(request, env, caller, del[1]);
 
         return err(request, 404, 'no_route', `${method} ${path}`);
       }

@@ -420,6 +420,49 @@ const liveState = (over = {}) => ({
     const b = band.createWeatherBand(() => { throw new Error('should not be called'); }, {});
     check('a snapshot with no weather tile fetches nothing', (await b.runOnce({ schema: 1, tiles: {} })) === band.WX_NORMAL_MS);
   }
+  {
+    // H-32: a cycle superseded mid-flight (a refresh tap, a tab-return) must
+    // not reschedule itself, or the band runs two polling loops from then on.
+    const snap = { schema: 1, tiles: { weather: cfgTile() } };
+    const held = [];
+    const hold = (v) => new Promise((res) => held.push(() => res(v)));
+    const deps = {
+      fetchAlerts: () => hold([]),
+      fetchForecast: () => hold(null),
+      fetchHourly: () => hold([]),
+      fetchObservation: () => hold(null),
+      now: () => NOW,
+    };
+    const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+    const release = async (n) => { held.splice(0, n).forEach((go) => go()); await flush(); };
+
+    const b1 = band.createWeatherBand(() => {}, deps);
+    const first = b1.runOnce(snap);
+    const second = b1.runOnce(snap);
+    await release(held.length);
+    check('a superseded cycle asks for no next tick', (await first) === 0, String(await first));
+    check('the newer cycle keeps the clock', (await second) === band.WX_NORMAL_MS, String(await second));
+
+    const realSet = globalThis.setTimeout;
+    const realClear = globalThis.clearTimeout;
+    const scheduled = [];
+    globalThis.setTimeout = (fn, ms) => { scheduled.push(ms); return scheduled.length; };
+    globalThis.clearTimeout = () => {};
+    try {
+      const b2 = band.createWeatherBand(() => {}, deps);
+      b2.start(() => snap); // cycle 1 in flight
+      const firstFetches = held.length;
+      b2.refreshNow(() => snap); // cycle 2 supersedes it
+      await release(firstFetches); // cycle 1 lands late
+      check('the superseded loop schedules nothing', scheduled.length === 0, JSON.stringify(scheduled));
+      await release(held.length); // cycle 2 lands
+      check('exactly one loop is left polling', scheduled.length === 1, JSON.stringify(scheduled));
+      b2.stop();
+    } finally {
+      globalThis.setTimeout = realSet;
+      globalThis.clearTimeout = realClear;
+    }
+  }
   check('weatherConfig refuses an array payload', band.weatherConfig({ tiles: { weather: { data: [1, 2] } } }) === null);
 
   // -- the face ------------------------------------------------------------

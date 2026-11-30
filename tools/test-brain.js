@@ -217,6 +217,27 @@ const tap = (n) => n.listeners.click.forEach((f) => f());
     check('the open state survives the repaint', !t.root.querySelectorAll('.ask-files-list')[0].classList.contains('hidden'));
   }
   {
+    // H-34: "clear" while an answer is pending neither throws nor loses it.
+    let land;
+    const t = mount(() => new Promise((res) => { land = () => res({ answer: 'the late answer', mode: 'snapshot', usd: 0.02 }); }));
+    const clearBtn = t.root.querySelector('.ask-clear');
+    t.input.value = 'slow question';
+    tap(t.root.querySelector('.btn-send'));
+    await flush();
+    check('clear is disabled while an answer is pending', clearBtn.disabled === true);
+    let threw = null;
+    try { tap(clearBtn); } catch (e) { threw = e; }
+    check('a tap on it anyway does nothing and throws nothing', !threw && t.root.querySelectorAll('.bubble-user').length === 1, threw && threw.message);
+    land();
+    await flush();
+    await flush();
+    check('the answer still lands', lastAssistant(t.root) === 'the late answer');
+    check('and its chip state with it', t.chip.textContent === 'snapshot' && /\$0\.0200/.test(t.chip.title), `${t.chip.textContent} ${t.chip.title}`);
+    check('clear is back once the answer is in', clearBtn.disabled === false);
+    tap(clearBtn);
+    check('and clears as before', t.root.querySelectorAll('.bubble-assistant').length === 0 && t.chip.textContent === 'vault');
+  }
+  {
     const t = mount(() => ({ answer: 'one', mode: 'vault', files_read: ['A.md'] }));
     await t.askQ('x');
     check('singular: "read 1 file ▸"', t.root.querySelector('.ask-files-toggle').textContent === 'read 1 file ▸');

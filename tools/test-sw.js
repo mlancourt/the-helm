@@ -71,7 +71,10 @@ function makeWorld({ netOk = true, cacheHas = true } = {}) {
       log.deleted.push(name);
       return true;
     },
-    match: async () => (cacheHas ? { marker: 'CACHE', ok: true } : undefined),
+    match: async () =>
+      cacheHas
+        ? { marker: 'CACHE', ok: true, body: 'CACHED_BODY', status: 200, statusText: 'OK', headers: new Headers({ 'Content-Type': 'application/json' }) }
+        : undefined,
   };
 
   const listeners = {};
@@ -112,7 +115,15 @@ function makeWorld({ netOk = true, cacheHas = true } = {}) {
         return this.url;
       }
     },
-    Response: { error: () => ({ marker: 'RESPONSE_ERROR' }) },
+    Headers,
+    // `new Response(body, init)` (the H-28 re-wrap) builds a plain record the
+    // assertions can read; `Response.error()` stays the marker it always was.
+    Response: Object.assign(
+      function Response(body, init = {}) {
+        return { marker: 'CACHE_MARKED', body, status: init.status, statusText: init.statusText, headers: init.headers };
+      },
+      { error: () => ({ marker: 'RESPONSE_ERROR' }) }
+    ),
     fetch: async () =>
       netOk
         ? { ok: true, marker: 'NET', clone: () => ({ marker: 'NET_CLONE' }) }
@@ -161,12 +172,17 @@ async function route(world, url, method = 'GET') {
     const r = await route(w, 'https://the-helm.example.workers.dev/api/data');
     check('/api/data is handled', r.handled === true);
     check('a live Worker wins over the cache', r.value?.marker === 'NET');
+    check('a live answer is never marked as cached', !r.value?.headers);
     check('the fresh response is cached for offline', w.log.puts.some((p) => p.cache.includes('data')));
   }
   {
     const w = makeWorld({ netOk: false, cacheHas: true });
     const r = await route(w, 'https://the-helm.example.workers.dev/api/data');
-    check('a dead Worker falls back to the cached snapshot', r.value?.marker === 'CACHE');
+    check('a dead Worker falls back to the cached snapshot', r.value?.marker === 'CACHE_MARKED' && r.value.body === 'CACHED_BODY' && r.value.status === 200);
+    // H-28: the page must be able to tell the saved copy from a live answer.
+    check('the cached snapshot is marked X-Helm-Cached: 1', r.value?.headers?.get('X-Helm-Cached') === '1');
+    check('and the mark is exposed to the cross-origin page', r.value?.headers?.get('Access-Control-Expose-Headers') === 'X-Helm-Cached');
+    check('the rest of the cached headers ride along', r.value?.headers?.get('Content-Type') === 'application/json');
   }
   {
     const w = makeWorld({ netOk: false, cacheHas: false });

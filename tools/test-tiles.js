@@ -3798,6 +3798,29 @@ async function main() {
       live: { grades: new Map([['pre-only', { state: 'pre', label: 'PRE', why: 'not started' }]]), games: new Map(), fetched_at: null, error: null },
     });
     check('a graded board that leans nowhere says 0.00u, not a dash', statValue(allPre, 'lean now') === '0.00u');
+    // H-35: +0.1 + 0.2 − 0.3 is 5.6e-17 in floats. Both sums round to the cent before the sign and tone are read.
+    {
+      const noise = [
+        tkt({ id: 'fz-1', espn_event_id: 'fz-g1', to_win_u: 0.1, stake_u: 0.1 }),
+        tkt({ id: 'fz-2', espn_event_id: 'fz-g2', to_win_u: 0.2, stake_u: 0.2 }),
+        tkt({ id: 'fz-3', espn_event_id: 'fz-g3', to_win_u: 0.3, stake_u: 0.3 }),
+      ];
+      const fin = (id) => [id, { id, state: 'post', home: { abbr: 'H', score: 1 }, away: { abbr: 'A', score: 0 }, period: 4, clock: '0:00', detail: 'Final' }];
+      const zero = new El('div');
+      bets.render(zero, betsTile({ tickets: noise }), {
+        id: 'bets_live',
+        actions: {},
+        live: {
+          grades: new Map([['fz-1', { state: 'win', label: 'WIN', why: '' }], ['fz-2', { state: 'win', label: 'WIN', why: '' }], ['fz-3', { state: 'lose', label: 'LOSS', why: '' }]]),
+          games: new Map([fin('fz-g1'), fin('fz-g2'), fin('fz-g3')]),
+          fetched_at: null,
+          error: null,
+        },
+      });
+      check('float noise in lean now prints a flat 0.00u (H-35)', statValue(zero, 'lean now') === '0.00u', statValue(zero, 'lean now'));
+      check('and wears no tone', !/\b(good|bad)\b/.test(statOf(zero, 'lean now').className), statOf(zero, 'lean now').className);
+      check('closed too: 0.00u, no tone', statValue(zero, 'closed') === '0.00u' && !/\b(good|bad)\b/.test(statOf(zero, 'closed').className), `${statValue(zero, 'closed')} ${statOf(zero, 'closed').className}`);
+    }
     const none = new El('div');
     bets.render(none, betsTile({ tickets: [] }), { id: 'bets_live', actions: {} });
     check('an empty board says so', /No open tickets/.test(textOf(none)));

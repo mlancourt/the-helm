@@ -204,6 +204,17 @@ let token = bootToken();
  * out of the service worker's cache keys, out of any proxy log, and out of the
  * URLs the SW stores for offline replay.
  */
+const GET_TIMEOUT_MS = 15_000; // H-27: a stalled GET gives up, and the board falls back to the saved copy
+
+/** An abort signal that fires after `ms` — AbortSignal.timeout where the browser has it. */
+function timeoutSignal(ms) {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+  if (typeof AbortController === 'undefined') return undefined;
+  const c = new AbortController();
+  setTimeout(() => c.abort(), ms);
+  return c.signal;
+}
+
 async function api(path, { method = 'GET', body } = {}) {
   const headers = { Authorization: `Bearer ${token}` };
   let payload;
@@ -212,19 +223,34 @@ async function api(path, { method = 'GET', body } = {}) {
     payload = JSON.stringify(body);
   }
 
+  // Reads time out; writes and asks do not (an ask is a paid call with its own clock).
+  const signal = method === 'GET' ? timeoutSignal(GET_TIMEOUT_MS) : undefined;
   let res;
+  let text;
   try {
-    res = await fetch(API + path, { method, headers, body: payload });
-  } catch {
+    res = await fetch(API + path, { method, headers, body: payload, signal });
+    text = await res.text();
+  } catch (e) {
+    if (e?.name === 'TimeoutError' || e?.name === 'AbortError') {
+      throw new Error(`timed out — the Worker did not answer in ${GET_TIMEOUT_MS / 1000} s`);
+    }
     throw new Error('offline — could not reach the Worker');
   }
 
-  const text = await res.text();
   let data = null;
   try {
     data = JSON.parse(text);
   } catch {
     /* non-JSON error page */
+  }
+
+  // H-28: the service worker answered from its cache because the network
+  // failed. That is an offline answer, not a live one; the saved copy rides
+  // the error so loadData() can still show it under the banner.
+  if (res.headers.get('X-Helm-Cached') === '1') {
+    const e = new Error('offline — showing the copy this device saved');
+    e.saved = data;
+    throw e;
   }
 
   if (!res.ok) {
@@ -420,8 +446,14 @@ async function loadData() {
     state.error = data.snapshot_error || null;
     if (state.snapshot) cacheSnapshot(state.snapshot);
   } catch (e) {
+    // H-26: a rejected token is never papered over with the cache — it goes to
+    // the token gate, or a phone whose token was rotated shows an old board
+    // under "Worker unreachable" forever (the installed app cannot get ?t=).
+    if (e.status === 401) throw e;
     // Rule 8: fall back to the last good snapshot rather than a blank page.
-    const cached = readCachedSnapshot();
+    // The service worker's saved copy (H-28) stands in when this device's own
+    // is gone (private mode, cleared storage); its age is then unknown.
+    const cached = readCachedSnapshot() || (e.saved?.snapshot ? { snapshot: e.saved.snapshot, cached_at: null } : null);
     if (cached) {
       state.snapshot = cached.snapshot;
       state.cachedAt = cached.cached_at;
@@ -698,6 +730,9 @@ function renderHeader() {
  * Falls back to the full render whenever there is no board to patch.
  */
 function renderFeed(feed) {
+  // A token gate on screen stays until a token gets past it: a feed tick
+  // must not fall through to renderAll() and paint the saved board over it (H-26).
+  if (document.querySelector('#board > .gate')) return;
   const grid = document.querySelector('#board > .grid');
   const tiles = state.snapshot?.tiles;
   if (!grid || !tiles || typeof tiles !== 'object') {
@@ -1008,7 +1043,23 @@ function showGate(title, lines, { tokenForm = false } = {}) {
 
 // -------------------------------------------------------------------- boot
 
+/**
+ * H-27: the first load paints the board this device saved before the network
+ * answers, so one stalled bar of LTE never shows a blank page. The fetch that
+ * follows repaints it live, or marks it offline, or hands a 401 to the gate.
+ */
+function paintCached() {
+  const cached = readCachedSnapshot();
+  if (!cached) return;
+  state.snapshot = cached.snapshot;
+  state.cachedAt = cached.cached_at;
+  state.offline = false;
+  state.error = null;
+  renderAll();
+}
+
 async function refresh() {
+  if (!MOCK && !state.snapshot) paintCached();
   try {
     await loadData();
     renderAll();

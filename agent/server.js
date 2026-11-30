@@ -189,7 +189,11 @@ export function createApp(deps = {}) {
       if (built.error) return send(req, res, 503, { reason: 'no_system' });
 
       const sdk = await loadSdk();
-      const out = await runAsk({ sdk, vault, system: built.system, q, history, model, apiKey, timeoutMs, spawn: deps.spawn, env });
+      // H-31: the page gives up at 95 s from the moment it sent. A queued ask has already spent up to 20 s waiting for the
+      // mutex (and a moment building its prompt), so the run gets what is LEFT of the 90 s, never a fresh 90 s — or the
+      // page falls back to the Worker, spends on that rail, and this run finishes and books the same question again.
+      const remainingMs = Math.max(0, timeoutMs - (Date.now() - started));
+      const out = await runAsk({ sdk, vault, system: built.system, q, history, model, apiKey, timeoutMs: remainingMs, spawn: deps.spawn, env });
       const ms = Date.now() - started;
 
       if (out.usd > 0) await recordSpend(out.usd, env, now());
