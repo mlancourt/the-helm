@@ -87,6 +87,9 @@ export function queryOptions({ system, model, apiKey, mcpServer, abortController
   return {
     tools: [],
     settingSources: [],
+    // H-02: the SDK saves every session as a .jsonl transcript under ~/.claude/projects/ unless told not to —
+    // question, history, system prompt, every file read, the answer. A8 allows two files and neither is that.
+    persistSession: false,
     permissionMode: 'dontAsk',
     allowedTools: ALLOWED_TOOLS.slice(),
     maxTurns: MAX_TURNS,

@@ -868,9 +868,12 @@ async function draftBackend(env, { system, messages, model }) {
 
   const text = answerText(data);
   if (!text) {
+    // H-07: a 200 that came back refused or empty was still billed — the cost rides on the fail so the cap sees it.
     return {
       fail: 'upstream',
       detail: data.stop_reason === 'refusal' ? 'the model declined to draft this one' : 'the model returned an empty draft',
+      usage: data.usage || null,
+      usd: estimateUsd(data.model || model, data.usage),
     };
   }
   return { text, usage: data.usage || null, model: data.model || model, usd: estimateUsd(data.model || model, data.usage) };
@@ -1298,6 +1301,8 @@ async function handleDraft(request, env) {
   const model = draftModel(env);
   const out = await draftBackend(env, { system: sysText.trim(), messages: buildDraftMessages(req), model });
 
+  // H-07: a fail that carries a cost (a billed refusal or empty draft) is booked before the 502 — one cap (rule 11).
+  if (out.fail && typeof out.usd === 'number') await recordAskSpend(env, out.usd);
   if (out.fail === 'no_key') return err(request, 503, 'no_key', 'no model key is configured on this Worker');
   if (out.fail === 'timeout') return err(request, 504, 'timeout', `no draft within ${ASK_TIMEOUT_MS / 1000}s`);
   if (out.fail === 'upstream') return err(request, 502, 'upstream', out.detail || 'the model API refused the call');

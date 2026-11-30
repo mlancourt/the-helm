@@ -46,7 +46,8 @@ export function guardPath(vault, input, { allowRoot = false } = {}) {
   if (typeof input !== 'string') return { error: 'path must be a string' };
   if (input.includes('\0')) return { error: 'path refused' };
   const cleaned = input.replace(/^[/\\]+/, '');
-  if (cleaned.split(/[/\\]+/).some((s) => DENY.has(s))) return { error: 'path refused (excluded folder)' };
+  // H-04: APFS is case-insensitive, so `.Obsidian` IS `.obsidian` — every deny check compares lower-cased segments.
+  if (cleaned.split(/[/\\]+/).some((s) => DENY.has(s.toLowerCase()))) return { error: 'path refused (excluded folder)' };
 
   let realVault;
   try {
@@ -67,7 +68,7 @@ export function guardPath(vault, input, { allowRoot = false } = {}) {
   if (!inside) return { error: 'path refused (outside the vault)' };
 
   const rel = real === realVault ? '' : real.slice(realVault.length + 1);
-  if (rel.split(path.sep).some((s) => DENY.has(s))) return { error: 'path refused (excluded folder)' };
+  if (rel.split(path.sep).some((s) => DENY.has(s.toLowerCase()))) return { error: 'path refused (excluded folder)' };
   return { abs: real, rel };
 }
 
@@ -101,14 +102,18 @@ export async function readFile(vault, p) {
 
 /**
  * The exact argv ripgrep is spawned with. Exported so a test can hold the
- * shape: fixed flags, deny globs, the optional glob, then `--`, then the
+ * shape: fixed flags, the optional glob, the deny globs, then `--`, then the
  * pattern — a pattern beginning "-" is a pattern, never a flag.
+ *
+ * H-03: ripgrep gives the LATER glob precedence, so the deny globs come after
+ * the model's — a glob of `**` or `*` cannot re-include them — and they are
+ * `--iglob`, case-insensitive, because APFS is (H-04).
  */
 export function grepArgv(vault, pattern, glob) {
   return [
     '-n', '-C', '1', '--max-count', '5', '--color', 'never',
-    '-g', '!.git', '-g', '!.obsidian', '-g', '!.trash',
     ...(glob ? ['-g', glob] : []),
+    '--iglob', '!.git', '--iglob', '!.obsidian', '--iglob', '!.trash',
     '--', pattern, vault,
   ];
 }
@@ -204,7 +209,7 @@ export async function listDir(vault, p) {
   } catch {
     return { error: 'not a directory' };
   }
-  const visible = entries.filter((e) => !DENY.has(e.name)).sort((a, b) => a.name.localeCompare(b.name));
+  const visible = entries.filter((e) => !DENY.has(e.name.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name));
   const rows = [];
   for (const e of visible.slice(0, LIST_CAP)) {
     let size = null;

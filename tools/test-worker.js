@@ -81,6 +81,10 @@ async function main() {
   console.log('\ntoken auth');
   check('no token is 401', (await call('GET', '/api/data')).status === 401);
   check('unknown token is 401', (await call('GET', '/api/data', { token: 'not-a-real-token-xxxx' })).status === 401);
+  // H-01 (review 2026-11-30): the token map is read by OWN key only — an Object.prototype name is no token.
+  check('?t=__proto__ is 401', (await call('GET', '/api/data?t=__proto__')).status === 401);
+  check('?t=constructor is 401', (await call('GET', '/api/data?t=constructor')).status === 401);
+  check('Authorization: Bearer __proto__ is 401', (await call('GET', '/api/data', { token: '__proto__' })).status === 401);
   check('?t= query token works', (await call('GET', `/api/data?t=${TOK_OWNER}`)).status === 200);
   check('Bearer token works', (await call('GET', '/api/data', { token: TOK_OWNER })).status === 200);
 

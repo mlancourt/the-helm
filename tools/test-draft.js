@@ -314,6 +314,29 @@ const REPLY = {
     const refused = await call(worker, baseEnv(), { body: REPLY });
     check('a refusal with no text -> 502, never an empty draft', refused.status === 502 && /declined/.test(refused.json?.detail || ''));
 
+    // H-07: the refused and the empty draft were billed, so they spend the shared cap — and the 502 body is unchanged.
+    const REF_USAGE = { input_tokens: 4000, output_tokens: 3, cache_creation_input_tokens: 9000 };
+    const refEnv = baseEnv();
+    stubModelApi(() => apiOk({ text: '', stop_reason: 'refusal', usage: REF_USAGE }));
+    const ref2 = await call(worker, refEnv, { body: REPLY });
+    const refCap = JSON.parse(refEnv.HELM_KV.map.get(CAP_KEY) || 'null');
+    const refUsd = W.estimateUsd('claude-sonnet-5-5', REF_USAGE);
+    check('H-07: a refused draft books its cost in ask:cap before the 502', ref2.status === 502 && refCap && refCap.calls === 1 && refCap.usd === refUsd && refUsd > 0,
+      JSON.stringify({ status: ref2.status, refCap, refUsd }));
+    check('H-07: …and the 502 body is exactly what it was (no usd, no usage)',
+      JSON.stringify(Object.keys(ref2.json || {}).sort()) === JSON.stringify(Object.keys(refused.json || {}).sort()) && ref2.json.reason === 'upstream' &&
+      ref2.json.detail === refused.json.detail && !('usd' in ref2.json), ref2.text);
+    const emptyEnv = baseEnv();
+    stubModelApi(() => apiOk({ text: '   ', stop_reason: 'end_turn', usage: REF_USAGE }));
+    const empty = await call(worker, emptyEnv, { body: REPLY });
+    const emptyCap = JSON.parse(emptyEnv.HELM_KV.map.get(CAP_KEY) || 'null');
+    check('H-07: an empty draft books its cost too, still a 502', empty.status === 502 && /empty draft/.test(empty.json?.detail || '') && emptyCap?.calls === 1 && emptyCap.usd === refUsd,
+      JSON.stringify({ status: empty.status, emptyCap }));
+    const downEnv = baseEnv();
+    stubModelApi(() => new Response(JSON.stringify({ error: { message: 'overloaded' } }), { status: 529 }));
+    await call(worker, downEnv, { body: REPLY });
+    check('H-07: a non-200 (nothing billed) still books nothing', !downEnv.HELM_KV.map.has(CAP_KEY));
+
     const retry = stubModelApi((body, n) =>
       n === 1 ? new Response(JSON.stringify({ error: { message: 'thinking.type: between_tools is not supported' } }), { status: 400 }) : apiOk()
     );

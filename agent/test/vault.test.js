@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
-import { guardPath, readFile, grepVault, grepArgv, listDir, READ_CAP_BYTES } from '../vault.js';
+import { guardPath, readFile, grepVault, grepArgv, listDir, READ_CAP_BYTES, RG_BIN } from '../vault.js';
 import { makeVault } from './helpers.js';
 
 const V = makeVault();
@@ -33,6 +33,31 @@ test('path guard: .git / .obsidian / .trash are denied', () => {
   assert.match(guardPath(V.vault, 'Notes/../.git/config').error, /excluded/);
   assert.match(guardPath(V.vault, '.obsidian/app.json').error, /excluded/);
   assert.match(guardPath(V.vault, '.trash').error, /excluded/);
+});
+
+test('H-04: the deny list ignores case (APFS does) — path guard, read_file, list_dir', async () => {
+  fs.mkdirSync(path.join(V.vault, '.obsidian', 'plugins', 'p'), { recursive: true });
+  fs.writeFileSync(path.join(V.vault, '.obsidian', 'plugins', 'p', 'data.json'), '{"invented":"plugin key"}');
+  fs.mkdirSync(path.join(V.vault, '.trash'), { recursive: true });
+  fs.writeFileSync(path.join(V.vault, '.trash', 'x'), 'an invented trashed note');
+  for (const p of ['.Obsidian/plugins/p/data.json', '.GIT/config', '.TRASH/x', 'Notes/../.OBSIDIAN/app.json', '.Git']) {
+    assert.match(guardPath(V.vault, p).error, /excluded/, `guard: ${p}`);
+    assert.match((await readFile(V.vault, p)).error, /excluded/, `read_file: ${p}`);
+  }
+  for (const p of ['.OBSIDIAN', '.Obsidian/plugins', '.GIT', '.TRASH', '.Trash/']) {
+    assert.match((await listDir(V.vault, p)).error, /excluded/, `list_dir: ${p}`);
+  }
+});
+
+test('H-04: a capitalised deny folder on disk is refused after resolving and hidden from list_dir', async () => {
+  const root = fs.mkdtempSync(path.join(path.dirname(V.vault), 'case-'));
+  fs.mkdirSync(path.join(root, '.Trash'));
+  fs.writeFileSync(path.join(root, '.Trash', 'y.md'), 'an invented trashed note');
+  fs.mkdirSync(path.join(root, 'Notes'));
+  fs.symlinkSync(path.join(root, '.Trash'), path.join(root, 'Notes', 'trashlink'));
+  assert.match(guardPath(root, 'Notes/trashlink/y.md').error, /excluded/);
+  const names = JSON.parse((await listDir(root, '')).text).entries.map((e) => e.name);
+  assert.deepEqual(names, ['Notes/']);
 });
 
 test('path guard: the root itself only for list_dir', () => {
@@ -88,7 +113,7 @@ function fakeSpawn(stdout, code = 0) {
   return { spawn, calls };
 }
 
-test('grep argv: an array, fixed flags, deny globs, pattern after --', async () => {
+test('grep argv: an array, fixed flags, the glob, then the deny globs, pattern after --', async () => {
   const real = fs.realpathSync(V.vault);
   const f = fakeSpawn('');
   await grepVault(V.vault, { pattern: '-rf --pre=sh', glob: '*.md' }, { spawn: f.spawn });
@@ -99,13 +124,16 @@ test('grep argv: an array, fixed flags, deny globs, pattern after --', async () 
   assert.ok(!opts || !opts.shell, 'never a shell');
   assert.deepEqual(argv, [
     '-n', '-C', '1', '--max-count', '5', '--color', 'never',
-    '-g', '!.git', '-g', '!.obsidian', '-g', '!.trash',
     '-g', '*.md',
+    '--iglob', '!.git', '--iglob', '!.obsidian', '--iglob', '!.trash',
     '--', '-rf --pre=sh', real,
   ]);
+  const deny = argv.indexOf('--iglob');
+  assert.ok(argv.indexOf('*.md') < deny, "H-03: the model's glob comes BEFORE the deny globs (rg: the later glob wins)");
   const dd = argv.indexOf('--');
   assert.equal(argv[dd + 1], '-rf --pre=sh', 'the pattern sits right after --');
   assert.deepEqual(grepArgv(real, 'x').slice(-3), ['--', 'x', real], 'no glob → no -g for it');
+  assert.ok(!grepArgv(real, 'x').includes('-g'), 'no glob → no -g at all');
 });
 
 test('grep: paths come back vault-relative; match cap holds; context rides free', async () => {
@@ -159,3 +187,44 @@ test('list_dir: 500-entry cap', async () => {
   assert.equal(JSON.parse(jsonPart).entries.length, 500);
   assert.match(note, /10 more entries/);
 });
+
+/** A real ripgrep: the mini's pinned path first, else an `rg` executable on PATH. Null when there is none. */
+function findRg() {
+  const dirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
+  for (const c of [RG_BIN, ...dirs.map((d) => path.join(d, 'rg'))]) {
+    try {
+      fs.accessSync(c, fs.constants.X_OK);
+      if (fs.statSync(c).isFile()) return c;
+    } catch { /* not this one */ }
+  }
+  return null;
+}
+const RG = findRg();
+
+test(
+  'H-03: real ripgrep — a glob of ** or * (or none) never reaches .git, .obsidian or .trash',
+  { skip: RG ? false : `ripgrep not installed (looked for ${RG_BIN} and rg on PATH) — the argv test above still pins the order` },
+  async () => {
+    const root = fs.mkdtempSync(path.join(path.dirname(V.vault), 'rg-'));
+    const w = (rel, text) => {
+      fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+      fs.writeFileSync(path.join(root, rel), text);
+    };
+    const TOKEN = 'INVENTED-NEEDLE-7Q';
+    w('Notes/ok.md', `a visible ${TOKEN}`);
+    w('.git/config', `[remote] ${TOKEN}`);
+    w('.obsidian/plugins/p/data.json', `{"k":"${TOKEN}"}`);
+    w('.trash/old.md', `trashed ${TOKEN}`);
+    w('Sub/.obsidian/inner.json', `nested ${TOKEN}`);
+    for (const glob of ['**', '*', '**/*', '.git/**', '.obsidian/**', undefined]) {
+      const r = await grepVault(root, { pattern: TOKEN, glob }, { rgBin: RG });
+      assert.ok(!r.error, `glob ${glob}: ${r.error}`);
+      for (const denied of ['.git', '.obsidian', '.trash']) {
+        assert.ok(!r.text.includes(denied), `glob ${glob} reached ${denied}: ${r.text}`);
+      }
+      if (glob === undefined || glob === '**' || glob === '*' || glob === '**/*') {
+        assert.ok(r.text.includes('Notes/ok.md'), `glob ${glob} still finds the visible note: ${r.text}`);
+      }
+    }
+  }
+);

@@ -43,6 +43,7 @@ test('query() options are the fence — exactly as specified', () => {
   const o = queryOptions({ system: 'S', model: 'claude-sonnet-5-5', apiKey: 'k', mcpServer: { type: 'sdk' }, abortController: new AbortController(), env: { PATH: '/x' } });
   assert.deepEqual(o.tools, []);
   assert.deepEqual(o.settingSources, []);
+  assert.equal(o.persistSession, false, 'H-02: no session transcript is ever written to ~/.claude/projects/');
   assert.equal(o.permissionMode, 'dontAsk');
   assert.deepEqual(o.allowedTools, ['mcp__vault__read_file', 'mcp__vault__grep_vault', 'mcp__vault__list_dir']);
   assert.equal(o.maxTurns, 12);
