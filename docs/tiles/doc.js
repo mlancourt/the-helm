@@ -1,18 +1,27 @@
 /**
- * doc — 🩺 Doc.
+ * doc — Alfred — Health (the tile id stays `doc`; HP10).
  *
  * Five Apple Watch stats scored one day against the day before — win, loss
- * or push — the record for the day, a week of records in the sheet, and one
- * paragraph Doc writes. Vault spec `Doc-Tile-Spec.md`, DT1–DT15. Read-only.
+ * or push — the record for the day, a week of records in the sheet, the
+ * weight-loss pace line, and one paragraph from Alfred. Vault specs
+ * `Doc-Tile-Spec.md` (DT1–DT15) and `Health-Pace-Gauge-Spec.md` (HP1–HP10).
+ * Read-only.
  *
  * THE FACE, top to bottom (Page rules):
  *   1. the day's label and its record `{w}-{l}-{p}`; when `day.fresh` is
  *      false, one faint `watch data through {through_label}` line under it —
  *      and nothing else changes: no grey, no tone, no pill;
+ *   1b. the pace line (HP1, HP8): `pace.label` in the row-label style and
+ *      `pace.text` in the delta style, both verbatim, the text wearing the
+ *      engine's `pace.tone` through the same TONE lookup; `last_week: true`
+ *      adds the faint words `last week`; `week_label` is its tooltip.
+ *      `pace` null, missing or misshapen draws nothing. The same line leads
+ *      the sheet. The page does no sign logic and no date maths here — the
+ *      engine wrote every word, the unit included;
  *   2. one row per `rows[]` entry, in payload order, on Site Pulse's row grid:
  *      the 7-day dot · label (the sleep row adds its faint `when_label`) ·
  *      `value_text` in the big-value style · `delta_text` · 🏆 on a best;
- *   3. Doc's paragraph when it has text, and his `problem` line when set.
+ *   3. the paragraph when it has text, and its `problem` line when set.
  *
  * DT14 — THE ENGINE OWNS EVERY NUMBER AND EVERY TONE. This module prints
  * `value_text`, `delta_text`, `avg_text` and every label as sent. It does no
@@ -28,14 +37,15 @@
  * faint, and nothing in that row wears a tone. `result: null` beside a value
  * prints the value and no delta.
  *
- * DT11 / DT15 — the paragraph and `problem` are Doc's words and untrusted:
+ * DT11 / DT15 — the paragraph and `problem` are Alfred's words and untrusted:
  * textContent only, through `el()`. `note: null` draws nothing.
  *
  * DT13 — display only: no buttons, no inputs, nothing filed. The face is one
  * role=button div (the Ledger's pattern, so long-press-to-Explain still
  * reaches the shell) that opens the sheet.
  *
- * DT7 — nothing on this tile can be broken, so it keeps no run of days.
+ * DT7 / HP9 — nothing on this tile can be broken, so it keeps no run of
+ * days, and the pace line's words arrive in the payload, never from here.
  *
  * RULE 9: unknown keys are ignored, a missing array is an empty one, and a
  * hostile shape renders or vanishes — it never throws.
@@ -43,10 +53,17 @@
 
 import { el } from '../lib/dom.js';
 
-const TITLE = '🩺 Doc';
+const TITLE = 'Alfred — Health';
 
 /** The one place a result becomes a tone. Anything else is no tone. */
 const TONE = { win: 'good', push: 'warn', loss: 'bad' };
+
+/**
+ * The pace line's `tone` is the engine's own word for a direction (`good` or
+ * `bad`, HP1); it is turned back into the result it means so the class still
+ * comes out of TONE alone (HP8). Anything else — `warn` included — is no tone.
+ */
+const PACE_RESULT = { good: 'win', bad: 'loss' };
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 /** Text as sent, or '' — a number is not a label (DT14: the page formats nothing). */
@@ -142,6 +159,24 @@ function noteParts(data) {
   ].filter(Boolean);
 }
 
+// ------------------------------------------------------------- the pace line
+
+/** `{label}: {text}` (+ faint `last week`), every word the engine's, or null (HP1–HP3, HP8). */
+function paceLine(data) {
+  const p = obj(data.pace);
+  if (!p) return null;
+  const text = str(p.text);
+  if (!text) return null;
+  const label = str(p.label);
+  const t = typeof p.tone === 'string' ? tone(PACE_RESULT[p.tone]) : null;
+  const week = str(p.week_label);
+  return el('div', { cls: 'doc-pace', attrs: week ? { title: week } : {} }, [
+    label ? el('span', { cls: 'doc-pace-label', text: label }) : null,
+    el('span', { cls: `doc-delta doc-pace-text${t ? ` doc-delta-${t}` : ''}`, text }),
+    p.last_week === true ? el('span', { cls: 'doc-pace-when', text: 'last week' }) : null,
+  ]);
+}
+
 // ------------------------------------------------------------------ the face
 
 function head(data) {
@@ -186,6 +221,8 @@ function weekSection(data) {
 
 function sheetBody(data) {
   return (body) => {
+    const pace = paceLine(data);
+    if (pace) body.appendChild(el('div', { cls: 'doc-sec doc-sec-pace' }, [pace]));
     const week = weekSection(data);
     if (week) body.appendChild(week);
     const rows = rowsOf(data);
@@ -209,6 +246,7 @@ export function render(root, tile, ctx) {
   const face = el('div', { cls: 'doc-face' }, [
     head(data),
     throughLine(data),
+    paceLine(data),
     el('div', { cls: 'doc-lines' }, rowsOf(data).map((r) => statRow(r, dayOf(data), false))),
     ...noteParts(data),
   ]);
@@ -218,7 +256,7 @@ export function render(root, tile, ctx) {
     const open = () => openPanel(TITLE, sheetBody(data));
     face.setAttribute('role', 'button');
     face.setAttribute('tabindex', '0');
-    face.setAttribute('aria-label', 'Open the week from Doc');
+    face.setAttribute('aria-label', 'Open the week from Alfred');
     face.addEventListener('click', open);
     face.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {

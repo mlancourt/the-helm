@@ -1,10 +1,19 @@
 #!/usr/bin/env node
 /**
- * The Helm — doc ("🩺 Doc"). Node, zero deps, on the shared DOM shim.
+ * The Helm — doc ("Alfred — Health"). Node, zero deps, on the shared DOM shim.
  *
  *   node tools/test-doc.js
  *
- * Vault spec `Doc-Tile-Spec.md`, DT1–DT15. The rulings with teeth:
+ * Vault specs `Doc-Tile-Spec.md` (DT1–DT15) and `Health-Pace-Gauge-Spec.md`
+ * (HP1–HP10). The rulings with teeth:
+ *
+ *   HP1/HP8  the pace line prints pace.label and pace.text verbatim, the text
+ *         toned off pace.tone through the module's one TONE lookup and
+ *         nothing else toned; last_week adds the faint "last week"; null,
+ *         missing or hostile draws nothing and never throws. First in the
+ *         sheet too.
+ *   HP10  the tile, its sheet and the registry row are "Alfred — Health";
+ *         the face's aria label is "Open the week from Alfred".
  *
  *   DT14  the page prints value_text / delta_text / avg_text / every label as
  *         sent; result and avg_result reach a class through ONE lookup and an
@@ -88,8 +97,8 @@ function all(n, out = []) {
   console.log('\nregistry + ship');
   const REG = read('docs', 'tiles', '_registry.js');
   check(
-    'doc: DAILY, position 27, 🩺 Doc, no feed',
-    /doc:\s*\{\s*band:\s*'DAILY',\s*position:\s*27,\s*module:\s*'\.\/tiles\/doc\.js',\s*title:\s*'🩺 Doc'\s*\}/.test(REG)
+    'doc: DAILY, position 27, Alfred — Health (HP10), no feed',
+    /doc:\s*\{\s*band:\s*'DAILY',\s*position:\s*27,\s*module:\s*'\.\/tiles\/doc\.js',\s*title:\s*'Alfred — Health'\s*\}/.test(REG)
   );
   const { REGISTRY } = await import('../docs/tiles/_registry.js');
   check("after Captain's Log (25), before dinner (30), and neither moved",
@@ -144,9 +153,11 @@ function all(n, out = []) {
   // -- the sheet ---------------------------------------------------------------
   console.log('\nthe sheet');
   const body = sheet();
-  check('the tap opens the panel titled 🩺 Doc', opened.length === 1 && opened[0].title === '🩺 Doc');
+  check('the tap opens the panel titled Alfred — Health (HP10)', opened.length === 1 && opened[0].title === 'Alfred — Health');
+  check("the face's aria label is 'Open the week from Alfred'", face.getAttribute('aria-label') === 'Open the week from Alfred');
+  check('the old title is gone from the module', !/🩺|'Open the week from Doc'/.test(SRC));
   const secs = body.querySelectorAll('.doc-sec');
-  check('sections in order: week → rows → paragraph, nothing else', secs.map((n) => n.className.match(/doc-sec-(\w+)/)[1]).join(' ') === 'week rows note', secs.map((n) => n.className).join(' | '));
+  check('sections in order: pace → week → rows → paragraph, nothing else', secs.map((n) => n.className.match(/doc-sec-(\w+)/)[1]).join(' ') === 'pace week rows note', secs.map((n) => n.className).join(' | '));
   check('"Last 7 days · {w}-{l}-{p}" off the week totals', text(body.querySelector('.doc-sec-head')) === `Last 7 days · ${F.week.w}-${F.week.l}-${F.week.p}`, text(body.querySelector('.doc-sec-head')));
   const wd = body.querySelectorAll('.doc-week-day');
   check('one line per week.days[] entry, in payload order', wd.map((n) => text(n.querySelector('.doc-week-label'))).join('|') === F.week.days.map((d) => d.label).join('|'));
@@ -164,6 +175,85 @@ function all(n, out = []) {
   check('and the paragraph last', text(body.querySelector('.doc-sec-note')) === F.note.text);
   check('the sheet has no buttons or inputs', ['button', 'input', 'textarea', 'select'].every((t) => body.querySelectorAll(t).length === 0));
   check('tones in the sheet land on the delta and the dot only', all(body).filter((n) => TONED.test(n.className || '')).every((n) => has(n, 'doc-delta') || has(n, 'doc-dot')));
+
+  // -- the pace line (Health-Pace-Gauge-Spec) ---------------------------------------
+  console.log('\nthe pace line (HP1–HP10)');
+  {
+    const P = F.pace;
+    check('the default mock carries a pace line running heavier', P && P.tone === 'bad' && P.last_week === false && /^\+/.test(P.text));
+    const kids = Array.from(face.childNodes);
+    const pl = root.querySelector('.doc-pace');
+    check('one pace line on the face', root.querySelectorAll('.doc-pace').length === 1);
+    check('  …directly under the head (and through-line), right above the stat rows', kids.indexOf(pl) === kids.indexOf(root.querySelector('.doc-lines')) - 1 && kids.indexOf(pl) === 1);
+    check('  …label verbatim in the row-label style', text(pl.querySelector('.doc-pace-label')) === P.label && P.label === 'Weight Loss Pace');
+    check('  …text verbatim in the delta style', text(pl.querySelector('.doc-pace-text')) === P.text && has(pl.querySelector('.doc-pace-text'), 'doc-delta'));
+    check('  …tone bad → the bad class on the text', has(pl.querySelector('.doc-pace-text'), 'doc-delta-bad'));
+    check('  …and the tone class on the text and on NOTHING else in the line', all(pl).filter((n) => TONED.test(n.className || '')).length === 1 && TONED.test(pl.querySelector('.doc-pace-text').className));
+    check('  …week_label is its tooltip', pl.getAttribute('title') === P.week_label && /^week ending Fri /.test(P.week_label));
+    check('  …no "last week" when last_week is false', !pl.querySelector('.doc-pace-when') && !/last week/.test(text(pl)));
+    check('  …the line reads label + text, nothing composed', text(pl) === P.label + P.text);
+    check('HP6: the pace is not a stat row — the rows and the record are untouched', root.querySelectorAll('.doc-line').length === F.rows.length && text(root.querySelector('.doc-record')) === '2-2-1');
+    const sp = body.querySelector('.doc-sec-pace');
+    check('the sheet leads with the same line', body.querySelectorAll('.doc-sec')[0] === sp && text(sp.querySelector('.doc-pace-text')) === P.text && text(sp.querySelector('.doc-pace-label')) === P.label && has(sp.querySelector('.doc-pace-text'), 'doc-delta-bad'));
+
+    const good = render(mock('--doc-pace-good'));
+    const gt = good.root.querySelector('.doc-pace-text');
+    check('pace good → the text verbatim (U+2212) with the good class', text(gt) === '−3 lbs / Target' && has(gt, 'doc-delta-good') && !has(gt, 'doc-delta-bad'));
+    const on = render(mock('--doc-pace-onpace'));
+    const ot = on.root.querySelector('.doc-pace-text');
+    check("on pace → 'on pace', good", text(ot) === 'on pace' && has(ot, 'doc-delta-good'));
+    const lw = mock('--doc-pace-lastweek');
+    const lr = render(lw);
+    const lwl = lr.root.querySelector('.doc-pace');
+    check('last_week true → the faint words "last week" after the text', text(lwl.querySelector('.doc-pace-when')) === 'last week' && lwl.childNodes[lwl.childNodes.length - 1] === lwl.querySelector('.doc-pace-when'));
+    check('  …and nothing else changes (same text, same classes as last_week false)', (() => {
+      const x = clone(lw); x.data.pace.last_week = false;
+      const a = render(x).root.querySelector('.doc-pace-text');
+      return text(a) === text(lwl.querySelector('.doc-pace-text')) && a.className === lwl.querySelector('.doc-pace-text').className;
+    })());
+    check('  …the "last week" words wear no tone', !TONED.test(lwl.querySelector('.doc-pace-when').className));
+    check('  …and they are in the sheet line too', text(lr.sheet().querySelector('.doc-sec-pace').querySelector('.doc-pace-when')) === 'last week');
+    check('only last_week === true adds the words ("true", 1 do not)', ['true', 1, {}].every((v) => { const x = clone(lw); x.data.pace.last_week = v; return !render(x).root.querySelector('.doc-pace-when'); }));
+
+    const nul = render(mock('--doc-pace-null'));
+    check('pace null → nothing drawn on the face', !nul.root.querySelector('.doc-pace') && !/Weight Loss Pace|last week|on pace/.test(text(nul.root)));
+    check('pace null → the sheet has no pace section', nul.sheet().querySelectorAll('.doc-sec').map((n) => n.className.match(/doc-sec-(\w+)/)[1]).join(' ') === 'week rows note');
+    const miss = clone(full); delete miss.data.pace;
+    const mr = render(miss);
+    check('pace missing → nothing drawn, face or sheet', !mr.root.querySelector('.doc-pace') && !mr.sheet().querySelector('.doc-sec-pace'));
+    check('pace null → the rest of the face renders exactly as with a pace', text(nul.root.querySelector('.doc-lines')) === text(root.querySelector('.doc-lines')) && text(nul.root.querySelector('.doc-head')) === text(root.querySelector('.doc-head')));
+
+    const hostile = [
+      'x', 42, true, [], {}, { text: 5 }, { text: '' }, { label: 'Weight Loss Pace' }, { text: ['+2'] },
+      { ...P, tone: 'warn' }, { ...P, tone: 'win' }, { ...P, tone: 'loss' }, { ...P, tone: 'GOOD' }, { ...P, tone: '__proto__' },
+      { ...P, tone: 'constructor' }, { ...P, tone: 'toString' }, { ...P, tone: 'hasOwnProperty' }, { ...P, tone: {} }, { ...P, tone: null },
+      { ...P, label: 7 }, { ...P, week_label: 9 }, { ...P, text: '<b>+2</b>' },
+    ];
+    let threw = null;
+    const out = [];
+    for (const h of hostile) {
+      const x = clone(full); x.data.pace = h;
+      try { const r = render(x); out.push({ h, r, b: r.sheet() }); } catch (e) { threw = e; break; }
+    }
+    check('hostile pace shapes never throw (face and sheet)', !threw, threw && threw.stack);
+    const drew = (o) => o.r.root.querySelector('.doc-pace');
+    check('a pace with no string text draws nothing', out.slice(0, 9).every((o) => !drew(o) && !o.b.querySelector('.doc-sec-pace')));
+    check('a tone the lookup does not know (warn, win, loss, GOOD, prototype keys, non-strings) → the text untoned', out.slice(9, 19).every((o) => drew(o) && text(drew(o).querySelector('.doc-pace-text')) === P.text && all(drew(o)).every((n) => !TONED.test(n.className || ''))));
+    check('a non-string label is dropped, the text stays', (() => { const o = out[19]; return drew(o) && !drew(o).querySelector('.doc-pace-label') && text(drew(o)) === P.text; })());
+    check('a non-string week_label is no tooltip', !drew(out[20]).getAttribute('title'));
+    check('rule 10: markup in pace.text prints as text', text(drew(out[21]).querySelector('.doc-pace-text')) === '<b>+2</b>');
+    check('NaN / undefined / null / [object never printed by a pace shape', !/NaN|undefined|null|\[object/.test(out.map((o) => text(o.r.root) + text(o.b)).join('')));
+    for (const status of ['ok', 'stale', 'missing', undefined]) {
+      let t2 = null;
+      try { render({ status, data: { pace: { text: '+2 lbs / Target', tone: 'bad' } } }); render({ status, data: { pace: 'x' } }); } catch (e) { t2 = e; }
+      check(`status ${status} with only a pace never throws`, !t2, t2 && t2.message);
+    }
+
+    check('the pace text carries the delta style (13px tabular) plus weight, and no tone of its own in CSS', /\.doc-pace-text\s*\{[^}]*font-weight:\s*650/.test(CSS) && !/\.doc-pace[\w-]*\s*\{[^}]*--(good|warn|bad)/.test(CSS));
+    check('"last week" is faint', /\.doc-pace-when\s*\{[^}]*color:\s*var\(--text-faint\)/.test(CSS));
+    check('the label is the row-label style (13px, --text-dim)', /\.doc-pace-label\s*\{[^}]*font-size:\s*13px;[^}]*color:\s*var\(--text-dim\)/.test(CSS));
+    check('HP9: the module source never names the unit word the payload carries', !/Target/.test(SRC));
+  }
 
   // -- no reading / no prior -----------------------------------------------------
   console.log('\nno reading · no prior (DT10)');

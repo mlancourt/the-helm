@@ -467,15 +467,19 @@ function wssApSnapshot(kind) {
 }
 
 /**
- * 🩺 Doc (Doc-Tile-Spec DT1–DT15) — the shape the engine's `doc_watch()`
- * publishes. EVERY reading below is invented: no number here is anyone's
- * watch data, and the paragraph is made up. Every text field is already the
- * engine's finished string (DT14) — the page prints them and adds nothing up.
+ * Alfred — Health (`doc`; Doc-Tile-Spec DT1–DT15, Health-Pace-Gauge-Spec
+ * HP1–HP10) — the shape the engine's `doc_watch()` publishes. EVERY reading
+ * below is invented: no number here is anyone's watch data, the pace lines
+ * are made up, and the paragraph is made up. Every text field is already the
+ * engine's finished string (DT14, HP8) — the page prints them and adds
+ * nothing up.
  *
  * kinds: full (the default board — wins, losses, a push, a 🏆, one hollow
- * dot, a note) · gaps (a row with no reading and a value with no prior) ·
- * stale (fresh false) · quiet (note null) · problem (the note file had no
- * text) · empty.
+ * dot, the pace line running heavier, a note) · gaps (a row with no reading
+ * and a value with no prior) · stale (fresh false) · quiet (note null) ·
+ * problem (the note file had no text) · pace-good (ahead of pace) ·
+ * pace-onpace · pace-lastweek (no weigh-in yet this week) · pace-null (no
+ * weigh-in in either week) · empty.
  */
 function docPayload(kind = 'full') {
   const day = addDays(TODAY, kind === 'stale' ? -3 : -1);
@@ -510,6 +514,22 @@ function docPayload(kind = 'full') {
   ];
   const week = { w: 0, l: 0, p: 0, days };
   for (const d of days) for (const k of ['w', 'l', 'p']) week[k] += d[k];
+  // The pace line (HP1–HP3): the engine's text, tone and Friday; the Friday that ends the day's week (Sat–Fri).
+  let fri = day;
+  while (!ctLabel(fri).startsWith('Fri')) fri = addDays(fri, 1);
+  const paceOf = (text, tone, lastWeek = false) => ({
+    label: 'Weight Loss Pace',
+    text,
+    tone,
+    week_label: `week ending ${ctLabel(lastWeek ? addDays(fri, -7) : fri)}`,
+    last_week: lastWeek,
+  });
+  const pace =
+    kind === 'pace-good' ? paceOf(M + '3 lbs / Target', 'good')
+    : kind === 'pace-onpace' ? paceOf('on pace', 'good')
+    : kind === 'pace-lastweek' ? paceOf('+1 lb / Target', 'bad', true)
+    : kind === 'pace-null' ? null
+    : paceOf('+2 lbs / Target', 'bad');
   const note = {
     date: TODAY,
     label: ctLabel(TODAY),
@@ -525,6 +545,7 @@ function docPayload(kind = 'full') {
     rows,
     week,
     note: kind === 'quiet' ? null : kind === 'problem' ? { date: TODAY, label: ctLabel(TODAY), text: '', problem: "today's note has nothing the tile can read" } : note,
+    pace,
   };
 }
 
@@ -1178,7 +1199,7 @@ function snapshot() {
       // — see its header for what each item in the default set is there to
       // exercise.
       captains_log: tile('DAILY', captainsLogPayload()),
-      // 🩺 Doc — invented readings (docPayload above).
+      // Alfred — Health (`doc`) — invented readings and pace (docPayload above).
       doc: tile('DAILY', docPayload()),
 
       // Dinner (v1.22.0): tonight plus the plan's week. TODAY sits in the
@@ -3145,12 +3166,16 @@ const MODES = [
   ['--purser-out-old', () => purserSnapshot('out-old')],
   ['--purser-out-bare', () => purserSnapshot('out-bare')],
   ['--purser-desk', () => purserSnapshot('desk')],
-  // 🩺 Doc's other faces (DT8, DT10, DT11). The default snapshot carries the full card with a note.
+  // Alfred — Health's other faces (DT8, DT10, DT11, HP1–HP3). The default snapshot carries the full card with a note and the pace line.
   ['--doc-gaps', () => docSnapshot('gaps')],
   ['--doc-stale', () => docSnapshot('stale')],
   ['--doc-quiet', () => docSnapshot('quiet')],
   ['--doc-problem', () => docSnapshot('problem')],
   ['--doc-empty', () => docSnapshot('empty')],
+  ['--doc-pace-good', () => docSnapshot('pace-good')],
+  ['--doc-pace-onpace', () => docSnapshot('pace-onpace')],
+  ['--doc-pace-lastweek', () => docSnapshot('pace-lastweek')],
+  ['--doc-pace-null', () => docSnapshot('pace-null')],
   // 📈 WSS's other faces (K13, Page rules). The default snapshot carries a plan year mid-quarter with a note.
   ['--gm-noplan', () => wssGmSnapshot('noplan')],
   ['--gm-nullrow', () => wssGmSnapshot('nullrow')],

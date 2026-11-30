@@ -2986,9 +2986,12 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card[data-tile="wss_ap"] .ap-num-stuck { color: var(--bad); }
 /* ------------------------------------------------------------ /wss_ap */
 
-/* ------------------------------------------------------------ doc ("🩺 Doc")
+/* ------------------------------------------------------------ doc ("Alfred — Health")
 
-   Five watch stats, the day against the day before (Doc-Tile-Spec DT1–DT15).
+   Five watch stats, the day against the day before (Doc-Tile-Spec DT1–DT15),
+   and the weight-loss pace line above them (Health-Pace-Gauge-Spec HP1–HP10):
+   its label in the row-label style, its text in the delta style and toned
+   through the delta's own hooks — no new tone rule.
    Site Pulse's row grid and big-value style: dot · label · value · delta ·
    🏆. The tone tokens appear ONLY on the delta text and the 7-day dot, scoped
    to this tile's card and its sheet; the value is always the text colour
@@ -3004,6 +3007,12 @@ button:active:not(:disabled) { opacity: 0.6; }
 .doc-day { font-size: 13px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .doc-record { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
 .doc-through { margin: -4px 0 0; font-size: 11px; color: var(--text-faint); }
+
+.doc-pace { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; min-width: 0; }
+.doc-pace-label { font-size: 13px; color: var(--text-dim); }
+.doc-pace-label::after { content: ':'; }
+.doc-pace-text { font-weight: 650; white-space: nowrap; }
+.doc-pace-when { font-size: 11px; color: var(--text-faint); white-space: nowrap; }
 
 .doc-lines { display: flex; flex-direction: column; }
 .doc-line {
