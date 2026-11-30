@@ -224,7 +224,8 @@ async function resolveCaller(env, token) {
     return null;
   }
   if (!isObj(map)) return null;
-  const who = map[token];
+  // Own keys only: map["__proto__"] is Object.prototype, which passed isObj and resolved as an owner (H-01).
+  const who = Object.hasOwn(map, token) ? map[token] : null;
   if (!isObj(who)) return null;
   return { name: String(who.name || 'unknown'), role: String(who.role || 'owner') };
 }
