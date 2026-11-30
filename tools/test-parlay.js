@@ -449,6 +449,139 @@ const game = (id, state, over = {}) => ({
   check('alive -> lead pulses up', /flip-up/.test(pulse('alive', 'lead', 'fl-2')));
   check('alive -> dead pulses down', /flip-down/.test(pulse('alive', 'dead', 'fl-3')));
 
+  // ------------------------------------------------------------ B35
+  console.log('\nB35 — a leg exactly on its line at the final is a PUSH');
+  const RB70 = (yds, st) => live(RB(yds), st);
+  const over70 = { ...rushOver, label: 'Gibbs O70 rush yds', line: 70 };
+  const under70 = { ...rushOver, side: 'under', label: 'Gibbs U70 rush yds', line: 70 };
+  let pl = gradeLeg(over70, RB70(70, 'post'));
+  check('over on a whole-number line, exactly on it at post -> push', pl.state === 'push' && pl.label === 'PUSH', JSON.stringify(pl));
+  check('…why in the single-ticket push voice', pl.why === '70 yds final, lands on 70', pl.why);
+  pl = gradeLeg(under70, RB70(70, 'post'));
+  check('under on a whole-number line, exactly on it at post -> push', pl.state === 'push' && pl.why === '70 yds final, lands on 70', JSON.stringify(pl));
+  check('a receptions leg on 3 at post -> push', gradeLeg({ label: 'x', market: 'player_rec', player: 'Sam LaPorta', side: 'over', line: 2 }, live(WR, 'post')).state === 'push');
+  check('the same stat on the line while in: over still TRAILING', gradeLeg(over70, RB70(70, 'in')).state === 'trail');
+  check('…under still LEADING', gradeLeg(under70, RB70(70, 'in')).state === 'lead');
+  check('a .5 line at post never pushes: over short -> LOSS', gradeLeg(rushOver, RB70(69, 'post')).state === 'lose');
+  check('…over past -> WIN', gradeLeg(rushOver, RB70(70, 'post')).state === 'win');
+  check('…under below -> WIN', gradeLeg(rushUnder, RB70(69, 'post')).state === 'win');
+  check('…under past -> LOSS', gradeLeg(rushUnder, RB70(70, 'post')).state === 'lose');
+  check('a binary ATD leg is untouched (no TD at post is LOSS)', gradeLeg(atd, tdBox(false, 'post')).state === 'lose');
+
+  const POSTG = [{ game: game('a', 'post') }, { game: game('b', 'post') }];
+  const POSTIN = [{ game: game('a', 'post') }, { game: game('b', 'in') }];
+  const POSTPRE = [{ game: game('a', 'post') }, { game: game('b', 'pre') }];
+  check('push + win + win -> WIN', parlayState(S('push', 'win', 'win'), POSTG) === 'win');
+  check('push + win + lead -> LEADING', parlayState(S('push', 'win', 'lead'), POSTIN) === 'lead');
+  check('push + loss + win -> DEAD', parlayState(S('push', 'lose', 'win'), POSTG) === 'dead');
+  check('every leg pushed -> push', parlayState(S('push', 'push', 'push'), POSTG) === 'push');
+  check('push + trail -> TRAILING', parlayState(S('push', 'trail'), POSTIN) === 'trail');
+  check('push + pre (a game still to come) -> ALIVE', parlayState(S('push', 'pre'), POSTPRE) === 'alive');
+  check('push + an ungradable leg -> PRE', parlayState(S('push', 'unsupported'), POSTG) === 'pre');
+  check('a lone pushed leg never makes the ticket DEAD', parlayState(S('push', 'win'), POSTG) !== 'dead');
+
+  const pushBox = box([['DET', [
+    block('rushing', RUSH, [['1', 'Jahmyr Gibbs', { rushingYards: 70 }]]),
+    block('passing', PASS, [['3', 'Jared Goff', { passingYards: 212 }]]),
+    block('receiving', REC, [['4', 'Sam LaPorta', { receptions: 4 }]]),
+  ]]]);
+  const gpPush = gradeParlay({ market: 'parlay', legs: [over70, passOver, { label: 'x', market: 'player_rec', player: 'Sam LaPorta', side: 'over', line: 2.5 }] }, live(pushBox, 'post'));
+  check('gradeParlay: push + win + win is WIN, label WIN', gpPush.state === 'win' && gpPush.label === 'WIN', JSON.stringify(gpPush));
+  check('…won counts wins only, n leaves the pushed leg out, pushed says 1', gpPush.won === 2 && gpPush.n === 2 && gpPush.pushed === 1 && gpPush.why === '2/2 legs', JSON.stringify({ won: gpPush.won, n: gpPush.n, pushed: gpPush.pushed, why: gpPush.why }));
+  const gpAll = gradeParlay({ market: 'parlay', legs: [over70, under70] }, live(pushBox, 'post'));
+  check('gradeParlay: every leg pushed -> PUSH', gpAll.state === 'push' && gpAll.label === 'PUSH' && gpAll.n === 0);
+
+  // The card. Each case gets its own games so `closed` reads its own finals.
+  const caseGames = (tag) => PG.map((m, i) => ({ ...m, espn_event_id: `${tag}${i}` }));
+  const caseMap = (tag, states) => states.map((st, i) => [`${tag}${i}`, game(`${tag}${i}`, st)]);
+  const legG = (tag, states) => states.map((state, i) => ({
+    state,
+    label: { push: 'PUSH', win: 'WIN', lead: 'LEADING', lose: 'LOSS', trail: 'TRAILING', pre: 'PRE' }[state],
+    why: state === 'push' ? '70 yds final, lands on 70' : '',
+    margin: state === 'push' ? 0 : null,
+    stat: state === 'push' ? 70 : null,
+    gameId: `${tag}${i}`,
+    gameAbbr: 'DEN',
+  }));
+  const LABEL = { push: 'PUSH', win: 'WIN', lead: 'LEADING', lose: 'LOSS', trail: 'TRAILING', pre: 'PRE', dead: 'DEAD', alive: 'ALIVE' };
+  const B35 = [
+    // tag, ticket state, leg states, game states, printed figure, line?
+    ['bw', 'win', ['push', 'win', 'win'], ['post', 'post', 'post'], '—', '1 leg pushed — payout reprices'],
+    ['bl', 'lead', ['push', 'win', 'lead'], ['post', 'post', 'in'], '—', '1 leg pushed — payout reprices'],
+    ['b2', 'win', ['push', 'push', 'win'], ['post', 'post', 'post'], '—', '2 legs pushed — payout reprices'],
+    ['bd', 'dead', ['push', 'lose', 'win'], ['post', 'post', 'post'], '−0.25u', null],
+    ['bp', 'push', ['push', 'push', 'push'], ['post', 'post', 'post'], '0.00u', null],
+    ['bt', 'trail', ['push', 'trail', 'win'], ['post', 'in', 'post'], '0.00u', null],
+    ['ba', 'alive', ['push', 'win', 'pre'], ['post', 'post', 'pre'], '0.00u', null],
+    ['bu', 'pre', ['push', 'win', 'pre'], ['post', 'post', 'post'], '0.25u', null],
+  ];
+  const b35Tickets = [single({ id: 'b35-s', espn_event_id: 'b35s' }), ...B35.map(([tag]) => parlay({ id: `b35-${tag}`, games: caseGames(tag) }))];
+  const b35Grades = [
+    ['b35-s', { state: 'lead', label: 'LEADING', why: '' }],
+    ...B35.map(([tag, state, legs]) => [`b35-${tag}`, { state, label: LABEL[state], why: '', legs: legG(tag, legs) }]),
+  ];
+  const b35Games = [['b35s', game('b35s', 'in')], ...B35.flatMap(([tag, , , gs]) => caseMap(tag, gs))];
+  const bRoot = new El('div');
+  bets.render(bRoot, tile(b35Tickets), liveCtx(b35Grades, b35Games));
+  const cardsByTag = new Map();
+  for (const c of bRoot.querySelectorAll('.game-parlay')) {
+    const pill = c.querySelector('.parlay-foot .pill') || c.querySelector('.parlay-foot').querySelector('.pill');
+    const units = c.querySelector('.parlay-foot').querySelector('.ticket-units').textContent;
+    const legStates = c.querySelectorAll('.parlay-leg').map((r) => r.querySelector('.pill').textContent).join(',');
+    cardsByTag.set(`${pill.textContent}|${legStates}|${units}`, c);
+  }
+  const findCard = (state, legs) => [...cardsByTag.entries()].find(([k]) => k.startsWith(`${LABEL[state]}|${legs.map((l) => LABEL[l]).join(',')}|`));
+  for (const [tag, state, legs, , figure, lineText] of B35) {
+    const hit = findCard(state, legs);
+    const c = hit && hit[1];
+    const u = c && c.querySelector('.parlay-foot').querySelector('.ticket-units');
+    check(`${tag}: ${legs.join(' + ')} -> ${LABEL[state]} prints ${figure}`, !!u && u.textContent === figure, u && u.textContent);
+    if (figure === '—') check(`${tag}: the withheld figure is in the flat tone`, u.className.includes('ticket-units-flat'), u.className);
+    if (state === 'push') check(`${tag}: every leg pushed reads 0.00u flat, as a single push`, u.className.includes('ticket-units-flat'));
+    const pushedEl = c && c.querySelector('.parlay-pushed');
+    check(`${tag}: muted line ${lineText ? `"${lineText}"` : 'absent'}`, lineText ? !!pushedEl && pushedEl.textContent === lineText : !pushedEl, pushedEl && pushedEl.textContent);
+    if (lineText) {
+      const kids = c.querySelector('.tickets').childNodes;
+      check(`${tag}: the line sits under the legs, above the ticket row`, kids[kids.length - 1].className.includes('parlay-foot') && kids[kids.length - 2] === pushedEl);
+    }
+  }
+  const bw = findCard('win', ['push', 'win', 'win'])[1];
+  check('legs chip, 3 legs with 1 pushed and 2 won: "2/2 legs ✓"', bw.querySelector('.parlay-legs-chip').textContent === '2/2 legs ✓', bw.querySelector('.parlay-legs-chip').textContent);
+  check('legs chip, push + loss + win: "1/2 legs ✓"', findCard('dead', ['push', 'lose', 'win'])[1].querySelector('.parlay-legs-chip').textContent === '1/2 legs ✓');
+  check('the pushed leg wears the PUSH pill in the neutral tone', bw.querySelectorAll('.parlay-leg')[0].querySelector('.pill').className.includes('pill-neutral'));
+  check('…and its why', bw.querySelectorAll('.parlay-leg')[0].querySelector('.ticket-why').textContent === '70 yds final, lands on 70');
+  const pBar = bw.querySelectorAll('.parlay-leg')[0].querySelector('.cover-bar');
+  check('the pushed leg\'s bar is full and muted', pBar.className.includes('cover-muted') && pBar.querySelector('.cover-fill-full')?.getAttribute('style') === 'width:100.0%', pBar.className);
+  check('…no red, no green', !/cover-good|cover-bad/.test(pBar.className));
+  check('a won leg beside it keeps its green half', bw.querySelectorAll('.parlay-leg')[1].querySelector('.cover-bar').className.includes('cover-good'));
+  check('the stylesheet fills a muted bar with the faint token', /\.cover-muted \.cover-fill\s*\{\s*background:\s*var\(--text-faint\)/.test(CSS));
+
+  const b35Printed = bRoot.querySelectorAll('.ticket-units').map((n) => n.textContent);
+  const b35Sum = b35Printed.reduce((a, t) => a + contribution(t), 0);
+  const b35Lean = bRoot.querySelectorAll('.stat').find((s) => s.querySelector('.stat-label').textContent === 'lean now').querySelector('.stat-value').textContent;
+  check(`B35 board: lean-now (${b35Lean}) is the sum of the printed rows (${b35Sum.toFixed(2)})`, contribution(b35Lean).toFixed(2) === b35Sum.toFixed(2));
+  check('…which is +0.67 (single) −0.25 (dead) and nothing from a withheld row', b35Lean === '+0.42u', b35Lean);
+  const finals = bRoot.querySelectorAll('.game-parlay').filter((c) => c.querySelectorAll('.parlay-dot-post').length === 3);
+  const finalSum = finals.reduce((a, c) => a + contribution(c.querySelector('.parlay-foot').querySelector('.ticket-units').textContent), 0);
+  check(`B35 board: closed (${closedOf(bRoot)}) is the sum of the final rows (${finalSum.toFixed(2)})`, contribution(closedOf(bRoot)).toFixed(2) === finalSum.toFixed(2) && closedOf(bRoot) === '−0.25u', closedOf(bRoot));
+  check('ticketUnits: WIN around a push is withheld and counts 0', (() => { const u = bets.ticketUnits(parlay(), { state: 'win', legs: [{ state: 'push' }, { state: 'win' }] }); return u.text === '—' && u.value === 0 && u.tone === 'flat'; })());
+  check('ticketUnits: WIN with no push still prints +to_win_u', bets.ticketUnits(parlay(), { state: 'win', legs: [{ state: 'win' }] }).text === '+0.55u');
+  check('ticketUnits: a single PUSH is untouched (0.00u)', bets.ticketUnits(single(), { state: 'push' }).text === '0.00u');
+
+  // The line says why the figure is missing and nothing else: no price, no estimate.
+  const TILE_SRC = read('docs', 'tiles', 'bets_live.js');
+  const lineAt = TILE_SRC.indexOf('export function pushedLine');
+  const lineFn = stripComments(TILE_SRC.slice(lineAt, TILE_SRC.indexOf('\n}\n', lineAt) + 2));
+  check('pushedLine was found', lineFn.includes('payout reprices'));
+  const lineTpl = (lineFn.match(/`[^`]*`/) || [''])[0];
+  const lineWords = lineTpl.replace(/\$\{[^}]*\}/g, '') + ' ' + (lineTpl.match(/'[^']*'/g) || []).join(' ');
+  check('pushedLine\'s text has no digit but the interpolated count', lineTpl.includes('${count}') && !/\d/.test(lineWords), lineTpl);
+  check('pushedLine says no "pays" and no "worth"', !/\bpays\b|\bworth\b/i.test(lineFn));
+  for (const k of [1, 2, 3]) {
+    const t = bets.pushedLine(k);
+    check(`pushedLine(${k}): the only digit is the leg count`, (t.match(/\d/g) || []).join('') === String(k) && !/\bpays\b|\bworth\b/i.test(t), t);
+  }
+
   // ------------------------------------------------------------ rule 9
   console.log('\nrule 9 — an older snapshot\'s parlay');
   const old = new El('div');

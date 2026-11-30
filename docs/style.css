@@ -526,6 +526,8 @@ button:active:not(:disabled) { opacity: 0.6; }
 .parlay-stat { font-size: 12px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .parlay-leg { border-left-color: var(--line-soft); }
 .parlay-foot { background: var(--bg-sink); }
+/* B35 — a pushed leg: the won figure is withheld and this one line says so. */
+.parlay-pushed { padding: 6px 10px 6px 15px; font-size: 12px; color: var(--text-faint); border-top: 1px solid var(--line-soft); }
 .game-parlay .ticket-main { flex: 1 1 0; }
 
 /* B21 — the situation line on a live game card. */
@@ -3688,6 +3690,7 @@ button:active:not(:disabled) { opacity: 0.6; }
   background: var(--text-dim);
 }
 .cover-muted .cover-notch { background: var(--text-faint); }
+.cover-muted .cover-fill { background: var(--text-faint); } /* B35: a pushed leg, the whole bar */
 
 /* B29–B30 (v1.47.0) — the lean: a muted whole percent beside the pill, and
    the sweat line under the figures — the chance over this session on a fixed

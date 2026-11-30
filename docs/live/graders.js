@@ -831,20 +831,29 @@ export function gradeLeg(leg, games) {
   const base = { gameId, gameAbbr, stat, margin };
   const read = `${stat} ${unit}`;
 
+  // B35: exactly on a whole-number line at the whistle is a PUSH — the leg
+  // drops out of the ticket (`parlayState`). Only at post: while the game is
+  // on, a stat sitting on the line grades as it always has. A .5 line never
+  // gets here, and the binary legs above never do either.
+  const pushed = game.state === 'post' && stat === line;
   if (side === 'over') {
     // B3 per leg: a stat cannot go down, so past the line is cashed.
     if (stat > line) return legOut('win', 'WIN', `${read}, past ${line}`, base);
+    if (pushed) return legOut('push', 'PUSH', `${read} final, lands on ${line}`, base);
     if (game.state === 'post') return legOut('lose', 'LOSS', `${read} final, short of ${line}`, base);
     return legOut('trail', 'TRAILING', `${read}, needs ${+(line - stat).toFixed(1)} more`, base);
   }
   // Under: busted the moment it clears; won only at the whistle.
   if (stat > line) return legOut('lose', 'LOSS', `${read}, past ${line}`, base);
+  if (pushed) return legOut('push', 'PUSH', `${read} final, lands on ${line}`, base);
   if (game.state === 'post') return legOut('win', 'WIN', `${read} final, under ${line}`, base);
   return legOut('lead', 'LEADING', `${read}, ${+(line - stat).toFixed(1)} of room`, base);
 }
 
 /**
- * The parlay's ticket state — the AND of its legs, strictly (B19):
+ * The parlay's ticket state — the AND of its legs, strictly (B19), over the
+ * legs that did not push (B35). A pushed leg drops out first: it never makes
+ * the ticket DEAD and never counts toward WIN. Every leg pushed is a push.
  *
  *   any leg LOSS                      dead
  *   every leg WIN                     win
@@ -858,11 +867,13 @@ export function gradeLeg(leg, games) {
  * that has not been tested yet, and the board says ALIVE rather than green.
  */
 export function parlayState(legGrades, games) {
-  const states = (Array.isArray(legGrades) ? legGrades : []).map((g) => (g && g.state) || 'pre');
+  const all = (Array.isArray(legGrades) ? legGrades : []).map((g) => (g && g.state) || 'pre');
   const anyStarted = (Array.isArray(games) ? games : []).some(
     (g) => g && g.game && !g.game.dead && (g.game.state === 'in' || g.game.state === 'post')
   );
-  if (!states.length) return anyStarted ? 'alive' : 'pre';
+  if (!all.length) return anyStarted ? 'alive' : 'pre';
+  const states = all.filter((s) => s !== 'push');
+  if (!states.length) return 'push';
   if (states.includes('lose')) return 'dead';
   if (states.every((s) => s === 'win')) return 'win';
   if (states.every((s) => s === 'win' || s === 'lead')) return 'lead';
@@ -871,17 +882,19 @@ export function parlayState(legGrades, games) {
   return anyStarted ? 'alive' : 'pre';
 }
 
-const PARLAY_LABEL = { pre: 'PRE', alive: 'ALIVE', lead: 'LEADING', trail: 'TRAILING', win: 'WIN', dead: 'DEAD' };
+const PARLAY_LABEL = { pre: 'PRE', alive: 'ALIVE', lead: 'LEADING', trail: 'TRAILING', win: 'WIN', dead: 'DEAD', push: 'PUSH' };
 
 /**
- * Grade a parlay ticket: `{state, label, why, margin: null, legs, won, n}`.
+ * Grade a parlay ticket: `{state, label, why, margin: null, legs, won, n,
+ * pushed}`. `won` counts wins only and `n` is the legs still on the ticket —
+ * a pushed leg (B35) is in neither, and `pushed` says how many dropped out.
  * `games` is aligned with `ticket.games`. An older snapshot's parlay with no
  * `legs` grades as unsupported rather than throwing (rule 9).
  */
 export function gradeParlay(ticket, games) {
   const legs = Array.isArray(ticket && ticket.legs) ? ticket.legs : null;
   if (!legs || !legs.length) {
-    return { state: 'unsupported', label: 'N/A', why: 'grading unsupported', margin: null, legs: [], won: 0, n: 0 };
+    return { state: 'unsupported', label: 'N/A', why: 'grading unsupported', margin: null, legs: [], won: 0, n: 0, pushed: 0 };
   }
   let legGrades;
   try {
@@ -891,13 +904,16 @@ export function gradeParlay(ticket, games) {
   }
   const state = parlayState(legGrades, games);
   const won = legGrades.filter((g) => g.state === 'win').length;
+  const pushed = legGrades.filter((g) => g.state === 'push').length;
+  const n = legs.length - pushed;
   return {
     state,
     label: PARLAY_LABEL[state],
-    why: `${won}/${legs.length} legs`,
+    why: `${won}/${n} legs`,
     margin: null,
     legs: legGrades,
     won,
-    n: legs.length,
+    n,
+    pushed,
   };
 }

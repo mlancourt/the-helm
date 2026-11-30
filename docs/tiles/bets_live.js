@@ -82,6 +82,14 @@
  * and `to_win_u` are printed as the engine sent them — nothing here prices
  * a parlay.
  *
+ * A PUSHED LEG (B35, v1.53.3). A stat leg exactly on a whole-number line at
+ * the final is a PUSH: it drops out, the ticket follows the legs that are
+ * left, and its won figure is WITHHELD — a parlay that wins around a push
+ * pays less than the engine's `to_win_u`, and this page does no odds math.
+ * WIN/LEADING with a push prints `—` (counted 0) and one muted line under
+ * the legs; DEAD is still `−stake_u`; every leg pushed is `0.00u`. The legs
+ * chip counts wins over the legs still on the ticket.
+ *
  * THE SITUATION LINE (B21). A live 🏈 card adds `{abbr} ball · {down &
  * distance}` (+ `🔴 RZ`) and the last play under it; a live ⚾ card adds
  * `T5 · 1 out · 1st, 3rd`. Off the scoreboard's own `situation` — no new
@@ -196,6 +204,13 @@ export function ticketUnits(ticket, grade, game = null) {
     return { value: 0, text: '0.00u', tone: 'flat' };
   }
 
+  // B35: a parlay heading for the money around a pushed leg pays less than
+  // `to_win_u`, and the page never reprices it — the figure is withheld and
+  // counts nothing in the header, so the header still sums the rows.
+  if (ticket.market === 'parlay' && (state === 'win' || state === 'lead') && pushedLegs(grade) > 0) {
+    return { value: 0, text: '—', tone: 'flat' };
+  }
+
   // B28: expected units, off lean.js's one weighted sum (the tile itself
   // multiplies no stake). Rounded to the cent there, so the value the header
   // adds is exactly the figure the row prints and the two reconcile by
@@ -222,6 +237,19 @@ export function ticketUnits(ticket, grade, game = null) {
   }
   // pre, unsupported: nothing decided, nothing risked yet on the screen.
   return idle;
+}
+
+/** How many of a parlay grade's legs pushed (B35). Older grades carry none. */
+function pushedLegs(grade) {
+  return arr(grade && grade.legs).filter((g) => g && g.state === 'push').length;
+}
+
+/**
+ * B35's one muted line under the legs when the figure is withheld. The leg
+ * count is the only number in it.
+ */
+export function pushedLine(count) {
+  return `${count} ${count === 1 ? 'leg' : 'legs'} pushed — payout reprices`;
 }
 
 /**
@@ -553,8 +581,7 @@ export function coverBar(ticket, grade, game) {
 }
 
 /** The bar itself. Decorative-with-meaning: the `why` above says the number. */
-function coverBarEl(ticket, grade, game) {
-  const b = coverBar(ticket, grade, game);
+function coverBarEl(ticket, grade, game, b = coverBar(ticket, grade, game)) {
   return el('div', { cls: `cover-bar cover-${b.tone}`, attrs: { 'aria-hidden': 'true' } }, [
     b.track > 0 ? el('div', { cls: 'cover-track', attrs: { style: `width:${pct(b.track)}` } }) : null,
     b.side ? el('div', { cls: `cover-fill cover-fill-${b.side}`, attrs: { style: `width:${pct(b.fill)}` } }) : null,
@@ -869,8 +896,17 @@ function legRow(leg, lg, gameFor) {
       pill((lg && lg.label) || label, tone),
       el('div', { cls: 'parlay-stat', text: legReadout(leg, lg) }),
     ]),
-    coverBarEl({ market: leg.market, league: game ? game.league : '' }, lg, game),
+    coverBarEl({ market: leg.market, league: game ? game.league : '' }, lg, game, legBar(leg, lg, game)),
   ]);
+}
+
+/**
+ * A leg's bar. A pushed leg (B35) is out of the ticket: the whole bar, in the
+ * muted tone — no red, no green. Every other leg draws as `coverBar` says.
+ */
+function legBar(leg, lg, game) {
+  const b = coverBar({ market: leg.market, league: game ? game.league : '' }, lg, game);
+  return lg && lg.state === 'push' ? { ...b, tone: 'muted', side: 'full', fill: 1 } : b;
 }
 
 /**
@@ -890,7 +926,10 @@ function parlayCard(ticket, grade, flip, games, today) {
 
   const [plabel, ptone] = STATE_PILL[grade && grade.state] || STATE_PILL.pre;
   const u = ticketUnits(ticket, grade);
+  // B35: wins only, over the legs still on the ticket — a pushed leg is in
+  // neither number.
   const won = legGrades.filter((g) => g && g.state === 'win').length;
+  const pushed = pushedLegs(grade);
   const stake = num(ticket.stake_u);
   const price = odds(ticket.price) || str(ticket.price).trim() || '—';
   const payout = num(ticket.payout_x);
@@ -903,7 +942,7 @@ function parlayCard(ticket, grade, flip, games, today) {
       ]),
       el('div', { cls: 'parlay-right' }, [
         el('span', { cls: 'parlay-stake', text: `${stake === null ? '—' : `${stake}u`} @ ${price}` }),
-        legs.length ? el('span', { cls: 'parlay-legs-chip', text: `${won}/${legs.length} legs ✓` }) : null,
+        legs.length ? el('span', { cls: 'parlay-legs-chip', text: `${won}/${legs.length - pushed} legs ✓` }) : null,
       ]),
     ]),
     metas.length ? el('div', { cls: 'parlay-games' }, metas.map((m) => parlayGameChip(m, liveOf(m), today))) : null,
@@ -935,7 +974,10 @@ function parlayCard(ticket, grade, flip, games, today) {
     ]),
   ]);
 
-  return el('div', { cls: 'game game-parlay' }, [head, el('div', { cls: 'tickets' }, [...rows, foot])]);
+  // B35: the figure is withheld, and one muted line says why — under the legs.
+  const repriced = pushed > 0 && u.text === '—' ? el('div', { cls: 'parlay-pushed', text: pushedLine(pushed) }) : null;
+
+  return el('div', { cls: 'game game-parlay' }, [head, el('div', { cls: 'tickets' }, [...rows, repriced, foot])]);
 }
 
 /** Where a parlay sits on the board: any game in -> in play; all final -> decided. */
