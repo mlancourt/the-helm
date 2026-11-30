@@ -55,7 +55,7 @@ export const REGISTRY = {
   // The look-back to `bets_live`'s sweat, and directly under it.
   bets_ledger: { band: 'DAILY', position: 100, module: './tiles/bets_ledger.js', title: '📒 The Ledger' },
   cards: { band: 'HOURLY', position: 110, module: './tiles/cards.js', title: '🃏 Cards' },
-  purser_due: { band: 'DAILY', position: 120, module: './tiles/purser_due.js', title: 'Purser — Due' },
+  purser_due: { band: 'DAILY', position: 120, module: './tiles/purser_due.js', title: 'Alfred — Due' },
   wss_tape: { band: 'DAILY', position: 130, module: './tiles/wss_tape.js', title: 'Crew Tape' },
   // Site Pulse (S1): with the WSS cluster, straight after the tape — the tape
   // is what the crew did, the pulse is who showed up. 132, nothing moved.

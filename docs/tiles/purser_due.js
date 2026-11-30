@@ -192,7 +192,7 @@ function notesSheet(data) {
   if (!notes.length) return null;
   const label = words(obj(data.heads_up).label);
   return el('div', { cls: 'purser-from' }, [
-    el('h3', { cls: 'purser-sec-head', text: label ? `From the Purser · ${label}` : 'From the Purser' }),
+    el('h3', { cls: 'purser-sec-head', text: label ? `From Alfred · ${label}` : 'From Alfred' }),
     ...notes.map(noteSheetRow),
   ]);
 }
@@ -465,7 +465,7 @@ export function render(root, tile, ctx) {
   if (openPanel) {
     // The whole face is the tap target, not a <button> — a button here would
     // swallow the shell's long-press-to-Explain, which every tile owes.
-    const open = () => openPanel('Purser — Due', sheetBody(data));
+    const open = () => openPanel('Alfred — Due', sheetBody(data));
     face.setAttribute('role', 'button');
     face.setAttribute('tabindex', '0');
     face.setAttribute('aria-label', 'Open the due stack breakdown');

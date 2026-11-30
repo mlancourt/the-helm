@@ -5930,7 +5930,7 @@ async function main() {
     // -- the sheet ------------------------------------------------------------
     const full = openPurser(FULL || {});
     check('tapping the face opens a sheet', !!full.sheet);
-    check('titled plainly', full.panel.last.title === 'Purser — Due', String(full.panel.last && full.panel.last.title));
+    check('titled plainly', full.panel.last.title === 'Alfred — Due', String(full.panel.last && full.panel.last.title));
     check('the totals are labelled in words', /next 45 days/.test(textOf(full.sheet)) && /next 14 days/.test(textOf(full.sheet)));
     check('with the manual and autopay split', /manual/.test(textOf(full.sheet)) && /autopay/.test(textOf(full.sheet)));
     check('and the figures beside them', textsOf(full.sheet, 'purser-total-value').every((t) => /^\$[\d,]+\.\d\d$/.test(t)), textsOf(full.sheet, 'purser-total-value').join(' | '));

@@ -1619,7 +1619,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .purser-uns-row { display: flex; align-items: center; gap: 9px; padding: 6px 0; }
 .purser-why { font-size: 11px; color: var(--text-faint); margin-top: 1px; }
 
-/* From the Purser — his notes in full, first in the sheet. */
+/* From Alfred — his notes in full, first in the sheet. */
 .purser-from { margin-bottom: 18px; }
 .purser-from-note { padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
 .purser-from-note:last-child { border-bottom: 0; }

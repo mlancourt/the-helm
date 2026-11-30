@@ -87,17 +87,17 @@ const GOLDEN = {
  "full": {
   "face": "<div class=\"\"><div class=\"purser-face purser-tappable\" aria-label=\"Open the due stack breakdown\" role=\"button\" tabindex=\"0\" onclick onkeydown><div class=\"purser\"><div class=\"purser-row\" title=\"Made-Up Blue Cash (…6543)\"><span class=\"purser-emoji\" aria-hidden=\"true\">\"🟦\"</span><div class=\"purser-main\"><div class=\"purser-name\">\"Blue card\"</div><div class=\"purser-meta\"><span class=\"purser-days\">\"9/24  ·  in 3 days\"</span></div></div><div class=\"purser-side\"><span class=\"purser-amount\">\"$412.88\"</span><div class=\"purser-marks\"><span class=\"purser-alarm\" aria-label=\"reminder due\">\"⏰\"</span><span class=\"purser-dot purser-dot-act\" aria-hidden=\"true\"></span></div></div></div><div class=\"purser-row\" title=\"Invented Savings Bank — mortgage\"><span class=\"purser-emoji\" aria-hidden=\"true\">\"🏠\"</span><div class=\"purser-main\"><div class=\"purser-name\">\"Mortgage\"</div><div class=\"purser-meta\"><span class=\"purser-days\">\"10/2  ·  in 11 days\"</span></div></div><div class=\"purser-side\"><span class=\"purser-amount\">\"$2,184.00\"</span><div class=\"purser-marks\"><span class=\"purser-dot purser-dot-fund\" aria-hidden=\"true\"></span></div></div></div><div class=\"purser-row\" title=\"Pretend Rewards Visa (…2201)\"><span class=\"purser-emoji\" aria-hidden=\"true\">\"🟩\"</span><div class=\"purser-main\"><div class=\"purser-name\">\"Shop card\"</div><div class=\"purser-meta\"><span class=\"purser-days\">\"10/8  ·  in 17 days\"</span></div></div><div class=\"purser-side\"><div class=\"purser-marks\"><span class=\"purser-dot purser-dot-act\" aria-hidden=\"true\"></span></div></div></div></div><p class=\"tile-foot\">\"ledger current through 2026-09-17\"</p></div></div>",
   "sheet": "<div class=\"\"><div class=\"purser-totals\"><div class=\"purser-total\"><span class=\"purser-total-label\">\"next 45 days\"</span><span class=\"purser-total-value\">\"$3,887.28\"</span></div><div class=\"purser-total\"><span class=\"purser-total-label\">\"next 14 days\"</span><span class=\"purser-total-value\">\"$2,596.88\"</span></div><div class=\"purser-total\"><span class=\"purser-total-label\">\"manual\"</span><span class=\"purser-total-value\">\"$1,703.28\"</span></div><div class=\"purser-total\"><span class=\"purser-total-label\">\"autopay\"</span><span class=\"purser-total-value\">\"$2,184.00\"</span></div><div class=\"purser-total\"><span class=\"purser-total-label\">\"quarterly_escrow\"</span><span class=\"purser-total-value\">\"$42.50\"</span></div></div><div class=\"purser-chips\"><span class=\"purser-chip\">\"💎 148,200 UR available\"</span><span class=\"purser-chip\">\"🔥 31 statements · $0 interest · since 2024-02-01\"</span></div><div class=\"purser-sec\"><h3 class=\"purser-sec-head\">\"No pay day set\"</h3><div class=\"purser-uns-row\"><span class=\"purser-emoji\" aria-hidden=\"true\">\"🛡️\"</span><div class=\"purser-main\"><div class=\"purser-name\">\"Umbrella policy\"</div><div class=\"purser-why\">\"annual premium; no pay day in the config\"</div></div><span class=\"purser-amount\">\"$412.00\"</span></div></div><p class=\"tile-foot\">\"ledger current through 2026-09-17\"</p></div>",
-  "title": "Purser — Due"
+  "title": "Alfred — Due"
  },
  "empty": {
   "face": "<div class=\"\"><div class=\"purser-face purser-tappable\" aria-label=\"Open the due stack breakdown\" role=\"button\" tabindex=\"0\" onclick onkeydown><p class=\"tile-foot\">\"ledger current through 2026-09-17\"</p></div></div>",
   "sheet": "<div class=\"\"><p class=\"tile-foot\">\"ledger current through 2026-09-17\"</p></div>",
-  "title": "Purser — Due"
+  "title": "Alfred — Due"
  },
  "bare": {
   "face": "<div class=\"\"><div class=\"purser-face purser-tappable\" aria-label=\"Open the due stack breakdown\" role=\"button\" tabindex=\"0\" onclick onkeydown><p class=\"tile-foot\">\"ledger date unknown\"</p></div></div>",
   "sheet": "<div class=\"\"><p class=\"tile-foot\">\"ledger date unknown\"</p></div>",
-  "title": "Purser — Due"
+  "title": "Alfred — Due"
  }
 };
 
@@ -154,7 +154,7 @@ const GOLDEN = {
     check('  one freshness line only — the ledger', count(r.root, 'tile-foot') === 1 && /ledger current through/.test(text(r.root)));
     check('  no "no notes" line, no count, no badge', !/\bnotes?\b|Purser|heads.?up|badge/i.test(text(r.root)), text(r.root).slice(0, 200));
     const s = r.sheet();
-    check('  the sheet has no From the Purser section', count(s, 'purser-from') === 0 && !/From the Purser/.test(text(s)));
+    check('  the sheet has no From Alfred section', count(s, 'purser-from') === 0 && !/From Alfred/.test(text(s)));
   }
 
   // -- PM1: one quiet note -----------------------------------------------------
@@ -172,7 +172,7 @@ const GOLDEN = {
     check('the due stack is still all there', count(r.face, 'purser-row') === QUIET.data.items.length);
     const s = r.sheet();
     const from = kids(s)[0];
-    check('the sheet opens with From the Purser · {label}', firstClass(from) === 'purser-from' && text(from.querySelector('.purser-sec-head')) === `From the Purser · ${QUIET.data.heads_up.label}`, text(from).slice(0, 80));
+    check('the sheet opens with From Alfred · {label}', firstClass(from) === 'purser-from' && text(from.querySelector('.purser-sec-head')) === `From Alfred · ${QUIET.data.heads_up.label}`, text(from).slice(0, 80));
     check('  headline', text(s.querySelector('.purser-from-head')) === QN.headline);
     check('  a quiet chip with kind, verbatim', text(s.querySelector('.purser-note-kind')) === QN.kind);
     check('  the body', text(s.querySelector('.purser-from-body')) === QN.body);
@@ -309,7 +309,7 @@ const GOLDEN = {
     const r = draw({ heads_up: { label: evil, notes: [{ headline: evil, kind: evil, urgent: true, body: evil, evidence: [evil] }], problem: evil }, money_out: { ...MO, label: evil, through_label: evil } });
     const s = r.sheet();
     check('markup in every string lands as text on the face', text(r.face).split(evil).length - 1 === 4, String(text(r.face).split(evil).length - 1));
-    check('  and in the sheet', text(s).includes(`From the Purser · ${evil}`) && s.querySelectorAll('.purser-from-evidence').map(text)[0] === evil && text(s.querySelector('.purser-note-kind')) === evil);
+    check('  and in the sheet', text(s).includes(`From Alfred · ${evil}`) && s.querySelectorAll('.purser-from-evidence').map(text)[0] === evil && text(s.querySelector('.purser-note-kind')) === evil);
     check('  no element was made from it', r.root.querySelectorAll('img, b').length === 0 && s.querySelectorAll('img, b').length === 0);
     check('no innerHTML / outerHTML / insertAdjacentHTML in the module', !/innerHTML|outerHTML|insertAdjacentHTML/.test(CODE));
   }
