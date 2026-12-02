@@ -65,6 +65,10 @@ export const REGISTRY = {
   // Vendor Bills (AP1): the bill ledger's face, straight after Site Pulse —
   // the WSS cluster's third. 134, nothing moved.
   wss_ap: { band: 'DAILY', position: 134, module: './tiles/wss_ap.js', title: '🧾 Vendor Bills' },
+  // 📤 Invoices Out (Invoices-Out-Tile-Spec IO1): which invoices never went
+  // out, between Vendor Bills (134) and 📈 WSS (136) — money in beside money
+  // out. 135, nothing moved.
+  wss_invoices: { band: 'DAILY', position: 135, module: './tiles/wss_invoices.js', title: '📤 Invoices Out' },
   // 📈 WSS (WSS-GM-Tile-Spec): the business's scorecard, straight after
   // Vendor Bills — the WSS cluster's fourth. 136, nothing moved.
   wss_gm: { band: 'DAILY', position: 136, module: './tiles/wss_gm.js', title: '📈 WSS' },

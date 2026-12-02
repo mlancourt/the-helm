@@ -2988,6 +2988,66 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card[data-tile="wss_ap"] .ap-num-stuck { color: var(--bad); }
 /* ------------------------------------------------------------ /wss_ap */
 
+/* ------------------------------------------------------------ wss_invoices ("Invoices Out")
+
+   Which invoices never went out (Invoices-Out-Tile-Spec IO1–IO14). The
+   Vendor Bills rhythm: a headline (`{n} to send`, big, warn; `{k} bounced`,
+   bad), up to three rows, the last invoice day, today, then a faint checked
+   line. Tone tokens appear ONLY on the inv-num-* / inv-line-warn marks and
+   the inv-tone-* state words, scoped to this tile's card and its sheet.
+   Money is plain text (IO11). A row whose Ignore is pending is dimmed — it
+   is not drawn as ignored (rule 5). test-wss-invoices scans this block. */
+
+.inv-face { display: flex; flex-direction: column; gap: 6px; }
+.inv-tappable { cursor: pointer; }
+.inv-tappable:focus-visible { outline: 1px solid var(--brass); outline-offset: 3px; border-radius: var(--r-sm); }
+.inv-quiet { margin: 4px 0; font-size: 13px; color: var(--text-faint); }
+.inv-faint { font-size: 12px; color: var(--text-faint); overflow-wrap: anywhere; }
+.inv-checked, .inv-older { margin: 0; }
+
+.inv-head { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.inv-head-num { font-size: 22px; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.inv-head-mark { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+
+.inv-face-rows { display: flex; flex-direction: column; }
+.inv-face-row { padding: 4px 0; border-bottom: 1px solid var(--line-soft); }
+.inv-face-row:last-child { border-bottom: 0; }
+
+.inv-line { font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.inv-line-warn { font-weight: 600; color: var(--text); }
+
+.inv-row-main { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 14px; }
+.inv-cust { font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.inv-doc { color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.inv-amt { margin-left: auto; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.inv-sec { margin-bottom: 16px; }
+.inv-sec-head { margin: 0 0 4px; font-size: 13px; font-weight: 650; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.inv-row { padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+.inv-row:last-child { border-bottom: 0; }
+.inv-row-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.inv-row-pending { opacity: 0.55; }
+.inv-row-ignored { padding: 4px 0; }
+.inv-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 12px; color: var(--text-dim); }
+.inv-kind { font-weight: 600; color: var(--text-dim); }
+.inv-email { overflow-wrap: anywhere; }
+.inv-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 2px; font-size: 12px; }
+.inv-chip { color: var(--text-dim); background: var(--bg-chip); border: 1px solid var(--edge); border-radius: 999px; padding: 1px 8px; }
+.inv-link { color: var(--text-dim); }
+.inv-ignoring { color: var(--text-dim); }
+.inv-sep { color: var(--text-faint); }
+.inv-status { margin: 4px 0 0; font-size: 12px; color: var(--text-dim); }
+
+/* The tones — this card and its sheet only. */
+.card[data-tile="wss_invoices"] .inv-num-warn,
+.card[data-tile="wss_invoices"] .inv-line-warn,
+.panel[data-tile="wss_invoices"] .inv-tone-warn { color: var(--warn); }
+.card[data-tile="wss_invoices"] .inv-num-bad,
+.panel[data-tile="wss_invoices"] .inv-tone-bad { color: var(--bad); }
+.panel[data-tile="wss_invoices"] .inv-tone-good { color: var(--good); }
+.panel[data-tile="wss_invoices"] .inv-tone-faint { color: var(--text-faint); }
+/* ------------------------------------------------------------ /wss_invoices */
+
 /* ------------------------------------------------------------ doc ("Alfred — Health")
 
    Five watch stats, the day against the day before (Doc-Tile-Spec DT1–DT15),

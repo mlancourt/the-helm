@@ -467,6 +467,110 @@ function wssApSnapshot(kind) {
 }
 
 /**
+ * 📤 Invoices Out (Invoices-Out-Tile-Spec IO1–IO14) — the shape the engine's
+ * `wss_invoices()` publishes, modelled on the vault's `test_wss_invoices.py`.
+ * EVERY customer, invoice number, email address and amount below is
+ * invented; `qbo.example.invalid` is not QuickBooks. Counts are the
+ * producer's (IO11): written here as the engine would have counted them, and
+ * the page adds nothing up.
+ *
+ * kinds: normal (the default board: unsent + bounced needs, a last day with
+ * one not sent, today, one ignored) · chips (every chip state in one day) ·
+ * older (needs_older only) · ignored (the ignored list only — `status: empty`)
+ * · empty · stale · error.
+ */
+function wssInvoicesPayload(kind = 'normal') {
+  const d1 = addDays(TODAY, -1);
+  const d6 = addDays(TODAY, -6);
+  const checked = ctLabel(TODAY) + ' 7:05 AM';
+  const url = (t) => `https://qbo.example.invalid/app/invoice?txnId=${t}`;
+  const need = (o) => ({
+    txn_id: '90003', doc: 'P0103', customer: 'Fictional Foods', total: 112.04, kind: 'unsent',
+    built_label: ctLabel(d6), email: 'ap@fictional-foods.example.invalid', send_note: null, qbo_url: url('90003'), ...o,
+  });
+  const drow = (o) => ({ txn_id: '90001', doc: 'P0101', customer: 'Fictional Foods', total: 412.5, state: 'sent', when_label: null, qbo_url: url('90001'), ...o });
+  const day = (date, rows, out, notOut) => ({ date, label: ctLabel(date), count: out + notOut, out, not_out: notOut, rows });
+  const base = {
+    status: 'ok', checked_label: checked, needs: [], needs_older: 0, last_day: null,
+    today_so_far: { count: 0, out: 0, not_out: 0 }, days: [], ignored: [],
+    source: '01-WSS/Projects/WSS-Dashboard/_runtime/invoice-sends.json',
+  };
+  if (kind === 'empty' || kind === 'error') return { ...base, status: 'empty', checked_label: kind === 'error' ? null : checked };
+  if (kind === 'older') return { ...base, needs_older: 2 };
+  if (kind === 'ignored') {
+    return {
+      ...base, status: 'empty',
+      ignored: [
+        { txn_id: '90002', doc: 'R9002-7', customer: 'Pretend Woodworks', total: 555.45, at_label: ctLabel(d1) + ' 7:52 PM', by: 'helm' },
+        { txn_id: '90077', doc: 'R9077-1', customer: null, total: null, at_label: ctLabel(d6) + ' 9:10 AM', by: 'mission-control' },
+      ],
+    };
+  }
+  if (kind === 'chips') {
+    const rows = [
+      drow({ txn_id: '90011', doc: 'P0111', customer: 'Imaginary Motors', state: 'viewed', when_label: ctLabel(d1) + ' 8:12 AM', qbo_url: url('90011') }),
+      drow({ txn_id: '90012', doc: 'P0112', customer: 'Make-Believe Dairy', total: 64.0, state: 'sent', when_label: ctLabel(d1) + ' 7:12 PM', qbo_url: url('90012') }),
+      drow({ txn_id: '90013', doc: 'P0113', customer: 'Fictional Foods', total: 230.1, state: 'unsent', qbo_url: url('90013') }),
+      drow({ txn_id: '90014', doc: 'P0114', customer: 'Pretend Woodworks', total: 1875.0, state: 'bounced', when_label: ctLabel(d1) + ' 9:30 AM', qbo_url: url('90014') }),
+      drow({ txn_id: '90015', doc: 'P0115', customer: 'Example Parts Co', total: 48.75, state: 'paid', qbo_url: url('90015') }),
+      drow({ txn_id: '90016', doc: 'R9016-2', customer: 'Sample Supply', total: 300.0, state: 'ignored', qbo_url: url('90016') }),
+    ];
+    return {
+      ...base,
+      needs: [need({ txn_id: '90014', doc: 'P0114', customer: 'Pretend Woodworks', total: 1875.0, kind: 'bounced', built_label: ctLabel(d1), qbo_url: url('90014') }),
+              need({ txn_id: '90013', doc: 'P0113', total: 230.1, built_label: ctLabel(d1), qbo_url: url('90013') })],
+      last_day: { date: d1, label: ctLabel(d1), count: 6, out: 4, not_out: 2 },
+      days: [day(d1, rows, 4, 2)],
+    };
+  }
+  // normal (and stale, which is the same data under the shell's grey)
+  return {
+    ...base,
+    needs: [
+      need({ txn_id: '90009', doc: 'P0109', customer: 'Pretend Woodworks', total: 2810.0, kind: 'bounced', built_label: ctLabel(addDays(TODAY, -9)),
+             email: 'billing@pretend-woodworks.example.invalid', qbo_url: url('90009') }),
+      need({}),
+      need({ txn_id: '90004', doc: 'R9004-3', customer: 'Make-Believe Dairy', total: 640.0, built_label: ctLabel(addDays(TODAY, -4)), email: null,
+             send_note: 'invented note: mailed with the delivery ticket', qbo_url: 'javascript:alert(1)' }),
+      need({ txn_id: '90008', doc: 'P0108', customer: 'Imaginary Motors', total: 75.25, built_label: ctLabel(d1), qbo_url: url('90008') }),
+    ],
+    last_day: { date: d1, label: ctLabel(d1), count: 3, out: 2, not_out: 1 },
+    today_so_far: { count: 2, out: 1, not_out: 1 },
+    days: [
+      day(TODAY, [drow({ txn_id: '90020', doc: 'P0120', customer: 'Example Parts Co', total: 99.0, state: 'sent', when_label: ctLabel(TODAY) + ' 9:41 AM', qbo_url: url('90020') }),
+                  drow({ txn_id: '90021', doc: 'P0121', customer: 'Sample Supply', total: 18.5, state: 'unsent', qbo_url: url('90021') })], 1, 1),
+      day(d1, [drow({ txn_id: '90001', state: 'viewed', when_label: ctLabel(TODAY) + ' 8:12 AM' }),
+               drow({ txn_id: '90008', doc: 'P0108', customer: 'Imaginary Motors', total: 75.25, state: 'unsent', qbo_url: url('90008') }),
+               drow({ txn_id: '90002', doc: 'R9002-7', customer: 'Pretend Woodworks', total: 555.45, state: 'ignored', qbo_url: url('90002') })], 2, 1),
+    ],
+    ignored: [{ txn_id: '90002', doc: 'R9002-7', customer: 'Pretend Woodworks', total: 555.45, at_label: ctLabel(d1) + ' 7:52 PM', by: 'helm' }],
+  };
+}
+
+function wssInvoicesSnapshot(kind) {
+  const snap = snapshot();
+  const t = tile('DAILY', wssInvoicesPayload(kind), kind === 'error' ? 'error' : kind === 'stale' ? 'stale' : 'ok');
+  if (kind === 'error') t.error = 'invoice-sends.json not found — the invoice send check has not run';
+  if (kind === 'stale') t.error = `the invoice send check last ran ${ctLabel(addDays(TODAY, -2))} 7:05 PM`;
+  snap.tiles.wss_invoices = t;
+  return snap;
+}
+
+/**
+ * The pending list with an Ignore already filed on one of the default
+ * board's "Needs you" rows (P0103) — the Worker's /api/data shape, stamped
+ * {id, ts, actor}. Rule 5: the snapshot still lists the row as a need; the
+ * page dims it and offers Undo until the engine moves it.
+ */
+function invoicesPending() {
+  const ts = new Date(Date.now() - 4 * 60000).toISOString();
+  return [
+    ...mockPending(),
+    { id: `${ts}:mockiv`, ts, actor: 'Matt', type: 'invoice_ignore', payload: { txn_id: '90003', doc: 'P0103' } },
+  ];
+}
+
+/**
  * Alfred — Health (`doc`; Doc-Tile-Spec DT1–DT15, Health-Pace-Gauge-Spec
  * HP1–HP10) — the shape the engine's `doc_watch()` publishes. EVERY reading
  * below is invented: no number here is anyone's watch data, the pace lines
@@ -1270,6 +1374,8 @@ function snapshot() {
       wss_traffic: tile('DAILY', wssTrafficPayload()),
       // Vendor Bills — invented vendors and amounts (wssApPayload above).
       wss_ap: tile('DAILY', wssApPayload()),
+      // 📤 Invoices Out — invented customers and amounts (wssInvoicesPayload above).
+      wss_invoices: tile('DAILY', wssInvoicesPayload()),
       // 📈 WSS — invented figures (wssGmPayload above).
       wss_gm: tile('DAILY', wssGmPayload()),
       wss_tape: tile('DAILY', {
@@ -3156,6 +3262,15 @@ const MODES = [
   ['--ap-older', () => wssApSnapshot('older')],
   ['--ap-empty', () => wssApSnapshot('empty')],
   ['--ap-error', () => wssApSnapshot('error')],
+  // 📤 Invoices Out's other faces (IO3–IO7, IO13). The default snapshot carries the normal board;
+  // --inv-pending is a pending list (like --pending) with one Ignore filed on it.
+  ['--inv-chips', () => wssInvoicesSnapshot('chips')],
+  ['--inv-older', () => wssInvoicesSnapshot('older')],
+  ['--inv-ignored', () => wssInvoicesSnapshot('ignored')],
+  ['--inv-empty', () => wssInvoicesSnapshot('empty')],
+  ['--inv-stale', () => wssInvoicesSnapshot('stale')],
+  ['--inv-error', () => wssInvoicesSnapshot('error')],
+  ['--inv-pending', () => invoicesPending()],
   // The Due Stack with the Purser's notes + money out (PM1–PM8). The default
   // snapshot carries neither key: that is the "notes absent" face.
   ['--purser-quiet', () => purserSnapshot('quiet')],

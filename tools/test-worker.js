@@ -121,6 +121,14 @@ async function main() {
     ['wren_answer bad qid', { type: 'wren_answer', payload: { qid: 'XYZ', question: 'q?', answer: 'a' } }, 'bad_payload'],
     ['wren_answer long answer', { type: 'wren_answer', payload: { qid: '0123456789', question: 'q?', answer: 'x'.repeat(2001) } }, 'bad_payload'],
     ['wren_note empty', { type: 'wren_note', payload: { text: '' } }, 'bad_payload'],
+    // Invoices Out (IO4): exactly {txn_id: 1-12 digits, doc: 1-40 chars}. Invented ids.
+    ['invoice_ignore txn_id not digits', { type: 'invoice_ignore', payload: { txn_id: 'R9002', doc: 'R9002-7' } }, 'bad_payload'],
+    ['invoice_ignore txn_id a number', { type: 'invoice_ignore', payload: { txn_id: 90002, doc: 'R9002-7' } }, 'bad_payload'],
+    ['invoice_ignore txn_id 13 digits', { type: 'invoice_ignore', payload: { txn_id: '1234567890123', doc: 'P1' } }, 'bad_payload'],
+    ['invoice_ignore missing doc', { type: 'invoice_ignore', payload: { txn_id: '90002' } }, 'bad_payload'],
+    ['invoice_ignore doc too long', { type: 'invoice_ignore', payload: { txn_id: '90002', doc: 'x'.repeat(41) } }, 'bad_payload'],
+    ['invoice_ignore extra key', { type: 'invoice_ignore', payload: { txn_id: '90002', doc: 'R9002-7', note: 'mailed it' } }, 'bad_payload'],
+    ['invoice_ignore no payload', { type: 'invoice_ignore' }, 'bad_payload'],
   ];
   for (const [name, body, reason] of bad) {
     const r = await call('POST', '/api/event', { token: TOK_OWNER, body });
@@ -144,6 +152,13 @@ async function main() {
   }
   check('events are stamped with id, ts, actor', stored.every((e) => e.id && e.ts && e.actor === 'Matt'));
   check('ts is UTC ISO-8601', stored.every((e) => /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(e.ts)));
+
+  // invoice_ignore — accepted with a good payload, then withdrawn through the undo valve so the
+  // counts below are untouched.
+  const ignore = await call('POST', '/api/event', { token: TOK_OWNER, body: { type: 'invoice_ignore', payload: { txn_id: '90002', doc: 'R9002-7' } } });
+  check('accepts invoice_ignore', ignore.status === 201 && ignore.json.type === 'invoice_ignore' && ignore.json.payload.txn_id === '90002', `got ${ignore.status} ${ignore.text}`);
+  const ignoreUndo = await call('DELETE', `/api/event/${encodeURIComponent(ignore.json?.id || '')}`, { token: TOK_OWNER });
+  check('an invoice_ignore can be withdrawn (the tile\'s Undo)', ignoreUndo.status === 200, ignoreUndo.text);
 
   // -- one KV key per event (no array key would survive this) -------------
   console.log('\nper-event KV keys');

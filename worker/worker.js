@@ -239,7 +239,7 @@ function adminOk(request, env) {
 // ----------------------------------------------------------- event contract
 
 /**
- * Exactly these six types. Anything else is a 400 with a reason.
+ * Exactly these seven types. Anything else is a 400 with a reason.
  * Each validator returns null (ok) or a human reason string.
  */
 const EVENT_VALIDATORS = {
@@ -288,7 +288,23 @@ const EVENT_VALIDATORS = {
     if (!boundedText(p.text, WREN_TEXT_MAX)) return `payload.text must be a non-empty string (max ${WREN_TEXT_MAX})`;
     return null;
   },
+  // Invoices Out (vault Invoices-Out-Tile-Spec IO4, Matt 2026-12-01): the Ignore tap on one unsent or
+  // bounced invoice. The engine writes one file in the vault's Ignored/ folder on its drain; nothing here
+  // or there reaches QuickBooks (rule 6's one carve-out). Exactly two keys — an extra one is a 400.
+  invoice_ignore(p) {
+    if (!isObj(p)) return 'payload must be an object';
+    const extra = Object.keys(p).filter((k) => k !== 'txn_id' && k !== 'doc');
+    if (extra.length) return `payload carries only txn_id and doc (unexpected: ${extra.slice(0, 3).join(', ')})`;
+    if (typeof p.txn_id !== 'string' || !INVOICE_TXN_RE.test(p.txn_id)) return 'payload.txn_id must be a string of 1-12 digits';
+    if (typeof p.doc !== 'string' || p.doc.trim().length === 0 || p.doc.length > INVOICE_DOC_MAX) {
+      return `payload.doc must be a non-empty string (max ${INVOICE_DOC_MAX})`;
+    }
+    return null;
+  },
 };
+
+const INVOICE_TXN_RE = /^[0-9]{1,12}$/;
+const INVOICE_DOC_MAX = 40;
 
 const WREN_QID_RE = /^[0-9a-f]{10}$/;
 const WREN_QUESTION_MAX = 500;

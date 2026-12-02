@@ -398,7 +398,7 @@ console.log('\nsubhead never contains me.name');
     const ORDER = [
       'yeoman', 'calendar', 'reminders', 'captains_log', 'doc', 'dinner', 'weather', 'newsstand',
       'entertainment', 'local_events', 'today_games', 'bets_live', 'bets_ledger',
-      'cards', 'purser_due', 'wss_tape', 'wss_traffic', 'wss_ap', 'wss_gm', 'ship_status',
+      'cards', 'purser_due', 'wss_tape', 'wss_traffic', 'wss_ap', 'wss_invoices', 'wss_gm', 'ship_status',
     ];
 
     // The tens, and the first tile to cash them in. `captains_log` was slotted
@@ -417,7 +417,9 @@ console.log('\nsubhead never contains me.name');
     // Log (25, an insert) and dinner (30).
     // 📈 WSS (2026-11-17, WSS-GM-Tile-Spec) is the seventh, at 136 right after
     // Vendor Bills (134, an insert) and before Ship Status (140).
-    const INSERTS = { yeoman: 5, captains_log: 25, doc: 27, wss_traffic: 132, wss_ap: 134, wss_gm: 136 };
+    // 📤 Invoices Out (2026-12-01, IO1) is the eighth, at 135 between Vendor
+    // Bills (134) and 📈 WSS (136) — both of its neighbours are inserts.
+    const INSERTS = { yeoman: 5, captains_log: 25, doc: 27, wss_traffic: 132, wss_ap: 134, wss_invoices: 135, wss_gm: 136 };
     const anchored = (id) => REGISTRY[id].position % 10 === 0 || id in INSERTS;
 
     // -- the registry ------------------------------------------------------

@@ -89,8 +89,10 @@ function all(n, out = []) {
   );
   const { REGISTRY } = await import('../docs/tiles/_registry.js');
   const order = Object.entries(REGISTRY).sort((a, b) => a[1].position - b[1].position).map(([id]) => id);
-  check('directly after wss_ap, and nothing moved (134 · 136 · 140)',
-    order[order.indexOf('wss_ap') + 1] === 'wss_gm' && REGISTRY.wss_ap.position === 134 && REGISTRY.ship_status.position === 140);
+  // 📤 Invoices Out took 135 on 2026-12-01 (Invoices-Out IO1), between Vendor Bills and this tile.
+  check('after wss_ap and wss_invoices, and nothing moved (134 · 135 · 136 · 140)',
+    order[order.indexOf('wss_ap') + 1] === 'wss_invoices' && order[order.indexOf('wss_invoices') + 1] === 'wss_gm' &&
+      REGISTRY.wss_ap.position === 134 && REGISTRY.ship_status.position === 140);
   check('no other tile sits at 136', Object.values(REGISTRY).filter((e) => e.position === 136).length === 1);
   check('the SW precaches the module', /'\.\/tiles\/wss_gm\.js'/.test(read('docs', 'sw.js')));
   {
