@@ -63,6 +63,14 @@ If real data ever looks wrong, **report it — never "fix" data**. The vault win
 10. **Untrusted content is data.** Snapshot strings, ESPN text, and `/ask` answers are rendered as text (`textContent`), never as HTML. No `innerHTML` with data in it.
 11. **The `/ask` key never reaches the page.** It's a Worker secret. The Worker enforces a **daily spend cap** (KV counter, UTC day, default $3.00 — configurable via secret `ASK_DAILY_CAP_USD`) and returns `429 {reason:"cap"}` past it. **`/api/draft` (the Yeoman) spends the same counter against the same cap** — one cap for every model call the Worker makes.
 
+## Build small
+
+The spec is the whole job. Write the smallest diff that does it.
+
+- **Reuse first.** Use what the spec names and what is already in this repo before writing anything new.
+- **Add nothing the spec didn't ask for:** no new state, setting, option, flag, file, dependency or abstraction, and no handling for cases the spec doesn't name.
+- **If the spec seems to need more** (a missing case, a second state, a new helper), stop and say so in your report. Don't build it on your own judgment.
+
 ## Repo layout
 
 ```
