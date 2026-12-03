@@ -571,59 +571,70 @@ function invoicesPending() {
 }
 
 /**
- * Alfred — Health (`doc`; Doc-Tile-Spec DT1–DT15, Health-Pace-Gauge-Spec
- * HP1–HP10) — the shape the engine's `doc_watch()` publishes. EVERY reading
- * below is invented: no number here is anyone's watch data, the pace lines
- * are made up, and the paragraph is made up. Every text field is already the
- * engine's finished string (DT14, HP8) — the page prints them and adds
- * nothing up.
+ * Alfred — Health (`doc`; Health-Tile-Grades-Spec HG1–HG15, Doc-Tile-Spec,
+ * Health-Pace-Gauge-Spec HP1–HP10, Steps-Pace-Line-Spec SP1–SP9) — the shape
+ * the engine's `doc_watch()` publishes. EVERY reading below is invented: no
+ * number here is anyone's watch data, no target is anyone's plan, the pace
+ * lines are made up, and the paragraph is made up. Every text field is already
+ * the engine's finished string (HG15) — the page prints them and adds nothing.
  *
- * kinds: full (the default board — wins, losses, a push, a 🏆, one hollow
- * dot, the pace line running heavier, a note) · gaps (a row with no reading
- * and a value with no prior) · stale (fresh false) · quiet (note null) ·
- * problem (the note file had no text) · pace-good (ahead of pace) ·
- * pace-onpace · pace-lastweek (no weigh-in yet this week) · pace-null (no
- * weigh-in in either week) · empty. Steps-Pace-Line-Spec SP1–SP9: steps-good ·
- * steps-warn · steps-bad · steps-onpace (each under the default weight line) ·
- * steps-null (the key sent as null) · steps-only (no weight line). The other
- * kinds carry no `steps_pace` key at all — the missing case.
+ * kinds: full (the default board — good, warn and bad rows, a ⭐, two trend
+ * rows with their sub_text, 🥈 3/5, the week and the month, the weight line
+ * running heavier, a note) · perfect (🏆 Perfect Day) · gaps (a trend row with
+ * no delta yet and a row with no reading) · month-null · old (the v1.55.0
+ * payload — record, win/loss/push, the 7-day dot — for the page's
+ * deploy-before-the-engine case) · stale (fresh false) · quiet (note null) ·
+ * problem (the note file had no text) · pace-good · pace-onpace ·
+ * pace-lastweek · pace-null · steps-good · steps-warn · steps-bad ·
+ * steps-onpace (each under the default weight line) · steps-null (the key sent
+ * as null) · steps-only (no weight line) · empty. The kinds other than the
+ * steps ones carry no `steps_pace` key at all — the missing case.
  */
 function docPayload(kind = 'full') {
   const day = addDays(TODAY, kind === 'stale' ? -3 : -1);
   const label = ctLabel(day);
   const night = `${label.split(' ')[0]} night`;
   const M = '−';
-  const r = (o) => ({ when_label: label, value_text: null, delta_text: null, result: null, avg_result: null, avg_text: null, best: false, ...o });
+  if (kind === 'old') return docOldPayload(day, label, night);
+  const r = (o) => ({ when_label: label, value_text: null, delta_text: null, sub_text: null, result: null, best: false, ...o });
+  const avg = (o) => r({ when_label: '7-day avg', ...o });
   const rows = [
-    r({ id: 'steps', label: 'Steps', value_text: '6,480', delta_text: '+512', result: 'win', avg_result: 'win', avg_text: '7-day avg 5,900', best: true }),
-    r({ id: 'energy', label: 'Active energy', value_text: '412', delta_text: M + '41', result: 'loss', avg_result: 'push', avg_text: '7-day avg 430' }),
-    r({ id: 'sleep', label: 'Sleep', when_label: night, value_text: '6h 50m', delta_text: M + '35m', result: 'loss', avg_result: 'push', avg_text: '7-day avg 7h 02m' }),
-    r({ id: 'rhr', label: 'Resting HR', value_text: '57', delta_text: M + '1', result: 'push', avg_result: null, avg_text: null }),
-    r({ id: 'hrv', label: 'HRV', value_text: '44', delta_text: '+5', result: 'win', avg_result: 'loss', avg_text: '7-day avg 49' }),
+    r({ id: 'steps', label: 'Steps', icon: '👟', value_text: '7,341', delta_text: '+683', result: 'good', best: true }),
+    r({ id: 'energy', label: 'Active energy', icon: '🔥', value_text: '466', delta_text: M + '184', result: 'bad' }),
+    r({ id: 'sleep', label: 'Sleep', icon: '😴', when_label: night, value_text: '6h 50m', delta_text: M + '40m', result: 'warn' }),
+    avg({ id: 'rhr', label: 'Resting HR', icon: '❤️', value_text: '58.4', delta_text: M + '0.6', sub_text: `${label}: 57`, result: 'good', best: true }),
+    avg({ id: 'hrv', label: 'HRV', icon: '📈', value_text: '38.4', delta_text: '+1.4', sub_text: `${label}: 44`, result: 'good' }),
   ];
-  if (kind === 'gaps') {
-    rows[3] = r({ id: 'rhr', label: 'Resting HR', value_text: '57', avg_result: 'win', avg_text: '7-day avg 59' });   // a value with no prior
-    rows[4] = r({ id: 'hrv', label: 'HRV' });                                                                         // no reading
+  if (kind === 'perfect') {
+    rows[1] = { ...rows[1], value_text: '702', delta_text: '+52', result: 'good' };
+    rows[2] = { ...rows[2], value_text: '7h 30m', delta_text: 'on target', result: 'good' };
   }
-  const rec = (list) => ({
-    w: list.filter((x) => x.result === 'win').length,
-    l: list.filter((x) => x.result === 'loss').length,
-    p: list.filter((x) => x.result === 'push').length,
-  });
-  // The week as the engine writes it: newest first, a day with no scored row left out (the 4th day back here).
-  const days = [
-    { date: day, label, ...rec(rows) },
-    { date: addDays(day, -1), label: ctLabel(addDays(day, -1)), w: 3, l: 1, p: 1 },
-    { date: addDays(day, -2), label: ctLabel(addDays(day, -2)), w: 1, l: 3, p: 1 },
-    { date: addDays(day, -3), label: ctLabel(addDays(day, -3)), w: 2, l: 1, p: 2 },
-    { date: addDays(day, -5), label: ctLabel(addDays(day, -5)), w: 0, l: 4, p: 1 },
-    { date: addDays(day, -6), label: ctLabel(addDays(day, -6)), w: 2, l: 2, p: 0 },
-  ];
-  const week = { w: 0, l: 0, p: 0, days };
-  for (const d of days) for (const k of ['w', 'l', 'p']) week[k] += d[k];
-  // The pace line (HP1–HP3): the engine's text, tone and Friday; the Friday that ends the day's week (Sat–Fri).
+  if (kind === 'gaps') {
+    rows[3] = { ...rows[3], delta_text: null, result: null, best: false };   // a week of readings, not yet a month
+    rows[4] = avg({ id: 'hrv', label: 'HRV', icon: '📈' });                   // no reading
+  }
+  const results = rows.map((x) => x.result);
+  const green = results.filter((x) => x === 'good').length;
+  const of = results.filter((x) => x).length;
+  const MEDALS = { 5: '🏆', 4: '🥇', 3: '🥈' };
+  const score = { text: `${green}/${of}`, green, of, medal: MEDALS[green] || null, title: green === 5 ? 'Perfect Day' : null };
+  // The plan week (Sat–Fri) that holds the day; the week lists Saturday through the day, newest first.
   let fri = day;
   while (!ctLabel(fri).startsWith('Fri')) fri = addDays(fri, 1);
+  const earlier = [
+    { score_text: '5/5', medal: '🏆', results: ['good', 'good', 'good', 'good', 'good'] },
+    { score_text: '4/5', medal: '🥇', results: ['good', 'good', 'warn', 'good', 'good'] },
+    { score_text: '2/4', medal: null, results: ['good', null, 'bad', 'good', 'warn'] },
+    { score_text: '3/5', medal: '🥈', results: ['bad', 'good', 'good', 'good', 'warn'] },
+  ];
+  const days = [{ date: day, label, score_text: score.text, medal: score.medal, results }];
+  for (let k = 1; k <= earlier.length && !ctLabel(addDays(day, 1 - k)).startsWith('Sat'); k++) {
+    days.push({ date: addDays(day, -k), label: ctLabel(addDays(day, -k)), ...earlier[k - 1] });
+  }
+  const wg = days.reduce((n, x) => n + x.results.filter((v) => v === 'good').length, 0);
+  const wo = days.reduce((n, x) => n + x.results.filter((v) => v).length, 0);
+  const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  // The pace line (HP1–HP3): the engine's text, tone and Friday.
   const paceOf = (text, tone, lastWeek = false) => ({
     label: 'Weight Loss Pace',
     text,
@@ -658,12 +669,33 @@ function docPayload(kind = 'full') {
   return {
     day: { date: day, label, fresh: kind !== 'stale' },
     through_label: kind === 'stale' ? `${ctLabel(addDays(TODAY, -2))} 9:40 PM` : `${ctLabel(TODAY)} 7:12 AM`,
-    record: rec(rows),
+    score,
     rows,
-    week,
+    week: { text: `This week: 🟢 ${wg} of ${wo}`, week_label: `week ending ${ctLabel(fri)}`, days },
+    month: kind === 'month-null' ? null : { text: `${MONTH[Number(day.slice(5, 7)) - 1]}: 🏆 1 · 🥇 3 · 🥈 4` },
     note: kind === 'quiet' ? null : kind === 'problem' ? { date: TODAY, label: ctLabel(TODAY), text: '', problem: "today's note has nothing the tile can read" } : note,
     pace,
     ...(steps === undefined ? {} : { steps_pace: steps }),
+  };
+}
+
+/** The v1.55.0 payload (day-against-day win / loss / push, the record, the 7-day dot) — what the page meets if it ships first. */
+function docOldPayload(day, label, night) {
+  const r = (o) => ({ when_label: label, value_text: null, delta_text: null, result: null, avg_result: null, avg_text: null, best: false, ...o });
+  return {
+    day: { date: day, label, fresh: true },
+    through_label: `${ctLabel(TODAY)} 7:12 AM`,
+    record: { w: 2, l: 2, p: 1 },
+    rows: [
+      r({ id: 'steps', label: 'Steps', value_text: '6,480', delta_text: '+512', result: 'win', avg_result: 'win', avg_text: '7-day avg 5,900', best: true }),
+      r({ id: 'energy', label: 'Active energy', value_text: '412', delta_text: '−41', result: 'loss', avg_result: 'push', avg_text: '7-day avg 430' }),
+      r({ id: 'sleep', label: 'Sleep', when_label: night, value_text: '6h 50m', delta_text: '−35m', result: 'loss', avg_result: 'push', avg_text: '7-day avg 7h 02m' }),
+      r({ id: 'rhr', label: 'Resting HR', value_text: '57', delta_text: '−1', result: 'push' }),
+      r({ id: 'hrv', label: 'HRV', value_text: '44', delta_text: '+5', result: 'win', avg_result: 'loss', avg_text: '7-day avg 49' }),
+    ],
+    week: { w: 4, l: 3, p: 2, days: [{ date: day, label, w: 2, l: 2, p: 1 }, { date: addDays(day, -1), label: ctLabel(addDays(day, -1)), w: 2, l: 1, p: 1 }] },
+    note: null,
+    pace: null,
   };
 }
 
@@ -3297,6 +3329,9 @@ const MODES = [
   ['--purser-desk', () => purserSnapshot('desk')],
   // Alfred — Health's other faces (DT8, DT10, DT11, HP1–HP3). The default snapshot carries the full card with a note and the pace line.
   ['--doc-gaps', () => docSnapshot('gaps')],
+  ['--doc-perfect', () => docSnapshot('perfect')],
+  ['--doc-month-null', () => docSnapshot('month-null')],
+  ['--doc-old', () => docSnapshot('old')],
   ['--doc-stale', () => docSnapshot('stale')],
   ['--doc-quiet', () => docSnapshot('quiet')],
   ['--doc-problem', () => docSnapshot('problem')],

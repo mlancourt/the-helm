@@ -3050,15 +3050,16 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 /* ------------------------------------------------------------ doc ("Alfred — Health")
 
-   Five watch stats, the day against the day before (Doc-Tile-Spec DT1–DT15),
-   and the weight-loss pace line above them (Health-Pace-Gauge-Spec HP1–HP10):
-   its label in the row-label style, its text in the delta style and toned
-   through the delta's own hooks — no new tone rule.
-   Site Pulse's row grid and big-value style: dot · label · value · delta ·
-   🏆. The tone tokens appear ONLY on the delta text and the 7-day dot, scoped
-   to this tile's card and its sheet; the value is always the text colour
-   (DT14). A row with no reading is faint and wears nothing (DT10). The
-   paragraph is body text. test-doc scans this block. */
+   Five watch stats, each graded against a set number or his own month
+   (Health-Tile-Grades-Spec HG1–HG15), the day score with its medal, the week
+   and month tallies, and the two pace lines above the rows
+   (Health-Pace-Gauge-Spec, Steps-Pace-Line-Spec): a line's label in the
+   row-label style, its text in the delta style and toned through the delta's
+   own hooks. Row: light · icon + label · value · delta · ⭐. The light is an
+   emoji, so it needs no colour; the tone tokens appear ONLY on the delta
+   text, scoped to this tile's card and its sheet; the value is always the
+   text colour (HG15). A row with no reading is faint and wears nothing
+   (HG13). The paragraph is body text. test-doc scans this block. */
 
 .doc-face { display: flex; flex-direction: column; gap: 8px; }
 .doc-tappable { cursor: pointer; }
@@ -3067,7 +3068,10 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 .doc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
 .doc-day { font-size: 13px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.doc-record { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.doc-score { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.doc-medal { font-size: 16px; line-height: 1; }
+.doc-score-text { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--text); }
+.doc-score-title { font-size: 13px; font-weight: 650; color: var(--text); }
 .doc-through { margin: -4px 0 0; font-size: 11px; color: var(--text-faint); }
 
 .doc-pace { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; min-width: 0; }
@@ -3079,16 +3083,19 @@ button:active:not(:disabled) { opacity: 0.6; }
 .doc-lines { display: flex; flex-direction: column; }
 .doc-line {
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto 64px 22px;
+  grid-template-columns: 16px minmax(0, 1fr) auto 64px 22px;
   align-items: center;
   column-gap: 8px;
   min-height: 34px;
   border-bottom: 1px solid var(--line-soft);
 }
 .doc-line:last-child { border-bottom: 0; }
+.doc-light { font-size: 11px; line-height: 1; text-align: center; }
 .doc-label-cell { display: flex; flex-direction: column; min-width: 0; }
+.doc-label-line { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+.doc-icon { font-size: 13px; line-height: 1; }
 .doc-label { font-size: 13px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.doc-when, .doc-avg { font-size: 11px; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-when, .doc-sub { font-size: 11px; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .doc-value {
   font-size: 22px;
   font-weight: 650;
@@ -3104,19 +3111,12 @@ button:active:not(:disabled) { opacity: 0.6; }
 .doc-delta { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-dim); }
 .doc-best-cell { text-align: center; font-size: 14px; line-height: 1; }
 
-.doc-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  box-sizing: border-box;
-  background: transparent;
-  border: 1.5px solid var(--text-faint);
+@media (max-width: 380px) {
+  .doc-line { grid-template-columns: 16px minmax(0, 1fr) auto 56px 18px; column-gap: 6px; }
 }
 
-@media (max-width: 380px) {
-  .doc-line { grid-template-columns: 8px minmax(0, 1fr) auto 56px 18px; column-gap: 6px; }
-}
+.doc-tally { margin: 0; font-size: 12px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.doc-tally + .doc-tally { margin-top: -6px; }
 
 .doc-note { margin: 2px 0 0; font-size: 14px; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
 .doc-problem { margin: 0; font-size: 12px; color: var(--text-faint); overflow-wrap: anywhere; }
@@ -3124,9 +3124,10 @@ button:active:not(:disabled) { opacity: 0.6; }
 .doc-sec { margin-bottom: 16px; }
 .doc-sec-head { margin: 0 0 4px; font-size: 13px; font-weight: 650; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .doc-week-day {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 36px 20px;
+  align-items: center;
+  column-gap: 8px;
   padding: 6px 0;
   border-bottom: 1px solid var(--line-soft);
   font-size: 13px;
@@ -3134,21 +3135,17 @@ button:active:not(:disabled) { opacity: 0.6; }
 }
 .doc-week-day:last-child { border-bottom: 0; }
 .doc-week-label { color: var(--text-dim); }
-.doc-week-record { color: var(--text); }
+.doc-week-lights { display: flex; gap: 3px; }
+.doc-week-score { color: var(--text); text-align: right; }
+.doc-week-medal { text-align: center; line-height: 1; }
 
-/* The tone hooks — the delta and the dot, and nowhere else. */
+/* The tone hooks — the delta (and the pace text, which wears its class), and nowhere else. */
 .card[data-tile="doc"] .doc-delta-good,
 .panel[data-tile="doc"] .doc-delta-good { color: var(--good); }
 .card[data-tile="doc"] .doc-delta-warn,
 .panel[data-tile="doc"] .doc-delta-warn { color: var(--warn); }
 .card[data-tile="doc"] .doc-delta-bad,
 .panel[data-tile="doc"] .doc-delta-bad { color: var(--bad); }
-.card[data-tile="doc"] .doc-dot-good,
-.panel[data-tile="doc"] .doc-dot-good { background: var(--good); border-color: var(--good); }
-.card[data-tile="doc"] .doc-dot-warn,
-.panel[data-tile="doc"] .doc-dot-warn { background: var(--warn); border-color: var(--warn); }
-.card[data-tile="doc"] .doc-dot-bad,
-.panel[data-tile="doc"] .doc-dot-bad { background: var(--bad); border-color: var(--bad); }
 /* ------------------------------------------------------------ /doc */
 
 /* ------------------------------------------------------------ wss_gm ("📈 WSS")
