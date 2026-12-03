@@ -3,8 +3,9 @@
  *
  * Five Apple Watch stats scored one day against the day before — win, loss
  * or push — the record for the day, a week of records in the sheet, the
- * weight-loss pace line, and one paragraph from Alfred. Vault specs
- * `Doc-Tile-Spec.md` (DT1–DT15) and `Health-Pace-Gauge-Spec.md` (HP1–HP10).
+ * weight-loss and steps pace lines, and one paragraph from Alfred. Vault specs
+ * `Doc-Tile-Spec.md` (DT1–DT15), `Health-Pace-Gauge-Spec.md` (HP1–HP10) and
+ * `Steps-Pace-Line-Spec.md` (SP1–SP9).
  * Read-only.
  *
  * THE FACE, top to bottom (Page rules):
@@ -18,6 +19,10 @@
  *      `pace` null, missing or misshapen draws nothing. The same line leads
  *      the sheet. The page does no sign logic and no date maths here — the
  *      engine wrote every word, the unit included;
+ *   1c. the steps pace line (SP1, SP9): `steps_pace`, drawn by the same
+ *      renderer directly under the weight line (in its place when that one
+ *      is absent), second in the sheet; its `warn` tone draws yellow through
+ *      the same TONE lookup;
  *   2. one row per `rows[]` entry, in payload order, on Site Pulse's row grid:
  *      the 7-day dot · label (the sleep row adds its faint `when_label`) ·
  *      `value_text` in the big-value style · `delta_text` · 🏆 on a best;
@@ -64,6 +69,9 @@ const TONE = { win: 'good', push: 'warn', loss: 'bad' };
  * comes out of TONE alone (HP8). Anything else — `warn` included — is no tone.
  */
 const PACE_RESULT = { good: 'win', bad: 'loss' };
+
+/** The steps line's three tones (SP5), turned back the same way: `warn` is 1 to 500 behind. */
+const STEPS_RESULT = { good: 'win', warn: 'push', bad: 'loss' };
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 /** Text as sent, or '' — a number is not a label (DT14: the page formats nothing). */
@@ -161,14 +169,17 @@ function noteParts(data) {
 
 // ------------------------------------------------------------- the pace line
 
-/** `{label}: {text}` (+ faint `last week`), every word the engine's, or null (HP1–HP3, HP8). */
-function paceLine(data) {
-  const p = obj(data.pace);
+/**
+ * `{label}: {text}` (+ faint `last week`), every word the engine's, or null (HP1–HP3, HP8).
+ * One renderer for both lines: `results` turns the line's own tone word back into a result.
+ */
+function paceLine(line, results) {
+  const p = obj(line);
   if (!p) return null;
   const text = str(p.text);
   if (!text) return null;
   const label = str(p.label);
-  const t = typeof p.tone === 'string' ? tone(PACE_RESULT[p.tone]) : null;
+  const t = typeof p.tone === 'string' && Object.prototype.hasOwnProperty.call(results, p.tone) ? tone(results[p.tone]) : null;
   const week = str(p.week_label);
   return el('div', { cls: 'doc-pace', attrs: week ? { title: week } : {} }, [
     label ? el('span', { cls: 'doc-pace-label', text: label }) : null,
@@ -221,8 +232,8 @@ function weekSection(data) {
 
 function sheetBody(data) {
   return (body) => {
-    const pace = paceLine(data);
-    if (pace) body.appendChild(el('div', { cls: 'doc-sec doc-sec-pace' }, [pace]));
+    const pace = [paceLine(data.pace, PACE_RESULT), paceLine(data.steps_pace, STEPS_RESULT)].filter(Boolean);
+    if (pace.length) body.appendChild(el('div', { cls: 'doc-sec doc-sec-pace' }, pace));
     const week = weekSection(data);
     if (week) body.appendChild(week);
     const rows = rowsOf(data);
@@ -246,7 +257,8 @@ export function render(root, tile, ctx) {
   const face = el('div', { cls: 'doc-face' }, [
     head(data),
     throughLine(data),
-    paceLine(data),
+    paceLine(data.pace, PACE_RESULT),
+    paceLine(data.steps_pace, STEPS_RESULT),
     el('div', { cls: 'doc-lines' }, rowsOf(data).map((r) => statRow(r, dayOf(data), false))),
     ...noteParts(data),
   ]);

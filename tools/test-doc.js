@@ -12,6 +12,9 @@
  *         nothing else toned; last_week adds the faint "last week"; null,
  *         missing or hostile draws nothing and never throws. First in the
  *         sheet too.
+ *   SP1/SP5/SP9  the steps line (Steps-Pace-Line-Spec) is the same renderer,
+ *         directly under the weight line (in its place when that is absent),
+ *         second in the sheet; good/warn/bad through the one TONE lookup.
  *   HP10  the tile, its sheet and the registry row are "Alfred — Health";
  *         the face's aria label is "Open the week from Alfred".
  *
@@ -253,6 +256,84 @@ function all(n, out = []) {
     check('"last week" is faint', /\.doc-pace-when\s*\{[^}]*color:\s*var\(--text-faint\)/.test(CSS));
     check('the label is the row-label style (13px, --text-dim)', /\.doc-pace-label\s*\{[^}]*font-size:\s*13px;[^}]*color:\s*var\(--text-dim\)/.test(CSS));
     check('HP9: the module source never names the unit word the payload carries', !/Target/.test(SRC));
+  }
+
+  // -- the steps pace line (Steps-Pace-Line-Spec) ---------------------------------
+  console.log('\nthe steps pace line (SP1–SP9)');
+  {
+    const lines = (r) => r.root.querySelectorAll('.doc-pace');
+    const labelOf = (n) => text(n.querySelector('.doc-pace-label'));
+    const toneOf = (n) => (n.querySelector('.doc-pace-text').className.match(/doc-delta-(good|warn|bad)/) || [])[1] || null;
+    const onlyTextToned = (n) => all(n).filter((k) => TONED.test(k.className || '')).length === 1 && TONED.test(n.querySelector('.doc-pace-text').className);
+
+    for (const [flag, want, tn] of [
+      ['--doc-steps-good', '+2,400 steps / pace', 'good'],
+      ['--doc-steps-warn', '−320 steps / pace', 'warn'],
+      ['--doc-steps-bad', '−1,429 steps / pace', 'bad'],
+      ['--doc-steps-onpace', 'on pace', 'good'],
+    ]) {
+      const m = mock(flag);
+      const r = render(m);
+      const ls = lines(r);
+      check(`${flag}: both lines on the face, weight first, steps directly under it`,
+        ls.length === 2 && labelOf(ls[0]) === 'Weight Loss Pace' && labelOf(ls[1]) === 'Steps Pace'
+          && r.root.querySelector('.doc-face').childNodes.indexOf(ls[1]) === r.root.querySelector('.doc-face').childNodes.indexOf(ls[0]) + 1, ls.map(labelOf).join(' | '));
+      check(`${flag}: label and text verbatim, the ${tn} class on the text`,
+        labelOf(ls[1]) === m.data.steps_pace.label && text(ls[1].querySelector('.doc-pace-text')) === want && want === m.data.steps_pace.text && toneOf(ls[1]) === tn);
+      check(`${flag}: the tone class on the text and on nothing else in the line`, onlyTextToned(ls[1]));
+      check(`${flag}: the weight line is unchanged beside it`, toneOf(ls[0]) === 'bad' && text(ls[0].querySelector('.doc-pace-text')) === '+2 lbs / Target');
+      check(`${flag}: week_label is the tooltip; no "last week"`, ls[1].getAttribute('title') === m.data.steps_pace.week_label && !ls[1].querySelector('.doc-pace-when'));
+      const sp = r.sheet().querySelector('.doc-sec-pace');
+      const sl = sp.querySelectorAll('.doc-pace');
+      check(`${flag}: the sheet's pace section leads, the steps line second in it`,
+        sl.length === 2 && labelOf(sl[0]) === 'Weight Loss Pace' && labelOf(sl[1]) === 'Steps Pace' && toneOf(sl[1]) === tn);
+      check(`${flag}: SP7 — the rows and the record are untouched`, r.root.querySelectorAll('.doc-line').length === m.data.rows.length && text(r.root.querySelector('.doc-record')) === '2-2-1');
+    }
+    {
+      const WARN = CSS.match(/\.card\[data-tile="doc"\] \.doc-delta-warn,\s*\.panel\[data-tile="doc"\] \.doc-delta-warn \{ color: var\(--warn\); \}/);
+      check('warn draws through the existing yellow delta rule (--warn), no new colour', !!WARN && /--warn:\s*#ffd60a/.test(CSS));
+    }
+
+    const only = render(mock('--doc-steps-only'));
+    const ol = lines(only);
+    check('steps line with no weight line: it takes the weight line\'s place (after the head, before the rows)',
+      ol.length === 1 && labelOf(ol[0]) === 'Steps Pace' && toneOf(ol[0]) === 'bad'
+        && only.root.querySelector('.doc-face').childNodes.indexOf(ol[0]) === only.root.querySelector('.doc-face').childNodes.indexOf(only.root.querySelector('.doc-lines')) - 1);
+    const os = only.sheet();
+    check('  …and leads the sheet alone', os.querySelectorAll('.doc-sec')[0] === os.querySelector('.doc-sec-pace') && os.querySelector('.doc-sec-pace').querySelectorAll('.doc-pace').length === 1);
+
+    const base = render(mock());
+    const nul = render(mock('--doc-steps-null'));
+    check('steps_pace null → nothing drawn: the face and the sheet match the card without the key',
+      lines(nul).length === 1 && labelOf(lines(nul)[0]) === 'Weight Loss Pace' && text(nul.root) === text(base.root)
+        && text(nul.sheet()) === text(base.sheet()) && !/Steps Pace|steps \//.test(text(nul.root)));
+    check('steps_pace missing (the default mock) → one line, the weight line', !('steps_pace' in mock().data) && lines(base).length === 1);
+
+    const S = mock('--doc-steps-warn').data.steps_pace;
+    const hostile = [
+      'x', 42, true, [], {}, { text: 5 }, { text: '' }, { label: 'Steps Pace' }, { text: ['+2'] },
+      { ...S, tone: 'win' }, { ...S, tone: 'push' }, { ...S, tone: 'WARN' }, { ...S, tone: '__proto__' }, { ...S, tone: 'constructor' },
+      { ...S, tone: {} }, { ...S, tone: null },
+      { ...S, label: 7 }, { ...S, text: '<b>−320</b>' },
+    ];
+    let threw = null;
+    const out = [];
+    for (const h of hostile) {
+      const x = mock('--doc-steps-warn'); x.data.steps_pace = h;
+      try { const r = render(x); out.push({ r, b: r.sheet() }); } catch (e) { threw = e; break; }
+    }
+    check('hostile steps shapes never throw (face and sheet)', !threw, threw && threw.stack);
+    check('a steps line with no string text draws nothing (the weight line alone stays)', out.slice(0, 9).every((o) => lines(o.r).length === 1 && labelOf(lines(o.r)[0]) === 'Weight Loss Pace' && o.b.querySelector('.doc-sec-pace').querySelectorAll('.doc-pace').length === 1));
+    check('a tone the steps lookup does not know → the text untoned', out.slice(9, 16).every((o) => { const n = lines(o.r)[1]; return n && text(n.querySelector('.doc-pace-text')) === S.text && all(n).every((k) => !TONED.test(k.className || '')); }));
+    check('a non-string label is dropped, the text stays', (() => { const n = lines(out[16].r)[1]; return n && !n.querySelector('.doc-pace-label') && text(n) === S.text; })());
+    check('rule 10: markup in steps_pace.text prints as text', text(lines(out[17].r)[1].querySelector('.doc-pace-text')) === '<b>−320</b>');
+    check('NaN / undefined / null / [object never printed by a steps shape', !/NaN|undefined|null|\[object/.test(out.map((o) => text(o.r.root) + text(o.b)).join('')));
+    {
+      let t2 = null;
+      try { render({ status: 'ok', data: { steps_pace: { text: 'on pace', tone: 'good' } } }); render({ status: 'ok', data: { steps_pace: 'x', pace: 'y' } }); } catch (e) { t2 = e; }
+      check('a payload with only a steps line never throws', !t2, t2 && t2.message);
+    }
+    check('SP9: the module composes none of the line\'s words — no "step" or "steps" in its code', !/\bsteps?\b/.test(CODE));
   }
 
   // -- no reading / no prior -----------------------------------------------------

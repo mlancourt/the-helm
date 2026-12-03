@@ -583,7 +583,10 @@ function invoicesPending() {
  * and a value with no prior) · stale (fresh false) · quiet (note null) ·
  * problem (the note file had no text) · pace-good (ahead of pace) ·
  * pace-onpace · pace-lastweek (no weigh-in yet this week) · pace-null (no
- * weigh-in in either week) · empty.
+ * weigh-in in either week) · empty. Steps-Pace-Line-Spec SP1–SP9: steps-good ·
+ * steps-warn · steps-bad · steps-onpace (each under the default weight line) ·
+ * steps-null (the key sent as null) · steps-only (no weight line). The other
+ * kinds carry no `steps_pace` key at all — the missing case.
  */
 function docPayload(kind = 'full') {
   const day = addDays(TODAY, kind === 'stale' ? -3 : -1);
@@ -633,7 +636,17 @@ function docPayload(kind = 'full') {
     : kind === 'pace-onpace' ? paceOf('on pace', 'good')
     : kind === 'pace-lastweek' ? paceOf('+1 lb / Target', 'bad', true)
     : kind === 'pace-null' ? null
+    : kind === 'steps-only' ? null
     : paceOf('+2 lbs / Target', 'bad');
+  // The steps line (SP1–SP5): the engine's text and tone, the same Friday; invented figures.
+  const stepsOf = (text, tone) => ({ label: 'Steps Pace', text, tone, week_label: `week ending ${ctLabel(fri)}` });
+  const steps =
+    kind === 'steps-good' ? stepsOf('+2,400 steps / pace', 'good')
+    : kind === 'steps-warn' ? stepsOf(M + '320 steps / pace', 'warn')
+    : kind === 'steps-bad' || kind === 'steps-only' ? stepsOf(M + '1,429 steps / pace', 'bad')
+    : kind === 'steps-onpace' ? stepsOf('on pace', 'good')
+    : kind === 'steps-null' ? null
+    : undefined;
   const note = {
     date: TODAY,
     label: ctLabel(TODAY),
@@ -650,6 +663,7 @@ function docPayload(kind = 'full') {
     week,
     note: kind === 'quiet' ? null : kind === 'problem' ? { date: TODAY, label: ctLabel(TODAY), text: '', problem: "today's note has nothing the tile can read" } : note,
     pace,
+    ...(steps === undefined ? {} : { steps_pace: steps }),
   };
 }
 
@@ -3291,6 +3305,12 @@ const MODES = [
   ['--doc-pace-onpace', () => docSnapshot('pace-onpace')],
   ['--doc-pace-lastweek', () => docSnapshot('pace-lastweek')],
   ['--doc-pace-null', () => docSnapshot('pace-null')],
+  ['--doc-steps-good', () => docSnapshot('steps-good')],
+  ['--doc-steps-warn', () => docSnapshot('steps-warn')],
+  ['--doc-steps-bad', () => docSnapshot('steps-bad')],
+  ['--doc-steps-onpace', () => docSnapshot('steps-onpace')],
+  ['--doc-steps-null', () => docSnapshot('steps-null')],
+  ['--doc-steps-only', () => docSnapshot('steps-only')],
   // 📈 WSS's other faces (K13, Page rules). The default snapshot carries a plan year mid-quarter with a note.
   ['--gm-noplan', () => wssGmSnapshot('noplan')],
   ['--gm-nullrow', () => wssGmSnapshot('nullrow')],
