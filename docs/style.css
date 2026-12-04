@@ -3226,6 +3226,38 @@ button:active:not(:disabled) { opacity: 0.6; }
 .panel[data-tile="wss_gm"] .gm-vs-bad { color: var(--bad); }
 /* ------------------------------------------------------------ /wss_gm */
 
+/* ------------------------------------------------------------ open_items ("📌 Open Items")
+
+   The Architect's register in three piles (Open-Items-Tile-Spec OI1–OI13):
+   each pile's label and count, its first two items, `+N more`. The tone
+   token appears ONLY on the overdue marks (--warn), scoped to this tile's
+   card and its sheet; an untagged line is faint. test-open-items scans this
+   block. */
+
+.oi-face { display: flex; flex-direction: column; gap: 10px; }
+.oi-tappable { cursor: pointer; }
+.oi-tappable:focus-visible { outline: 1px solid var(--brass); outline-offset: 3px; border-radius: var(--r-sm); }
+.oi-quiet { margin: 4px 0; font-size: 13px; color: var(--text-faint); }
+
+.oi-pile { display: flex; flex-direction: column; gap: 2px; }
+.panel .oi-pile { margin-bottom: 16px; }
+.oi-pile-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 650; color: var(--text-dim); }
+.oi-pile-count { font-variant-numeric: tabular-nums; }
+.oi-item { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
+.oi-item:last-child { border-bottom: 0; }
+.oi-lead { font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.oi-text { flex: 1 1 0; min-width: 0; color: var(--text); overflow-wrap: anywhere; }
+.oi-row { font-size: 12px; color: var(--text-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.oi-nothing, .oi-more { font-size: 12px; color: var(--text-faint); padding: 2px 0; }
+.oi-overdue-count { font-size: 13px; font-weight: 650; }
+.oi-faint { margin: 0; font-size: 12px; color: var(--text-faint); overflow-wrap: anywhere; }
+.oi-rowlist, .oi-asof { margin-top: 6px; }
+
+/* The one tone hook — and nowhere else. */
+.card[data-tile="open_items"] .oi-overdue,
+.panel[data-tile="open_items"] .oi-overdue { color: var(--warn); }
+/* ------------------------------------------------------------ /open_items */
+
 /* ---------------------------------------------------------------- yeoman
 
    The Yeoman (Y1–Y16): a face of two buttons and a sheet that is a form.

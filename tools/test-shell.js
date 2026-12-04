@@ -396,7 +396,7 @@ console.log('\nsubhead never contains me.name');
     const REG = read('docs', 'tiles', '_registry.js');
 
     const ORDER = [
-      'yeoman', 'calendar', 'reminders', 'captains_log', 'doc', 'dinner', 'weather', 'newsstand',
+      'yeoman', 'calendar', 'reminders', 'captains_log', 'open_items', 'doc', 'dinner', 'weather', 'newsstand',
       'entertainment', 'local_events', 'today_games', 'bets_live', 'bets_ledger',
       'cards', 'purser_due', 'wss_tape', 'wss_traffic', 'wss_ap', 'wss_invoices', 'wss_gm', 'ship_status',
     ];
@@ -419,7 +419,9 @@ console.log('\nsubhead never contains me.name');
     // Vendor Bills (134, an insert) and before Ship Status (140).
     // 📤 Invoices Out (2026-12-01, IO1) is the eighth, at 135 between Vendor
     // Bills (134) and 📈 WSS (136) — both of its neighbours are inserts.
-    const INSERTS = { yeoman: 5, captains_log: 25, doc: 27, wss_traffic: 132, wss_ap: 134, wss_invoices: 135, wss_gm: 136 };
+    // 📌 Open Items (2026-12-04, OI1) is the ninth, at 26 between Captain's
+    // Log (25) and Alfred — Health (27) — both of its neighbours are inserts.
+    const INSERTS = { yeoman: 5, captains_log: 25, open_items: 26, doc: 27, wss_traffic: 132, wss_ap: 134, wss_invoices: 135, wss_gm: 136 };
     const anchored = (id) => REGISTRY[id].position % 10 === 0 || id in INSERTS;
 
     // -- the registry ------------------------------------------------------

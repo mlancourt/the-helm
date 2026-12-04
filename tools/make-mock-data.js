@@ -467,6 +467,72 @@ function wssApSnapshot(kind) {
 }
 
 /**
+ * 📌 Open Items (Open-Items-Tile-Spec OI1–OI13) — the shape the engine's
+ * `open_items()` publishes, modelled on `_templates/test_open_items.py`.
+ * EVERY row id and sentence below is invented; none is the register's. The
+ * piles arrive sorted, counted and labelled (OI7/OI8): the page adds nothing.
+ *
+ * kinds: normal (all three piles past two) · one-empty · overdue · untagged ·
+ * bad-tags · empty · stale · error.
+ */
+function openItemsPayload(kind = 'normal') {
+  const yr = Number(TODAY.slice(0, 4));
+  const dated = (row, ymd, text) => ({
+    row, text, date: ymd,
+    date_label: ctLabel(ymd) + (Number(ymd.slice(0, 4)) === yr ? '' : `/${ymd.slice(2, 4)}`),
+    overdue: ymd < TODAY,
+  });
+  const plain = (row, text) => ({ row, text, date: null, date_label: null, overdue: false });
+  const pile = (id, label, items) => ({ id, label, count: items.length, items });
+  const cue = [
+    plain('A901', 'Pick which morning the backup drill runs'),
+    plain('A904', 'Say yes or no to moving the porch camera'),
+    plain('A907', 'Choose a name for the new garage shelf label set'),
+  ];
+  let due = [
+    dated('A902', addDays(TODAY, 2), 'Check the sprinkler timer kept its new schedule'),
+    dated('A905', addDays(TODAY, 5), 'Look at the second week of the reading log'),
+    dated('A908', addDays(TODAY, 9), 'See whether the shed light timer held'),
+    dated('A911', `${yr + 1}-01-08`, 'Renew the pretend library card'),
+  ];
+  let wait = [
+    plain('A903', 'The new hinges arrive'),
+    plain('A906', 'The paint on the fence has a week to dry'),
+    plain('A909', 'Ride along the next time the toolbox list is opened'),
+    plain('A912', 'The neighbour returns the long ladder'),
+    plain('A913', 'The pantry shelf brackets come back in stock'),
+  ];
+  const base = { status: 'ok', as_of_label: ctLabel(TODAY) + ' 9:36 AM', overdue_count: 0,
+    untagged: { count: 0, rows: [] }, bad_tags: { count: 0, rows: [] } };
+  if (kind === 'empty' || kind === 'error') {
+    return { ...base, status: 'empty', piles: [pile('cue', 'On you', []), pile('dated', 'Dated', []), pile('wait', 'Waiting', [])] };
+  }
+  if (kind === 'one-empty') wait = [];
+  if (kind === 'overdue') {
+    due = [
+      dated('A920', addDays(TODAY, -6), 'Look at the gutter report from last week'),
+      dated('A921', addDays(TODAY, -1), 'Check the furnace filter reminder fired'),
+      ...due,
+    ];
+  }
+  const out = { ...base, piles: [pile('cue', 'On you', cue), pile('dated', 'Dated', due), pile('wait', 'Waiting', wait)] };
+  out.overdue_count = due.filter((d) => d.overdue).length;
+  if (kind === 'untagged') out.untagged = { count: 2, rows: ['A930', 'A931'] };
+  if (kind === 'bad-tags') out.bad_tags = { count: 1, rows: ['A940'] };
+  return out;
+}
+
+function openItemsSnapshot(kind) {
+  const snap = snapshot();
+  const status = kind === 'error' ? 'error' : kind === 'stale' ? 'stale' : 'ok';
+  const t = tile('DAILY', kind === 'error' ? {} : openItemsPayload(kind), status);
+  if (kind === 'error') t.error = 'the open-items register is missing';
+  if (kind === 'stale') t.error = 'the engine missed its last pass';
+  snap.tiles.open_items = t;
+  return snap;
+}
+
+/**
  * 📤 Invoices Out (Invoices-Out-Tile-Spec IO1–IO14) — the shape the engine's
  * `wss_invoices()` publishes, modelled on the vault's `test_wss_invoices.py`.
  * EVERY customer, invoice number, email address and amount below is
@@ -1349,6 +1415,8 @@ function snapshot() {
       // — see its header for what each item in the default set is there to
       // exercise.
       captains_log: tile('DAILY', captainsLogPayload()),
+      // 📌 Open Items — invented rows and sentences (openItemsPayload above).
+      open_items: tile('DAILY', openItemsPayload()),
       // Alfred — Health (`doc`) — invented readings and pace (docPayload above).
       doc: tile('DAILY', docPayload()),
 
@@ -3308,6 +3376,14 @@ const MODES = [
   ['--ap-older', () => wssApSnapshot('older')],
   ['--ap-empty', () => wssApSnapshot('empty')],
   ['--ap-error', () => wssApSnapshot('error')],
+  // 📌 Open Items' other faces (OI6, OI8, OI9, Acceptance 2). The default snapshot carries all three piles past two.
+  ['--oi-one-empty', () => openItemsSnapshot('one-empty')],
+  ['--oi-overdue', () => openItemsSnapshot('overdue')],
+  ['--oi-untagged', () => openItemsSnapshot('untagged')],
+  ['--oi-bad-tags', () => openItemsSnapshot('bad-tags')],
+  ['--oi-empty', () => openItemsSnapshot('empty')],
+  ['--oi-stale', () => openItemsSnapshot('stale')],
+  ['--oi-error', () => openItemsSnapshot('error')],
   // 📤 Invoices Out's other faces (IO3–IO7, IO13). The default snapshot carries the normal board;
   // --inv-pending is a pending list (like --pending) with one Ignore filed on it.
   ['--inv-chips', () => wssInvoicesSnapshot('chips')],

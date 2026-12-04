@@ -42,6 +42,10 @@ export const REGISTRY = {
   // at 25 without touching a single other number — which is what the tens
   // were for (ruling, 2026-09-20).
   captains_log: { band: 'DAILY', position: 25, module: './tiles/captains_log.js', title: "⚓ Captain's Log" },
+  // 📌 Open Items (Open-Items-Tile-Spec OI1): what is still open across the
+  // stack, straight after the morning brief and before Alfred — Health. 26,
+  // nothing moved.
+  open_items: { band: 'DAILY', position: 26, module: './tiles/open_items.js', title: '📌 Open Items' },
   // Alfred — Health (Doc-Tile-Spec; titled for Alfred by Health-Pace-Gauge-
   // Spec HP10, id still `doc`): the watch's day against the day before and the
   // weight-loss pace line, after the morning brief and before dinner. 27,
