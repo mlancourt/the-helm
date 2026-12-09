@@ -528,7 +528,7 @@ function all(n, out = []) {
     const block = CSS.slice(start, end).replace(/\/\*[\s\S]*?\*\//g, '');
     const rules = [...block.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
     const toned = rules.filter((r) => /var\(--(good|warn|bad|info)\)/.test(r.body));
-    const SCOPED = /^\.(card|panel)\[data-tile="doc"\] \.doc-delta-(good|warn|bad)$/;
+    const SCOPED = /^\.(card|panel)\[data-tile="(doc|nutrition)"\] \.doc-delta-(good|warn|bad)$/; // the nutrition tile shares these hooks (Nutrition-Tile-Spec Page rule 1)
     check('tone tokens only on the delta, scoped to this tile\'s card and panel (the light is an emoji)',
       toned.length === 3 && toned.every((r) => r.sel.split(',').every((s) => SCOPED.test(s.trim()))), toned.map((r) => r.sel).join(' | '));
     check('every toned rule names both the card and the panel', toned.every((r) => /\.card\[data-tile="doc"\]/.test(r.sel) && /\.panel\[data-tile="doc"\]/.test(r.sel)));

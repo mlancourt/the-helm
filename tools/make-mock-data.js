@@ -522,6 +522,93 @@ function openItemsPayload(kind = 'normal') {
   return out;
 }
 
+/**
+ * 🥗 Alfred — Nutrition (Nutrition-Tile-Spec N1–N20). Every food, figure and
+ * target here is INVENTED — the repo is public and what Matt eats is his
+ * health data. The strings are written the way the engine writes them (N19:
+ * the page prints them verbatim). Days run back from TODAY; labels via
+ * ctLabel(); the week ends on the Friday the engine names, here a fixed
+ * invented label so the generator does no week arithmetic of its own.
+ */
+function nutritionPayload(kind = 'normal') {
+  const day = (k, kcal, protein, kt, pt) =>
+    kcal === null
+      ? { date: addDays(TODAY, -k), label: ctLabel(addDays(TODAY, -k)), logged: false }
+      : { date: addDays(TODAY, -k), label: ctLabel(addDays(TODAY, -k)), logged: true, kcal, protein_g: protein, kcal_tone: kt, protein_tone: pt };
+  const items = [
+    { meal: 'breakfast', item: 'oat porridge with berries', amount: '1 bowl', kcal: 410, protein_g: 14, rough: false },
+    { meal: 'lunch', item: 'turkey and swiss wrap', amount: '1 wrap', kcal: 560, protein_g: 38, rough: false },
+    { meal: 'snack', item: 'trail mix', amount: 'a handful', kcal: 230, protein_g: 6, rough: true },
+  ];
+  const out = {
+    status: 'ok',
+    today: {
+      date: TODAY, label: ctLabel(TODAY), kcal: 1200, protein_g: 58, entries: 3, rough: 1,
+      kcal_text: '950 kcal left', protein_text: '58 g of 160–190 · 102 g to go', afford_text: '1,370 with the bank', items,
+    },
+    pace: { label: 'Calories Pace', text: '+420 kcal banked', tone: 'good', week_label: 'week ending Fri 1/8', days_logged: 3 },
+    days: [
+      day(1, 1980, 171, 'good', 'good'),
+      day(2, 2240, 149, 'warn', 'warn'),
+      day(3, 1710, 182, 'good', 'good'),
+      day(4, null),
+      day(5, 2620, 120, 'bad', 'bad'),
+      day(6, 2050, 165, 'good', 'good'),
+      day(7, null),
+    ],
+    last_note: { label: '12:40 PM', rows: 1 },
+    waiting: 0,
+    problem: null,
+  };
+  if (kind === 'over') {
+    Object.assign(out.today, { kcal: 2460, kcal_text: '310 kcal over', protein_text: '171 g of 160–190 · target met', afford_text: null });
+    out.pace = { label: 'Calories Pace', text: '−820 kcal over', tone: 'bad', week_label: 'week ending Fri 1/8', days_logged: 4 };
+  }
+  if (kind === 'warn') {
+    out.pace = { label: 'Calories Pace', text: '−240 kcal over', tone: 'warn', week_label: 'week ending Fri 1/8', days_logged: 2 };
+    out.today.afford_text = null;
+  }
+  if (kind === 'even') {
+    out.pace = { label: 'Calories Pace', text: 'even', tone: 'good', week_label: 'week ending Fri 1/8', days_logged: 2 };
+    out.today.afford_text = null;
+  }
+  if (kind === 'saturday') {
+    out.pace = null;
+    out.today.afford_text = null;
+  }
+  if (kind === 'targets') {
+    Object.assign(out.today, { kcal_text: null, protein_text: '58 g', afford_text: null });
+    out.pace = null;
+    out.days = out.days.map((d) => (d.logged ? { ...d, kcal_tone: null, protein_tone: null } : d));
+    out.problem = "The plan's Food targets could not be read, so there is no left, no grade and no bank.";
+  }
+  if (kind === 'waiting') {
+    out.waiting = 1;
+    out.problem = 'A note is waiting for the next run.';
+  }
+  if (kind === 'blank') {
+    out.days = out.days.map((d, i) => (i % 2 ? d : { date: d.date, label: d.label, logged: false }));
+  }
+  if (kind === 'fresh') {
+    Object.assign(out.today, { kcal: 0, protein_g: 0, entries: 0, rough: 0, kcal_text: '2,150 kcal left', protein_text: '0 g of 160–190 · 160 g to go', items: [] });
+    out.today.afford_text = '2,570 with the bank';
+  }
+  if (kind === 'empty') {
+    return { status: 'empty', today: { ...out.today, kcal: 0, protein_g: 0, entries: 0, rough: 0, items: [] }, pace: null,
+      days: out.days.map((d) => ({ date: d.date, label: d.label, logged: false })), last_note: null, waiting: 0, problem: null };
+  }
+  return out;
+}
+
+function nutritionSnapshot(kind) {
+  const snap = snapshot();
+  const status = kind === 'error' ? 'error' : 'ok';
+  const t = tile('DAILY', kind === 'error' ? null : nutritionPayload(kind), status);
+  if (kind === 'error') t.error = 'nutrition: the ledger could not be read';
+  snap.tiles.nutrition = t;
+  return snap;
+}
+
 function openItemsSnapshot(kind) {
   const snap = snapshot();
   const status = kind === 'error' ? 'error' : kind === 'stale' ? 'stale' : 'ok';
@@ -1419,6 +1506,8 @@ function snapshot() {
       open_items: tile('DAILY', openItemsPayload()),
       // Alfred — Health (`doc`) — invented readings and pace (docPayload above).
       doc: tile('DAILY', docPayload()),
+      // 🥗 Alfred — Nutrition — invented foods and figures (nutritionPayload above).
+      nutrition: tile('DAILY', nutritionPayload()),
 
       // Dinner (v1.22.0): tonight plus the plan's week. TODAY sits in the
       // middle of an invented Mon–Fri so the mock shows past, today and ahead
@@ -3384,6 +3473,17 @@ const MODES = [
   ['--oi-empty', () => openItemsSnapshot('empty')],
   ['--oi-stale', () => openItemsSnapshot('stale')],
   ['--oi-error', () => openItemsSnapshot('error')],
+  // 🥗 Alfred — Nutrition's other faces (Page rules 1–4). The default snapshot carries a day with a bank.
+  ['--nut-over', () => nutritionSnapshot('over')],
+  ['--nut-warn', () => nutritionSnapshot('warn')],
+  ['--nut-even', () => nutritionSnapshot('even')],
+  ['--nut-saturday', () => nutritionSnapshot('saturday')],
+  ['--nut-targets', () => nutritionSnapshot('targets')],
+  ['--nut-waiting', () => nutritionSnapshot('waiting')],
+  ['--nut-blank', () => nutritionSnapshot('blank')],
+  ['--nut-fresh', () => nutritionSnapshot('fresh')],
+  ['--nut-empty', () => nutritionSnapshot('empty')],
+  ['--nut-error', () => nutritionSnapshot('error')],
   // 📤 Invoices Out's other faces (IO3–IO7, IO13). The default snapshot carries the normal board;
   // --inv-pending is a pending list (like --pending) with one Ignore filed on it.
   ['--inv-chips', () => wssInvoicesSnapshot('chips')],

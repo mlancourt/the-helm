@@ -144,8 +144,8 @@ function noteParts(data) {
 
 // ------------------------------------------------------------ the pace lines
 
-/** `{label}: {text}` (+ faint `last week`), every word the engine's, or null (HP1–HP3, HP8, SP1). */
-function paceLine(line) {
+/** `{label}: {text}` (+ faint `last week`), every word the engine's, or null (HP1–HP3, HP8, SP1). Exported: the nutrition tile draws its Calories Pace line with it (N-spec Page rule 1). */
+export function paceLine(line) {
   const p = obj(line);
   if (!p) return null;
   const text = str(p.text);

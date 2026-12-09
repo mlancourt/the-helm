@@ -51,6 +51,10 @@ export const REGISTRY = {
   // weight-loss pace line, after the morning brief and before dinner. 27,
   // nothing moved.
   doc: { band: 'DAILY', position: 27, module: './tiles/doc.js', title: 'Alfred — Health' },
+  // 🥗 Alfred — Nutrition (Nutrition-Tile-Spec N1–N20): today against the
+  // food targets and the weekly calorie bank, beside Alfred — Health. 28,
+  // nothing moved.
+  nutrition: { band: 'DAILY', position: 28, module: './tiles/nutrition.js', title: '🥗 Alfred — Nutrition' },
   dinner: { band: 'DAILY', position: 30, module: './tiles/dinner.js', title: 'Dinner' },
   weather: { band: 'LIVE', position: 40, module: './tiles/weather.js', title: 'Weather', feed: 'weather' },
   newsstand: { band: 'HOURLY', position: 50, module: './tiles/newsstand.js', title: '📰 Newsstand' },

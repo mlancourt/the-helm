@@ -3139,14 +3139,64 @@ button:active:not(:disabled) { opacity: 0.6; }
 .doc-week-score { color: var(--text); text-align: right; }
 .doc-week-medal { text-align: center; line-height: 1; }
 
-/* The tone hooks — the delta (and the pace text, which wears its class), and nowhere else. */
+/* The tone hooks — the delta (and the pace text, which wears its class), and nowhere else.
+   🥗 Alfred — Nutrition draws its Calories Pace line and its days' grades
+   through the same hooks (Nutrition-Tile-Spec, Page rule 1), so its card and
+   sheet are named here too — one colour rule for both of Alfred's tiles. */
+.card[data-tile="nutrition"] .doc-delta-good,
+.panel[data-tile="nutrition"] .doc-delta-good,
 .card[data-tile="doc"] .doc-delta-good,
 .panel[data-tile="doc"] .doc-delta-good { color: var(--good); }
+.card[data-tile="nutrition"] .doc-delta-warn,
+.panel[data-tile="nutrition"] .doc-delta-warn,
 .card[data-tile="doc"] .doc-delta-warn,
 .panel[data-tile="doc"] .doc-delta-warn { color: var(--warn); }
+.card[data-tile="nutrition"] .doc-delta-bad,
+.panel[data-tile="nutrition"] .doc-delta-bad,
 .card[data-tile="doc"] .doc-delta-bad,
 .panel[data-tile="doc"] .doc-delta-bad { color: var(--bad); }
 /* ------------------------------------------------------------ /doc */
+
+/* ------------------------------------------------------------ nutrition ("🥗 Alfred — Nutrition")
+
+   Today against the food targets and the weekly calorie bank
+   (Nutrition-Tile-Spec N1–N20). Face: today's calories large with what is
+   left beside it, the protein line, the Calories Pace line (the doc tile's
+   own renderer and classes, coloured by the doc block's hooks above) with
+   what the bank affords beside it, and a faint waiting count. Sheet: today's
+   items (`~` on a rough one), the seven days, the last note. No tone token
+   appears in this block: every colour is the doc block's. test-nutrition
+   scans this block. */
+
+.nut-face { display: flex; flex-direction: column; gap: 8px; }
+.nut-tappable { cursor: pointer; }
+.nut-tappable:focus-visible { outline: 1px solid var(--brass); outline-offset: 3px; border-radius: var(--r-sm); }
+.nut-quiet { margin: 4px 0; font-size: 13px; color: var(--text-faint); }
+
+.nut-kcal-line { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 10px; }
+.nut-kcal { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--text); }
+.nut-left { font-size: 14px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.nut-protein { font-size: 14px; color: var(--text); font-variant-numeric: tabular-nums; }
+.nut-bank { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 10px; }
+.nut-afford { font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.nut-waiting { font-size: 12px; color: var(--text-faint); }
+
+.nut-sec { display: flex; flex-direction: column; gap: 2px; margin-bottom: 16px; }
+.nut-sec-head { margin: 0 0 4px; font-size: 13px; font-weight: 650; color: var(--text-dim); }
+.nut-item { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
+.nut-item:last-child { border-bottom: 0; }
+.nut-rough { flex: 0 0 10px; color: var(--text-faint); }
+.nut-item-text { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; column-gap: 6px; overflow-wrap: anywhere; }
+.nut-meal { font-size: 12px; color: var(--text-dim); }
+.nut-item-name { color: var(--text); }
+.nut-amount { font-size: 12px; color: var(--text-faint); }
+.nut-figs { font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nut-day { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; font-size: 14px; }
+.nut-day-label { flex: 1 1 0; min-width: 0; color: var(--text); }
+.nut-day-blank .nut-day-label { color: var(--text-faint); }
+.nut-day-kcal, .nut-day-protein { white-space: nowrap; }
+.nut-faint { margin: 4px 0 0; font-size: 12px; color: var(--text-faint); overflow-wrap: anywhere; }
+/* ------------------------------------------------------------ /nutrition */
 
 /* ------------------------------------------------------------ wss_gm ("📈 WSS")
 

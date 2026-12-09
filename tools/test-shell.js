@@ -396,7 +396,7 @@ console.log('\nsubhead never contains me.name');
     const REG = read('docs', 'tiles', '_registry.js');
 
     const ORDER = [
-      'yeoman', 'calendar', 'reminders', 'captains_log', 'open_items', 'doc', 'dinner', 'weather', 'newsstand',
+      'yeoman', 'calendar', 'reminders', 'captains_log', 'open_items', 'doc', 'nutrition', 'dinner', 'weather', 'newsstand',
       'entertainment', 'local_events', 'today_games', 'bets_live', 'bets_ledger',
       'cards', 'purser_due', 'wss_tape', 'wss_traffic', 'wss_ap', 'wss_invoices', 'wss_gm', 'ship_status',
     ];
@@ -421,7 +421,9 @@ console.log('\nsubhead never contains me.name');
     // Bills (134) and 📈 WSS (136) — both of its neighbours are inserts.
     // 📌 Open Items (2026-12-04, OI1) is the ninth, at 26 between Captain's
     // Log (25) and Alfred — Health (27) — both of its neighbours are inserts.
-    const INSERTS = { yeoman: 5, captains_log: 25, open_items: 26, doc: 27, wss_traffic: 132, wss_ap: 134, wss_invoices: 135, wss_gm: 136 };
+    // 🥗 Alfred — Nutrition (2026-12-09, Nutrition-Tile-Spec Page rule 5) is
+    // the tenth, at 28 directly after Alfred — Health (27) and before dinner (30).
+    const INSERTS = { yeoman: 5, captains_log: 25, open_items: 26, doc: 27, nutrition: 28, wss_traffic: 132, wss_ap: 134, wss_invoices: 135, wss_gm: 136 };
     const anchored = (id) => REGISTRY[id].position % 10 === 0 || id in INSERTS;
 
     // -- the registry ------------------------------------------------------
