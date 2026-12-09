@@ -4,18 +4,20 @@
  *
  *   node tools/test-nutrition.js
  *
- * Vault spec `Nutrition-Tile-Spec.md`, N1–N20 + Page rules 1–5. The rulings with teeth:
+ * Vault specs `Nutrition-Tile-Spec.md` (N1–N20 + Page rules 1–5) and
+ * `Nutrition-Tile-Bars-Spec.md` (NB1–NB13, its Page rule 1 replacing the first). The rulings with teeth:
  *
- *   Page 1  the face: today's calories with kcal_text, protein_text, the bank
- *           (the doc tile's OWN pace-line renderer, imported, never copied)
- *           with afford_text beside it — and nothing else.
+ *   Bars 1  the face: last_day · the meters (each a row in the doc tile's
+ *           grid, the Ship Status bar under it — track and clamp imported,
+ *           never copied) · week.text and its strips · month_text · waiting.
+ *   NB12    pct meets a number only inside the shared clamp; no emoji literal.
  *   Page 2  the sheet on a tap: today's items (`~` on a rough row), the seven
  *           days with their two toned grades, last_note, problem.
  *   Page 3  waiting > 0 → "1 note waiting"; status empty → one quiet line.
  *   Page 4  null / missing / hostile keys draw nothing and throw nothing.
  *   Page 5  directly after `doc` (28).
  *   N10     an unlogged day is its label only: never a zero, never a grade.
- *   N18     no streak, nothing on the doc tile's score.
+ *   NB9     no streak; NB10 nothing on the doc tile's score.
  *   N19     strings verbatim: no arithmetic, sign logic or grading here.
  *   rule 7 / 10 — no clock, textContent only.
  *
@@ -96,53 +98,110 @@ const TONED = /doc-delta-(good|warn|bad)/;
   }
   check('npm test runs this file', /node tools\/test-nutrition\.js/.test(read('package.json')));
 
-  // -- the shared renderer -----------------------------------------------------
-  console.log('\nthe bank is the doc tile\'s pace line (Page 1)');
-  check('doc.js exports paceLine, and the module imports it from ./doc.js', typeof doc.paceLine === 'function' && /import \{ paceLine \} from '\.\/doc\.js';/.test(SRC));
-  check('doc.js still has one paceLine definition and one RESULT lookup', (DOC_SRC.match(/function paceLine\(/g) || []).length === 1 && (DOC_SRC.match(/const RESULT =/g) || []).length === 1);
-  check('the module defines no pace renderer of its own (not copied)', !/function paceLine|doc-pace-label|doc-pace-when|doc-pace-text|last week/.test(CODE));
+  // -- the shared bar and tone lookup ------------------------------------------
+  console.log('\nthe bar is Ship Status\'s, the grid and tone the doc tile\'s (Bars Page rule 2)');
+  const ship = await import('../docs/tiles/ship_status.js');
+  const SHIP_SRC = read('docs', 'tiles', 'ship_status.js');
+  check('ship_status exports meterTrack and barWidth; the module imports them', typeof ship.meterTrack === 'function' && typeof ship.barWidth === 'function'
+    && /import \{ barWidth, meterTrack \} from '\.\/ship_status\.js';/.test(SRC));
+  check('ship_status keeps one track builder and one clamp, used by its own meters too', (SHIP_SRC.match(/function meterTrack\(/g) || []).length === 1
+    && (SHIP_SRC.match(/function barWidth\(/g) || []).length === 1 && (SHIP_SRC.match(/meterTrack\(/g) || []).length === 3);
+  check('doc.js exports known (its tone lookup); the module imports it', typeof doc.known === 'function' && /import \{ known \} from '\.\/doc\.js';/.test(SRC));
+  check('doc.js still has one RESULT lookup, and the module none of its own (not copied)', (DOC_SRC.match(/const RESULT =/g) || []).length === 1
+    && !/const (TONE|RESULT)\b|function (known|barWidth|meterTrack)\(|ship-meter-track|Math\./.test(CODE));
 
   // -- the face ----------------------------------------------------------------
-  console.log('\nthe face (Page 1)');
+  console.log('\nthe face (Bars Page rule 1)');
   const normal = mock();
   const N = normal.data;
   const { root, opened, sheet } = render(normal);
   const face = root.querySelector('.nut-face');
+  const meterEls = () => root.querySelectorAll('.nut-meter');
   check('one face, a role=button div (not a <button> — long-press still reaches the shell)',
     face && face.tagName === 'DIV' && face.getAttribute('role') === 'button' && face.getAttribute('tabindex') === '0');
   check('no <button>, <input>, <textarea> or <select> anywhere', ['button', 'input', 'textarea', 'select'].every((t) => root.querySelectorAll(t).length === 0));
-  check('today\'s calories, as sent, with " kcal"', text(root.querySelector('.nut-kcal')) === `${N.today.kcal} kcal`, text(root.querySelector('.nut-kcal')));
-  check('kcal_text verbatim beside it', text(root.querySelector('.nut-left')) === N.today.kcal_text && root.querySelector('.nut-kcal-line').childNodes.length === 2);
-  check('protein_text verbatim', text(root.querySelector('.nut-protein')) === N.today.protein_text);
-  const pace = root.querySelector('.doc-pace');
-  const ref = doc.paceLine(N.pace);
-  check('the bank: the doc renderer\'s exact node — label, text, tone class, week tooltip',
-    !!pace && text(pace.querySelector('.doc-pace-label')) === N.pace.label && text(pace.querySelector('.doc-pace-text')) === N.pace.text &&
-      pace.querySelector('.doc-pace-text').className === ref.querySelector('.doc-pace-text').className && pace.getAttribute('title') === N.pace.week_label);
-  check('the pace text wears the good tone off pace.tone', pace.querySelector('.doc-pace-text').classList.contains('doc-delta-good'));
-  check('afford_text verbatim, beside the pace line in one bank row', text(root.querySelector('.nut-afford')) === N.today.afford_text && root.querySelector('.nut-bank').childNodes[0] === pace);
-  check('nothing else on the face: four parts at most (kcal · protein · bank · waiting), no items, no days, no note, no problem',
-    face.childNodes.length === 3 && !root.querySelector('.nut-item') && !root.querySelector('.nut-day') && !root.querySelector('.nut-last') && !root.querySelector('.nut-problem'));
-  check('no waiting line at waiting 0', !root.querySelector('.nut-waiting'));
+  check('top to bottom: last_day · meters · week · month (waiting 0 → no waiting line)',
+    face.childNodes.length === 4 && face.childNodes[0].classList.contains('nut-last-day') && face.childNodes[1].classList.contains('nut-meters')
+      && face.childNodes[2].classList.contains('nut-week') && face.childNodes[3].classList.contains('nut-month') && !root.querySelector('.nut-waiting'));
+  const ld = root.querySelector('.nut-last-day');
+  check('last_day: label left, text right, verbatim, in the doc tile\'s top line', ld.classList.contains('doc-head') && text(ld.childNodes[0]) === N.last_day.label
+    && text(ld.childNodes[1]) === N.last_day.text && N.last_day.text.includes('🏆'));
+  check('three meters, in payload order', meterEls().length === 3 && N.meters.length === 3);
+  check('each meter row is the doc grid: icon · label · value · side text, verbatim',
+    meterEls().every((m, i) => {
+      const r = m.querySelector('.doc-line');
+      const x = N.meters[i];
+      return r && r.childNodes.length === 4 && text(r.childNodes[0]) === x.icon && text(r.querySelector('.doc-label')) === x.label
+        && text(r.querySelector('.doc-value')) === x.value_text && text(r.querySelector('.nut-meter-side')) === x.side_text;
+    }));
+  check('each bar is the Ship Status track, its width pct through the clamp',
+    meterEls().every((m, i) => {
+      const f = m.querySelector('.ship-meter-track') && m.querySelector('.ship-meter-fill');
+      return f && f.getAttribute('style') === `width:${N.meters[i].pct.toFixed(2)}%`;
+    }));
+  check('the tone colours the bar only: good → ship-meter-good; no tone → the plain fill; the side text is never toned',
+    meterEls()[0].querySelector('.ship-meter-fill').classList.contains('ship-meter-good') && meterEls()[1].querySelector('.ship-meter-fill').classList.contains('nut-fill-plain')
+      && !meterEls()[1].querySelector('.ship-meter-fill').className.match(/ship-meter-(good|warn|bad)/) && all(face).every((n) => !TONED.test(n.className || '')));
+  check('the old text lines are gone: no kcal_text, protein_text or pace line on the face',
+    !text(root).includes(N.today.kcal_text) && !text(root).includes(N.today.protein_text) && !root.querySelector('.doc-pace') && !text(root).includes(N.pace.text));
+  const wk = root.querySelector('.nut-week');
+  check('week.text, then one strip per row — the engine\'s icon and lights — week_label the tooltip',
+    text(wk.querySelector('.nut-week-text')) === N.week.text && wk.getAttribute('title') === N.week.week_label
+      && wk.querySelectorAll('.nut-strip').every((st, i) => text(st.querySelector('.nut-strip-icon')) === N.week.rows[i].icon && text(st.querySelector('.nut-strip-lights')) === N.week.rows[i].lights)
+      && wk.querySelectorAll('.nut-strip').length === 2);
+  check('month_text verbatim', text(root.querySelector('.nut-month')) === N.month_text);
   check('no item names on the face', N.today.items.every((it) => !text(root).includes(it.item)));
   check('opened nothing before the tap', opened.length === 0);
 
   {
+    const OV = mock('--nut-over').data;
     const o = render(mock('--nut-over'));
-    const p = o.root.querySelector('.doc-pace-text');
-    check('over the ceiling: kcal_text verbatim, the bank red, no afford line', text(o.root.querySelector('.nut-left')) === mock('--nut-over').data.today.kcal_text && p.classList.contains('doc-delta-bad') && !o.root.querySelector('.nut-afford'));
+    const fills = o.root.querySelectorAll('.ship-meter-fill');
+    check('over the ceiling: an empty red tank, the engine\'s "over", a bad bank with no side text',
+      fills[0].getAttribute('style') === 'width:0.00%' && fills[0].classList.contains('ship-meter-bad') && text(o.root.querySelectorAll('.nut-meter-side')[0]) === OV.meters[0].side_text
+        && fills[2].classList.contains('ship-meter-bad') && o.root.querySelectorAll('.nut-meter')[2].querySelectorAll('.nut-meter-side').length === 0);
+    check('target met: a full good protein bar and the engine\'s 🎯 words', fills[1].getAttribute('style') === 'width:100.00%' && fills[1].classList.contains('ship-meter-good')
+      && text(o.root.querySelectorAll('.nut-meter-side')[1]) === OV.meters[1].side_text);
     const w = render(mock('--nut-warn'));
-    check('a bank a little over: the warn tone', w.root.querySelector('.doc-pace-text').classList.contains('doc-delta-warn'));
+    check('a bank a little over: the warn fill', w.root.querySelectorAll('.ship-meter-fill')[2].classList.contains('ship-meter-warn'));
     const e = render(mock('--nut-even'));
-    check('even: the engine\'s word, the good tone', text(e.root.querySelector('.doc-pace-text')) === 'even' && e.root.querySelector('.doc-pace-text').classList.contains('doc-delta-good'));
+    check('even: the engine\'s word, an empty good bar', text(e.root.querySelectorAll('.doc-value')[2]) === 'even' && e.root.querySelectorAll('.ship-meter-fill')[2].getAttribute('style') === 'width:0.00%');
     const s = render(mock('--nut-saturday'));
-    check('pace null (Saturday, nothing closed): no bank row at all, and no afford line', !s.root.querySelector('.nut-bank') && !s.root.querySelector('.doc-pace') && !s.root.querySelector('.nut-afford'));
-    const t = render(mock('--nut-targets'));
-    const TD = mock('--nut-targets').data;
-    check('targets unreadable: calories with no left, protein as sent, no bank', text(t.root.querySelector('.nut-kcal')) === `${TD.today.kcal} kcal` && !t.root.querySelector('.nut-left') && text(t.root.querySelector('.nut-protein')) === TD.today.protein_text && !t.root.querySelector('.nut-bank'));
-    check('  …and the problem is in the sheet, not on the face', !t.root.querySelector('.nut-problem') && text(t.sheet().querySelector('.nut-problem')) === TD.problem);
+    check('no bank meter sent (Saturday): two meters, and no week line', s.root.querySelectorAll('.nut-meter').length === 2 && !s.root.querySelector('.nut-week'));
+    const T = mock('--nut-targets');
+    const t = render(T);
+    check('targets unreadable: two rows with their values, no side text, no bar, no mark, week or month',
+      t.root.querySelectorAll('.nut-meter').length === 2 && t.root.querySelectorAll('.ship-meter-track').length === 0 && t.root.querySelectorAll('.nut-meter-side').length === 0
+        && text(t.root.querySelectorAll('.doc-value')[0]) === T.data.meters[0].value_text && !t.root.querySelector('.nut-last-day') && !t.root.querySelector('.nut-week') && !t.root.querySelector('.nut-month'));
+    check('  …and the problem is in the sheet, not on the face', !t.root.querySelector('.nut-problem') && text(t.sheet().querySelector('.nut-problem')) === T.data.problem);
+    const B = mock('--nut-blank');
+    const bl = render(B);
+    check('a week with a blank day: the engine\'s ⚪ printed as sent, the tally as sent, no last_day',
+      text(bl.root.querySelector('.nut-strip-lights')) === B.data.week.rows[0].lights && B.data.week.rows[0].lights.includes('⚪')
+        && text(bl.root.querySelector('.nut-week-text')) === B.data.week.text && !bl.root.querySelector('.nut-last-day'));
     const f = render(mock('--nut-fresh'));
-    check('nothing eaten yet today: 0 kcal and what is left, as sent', text(f.root.querySelector('.nut-kcal')) === '0 kcal' && text(f.root.querySelector('.nut-left')) === mock('--nut-fresh').data.today.kcal_text);
+    check('nothing eaten yet: a full tank and an empty protein bar, as sent', f.root.querySelectorAll('.ship-meter-fill')[0].getAttribute('style') === 'width:100.00%'
+      && f.root.querySelectorAll('.ship-meter-fill')[1].getAttribute('style') === 'width:0.00%');
+    const nul = clone(normal);
+    nul.data.meters[1].pct = null;
+    const n1 = render(nul);
+    check('pct null: the row and no bar', n1.root.querySelectorAll('.nut-meter')[1].querySelectorAll('.ship-meter-track').length === 0
+      && text(n1.root.querySelectorAll('.nut-meter')[1].querySelector('.doc-value')) === N.meters[1].value_text && n1.root.querySelectorAll('.ship-meter-track').length === 2);
+    const odd = clone(normal);
+    odd.data.meters[0].pct = 250;
+    odd.data.meters[1].pct = -40;
+    odd.data.meters[2].tone = 'mauve';
+    const o2 = render(odd);
+    const f2 = o2.root.querySelectorAll('.ship-meter-fill');
+    check('an out-of-range pct is held by the clamp; an unknown tone is the plain fill', f2[0].getAttribute('style') === 'width:100.00%' && f2[1].getAttribute('style') === 'width:0.00%'
+      && f2[2].classList.contains('nut-fill-plain') && !/ship-meter-mauve/.test(f2[2].className));
+    const nw = clone(normal);
+    nw.data.week = null;
+    nw.data.month_text = null;
+    nw.data.last_day = null;
+    const n2 = render(nw);
+    check('no week, no month, no last_day: the meters alone', !n2.root.querySelector('.nut-week') && !n2.root.querySelector('.nut-month') && !n2.root.querySelector('.nut-last-day')
+      && n2.root.querySelector('.nut-face').childNodes.length === 1);
   }
 
   // -- waiting and empty (Page 3) -----------------------------------------------
@@ -190,6 +249,12 @@ const TONED = /doc-delta-(good|warn|bad)/;
   check('no problem line when problem is null', !body.querySelector('.nut-problem'));
   check('the sheet holds no button or input either', ['button', 'input', 'textarea', 'select'].every((t) => body.querySelectorAll(t).length === 0));
   {
+    check('a logged day carries its medal beside its two grades, verbatim; others none',
+      days.every((d, i) => {
+        const x = N.days[i];
+        const m = d.querySelector('.nut-day-medal');
+        return x.logged && x.medal ? text(m) === x.medal && d.childNodes[3] === m : !m;
+      }) && N.days.some((x) => x.medal));
     const b = render(mock('--nut-blank')).sheet();
     const BD = mock('--nut-blank').data;
     check('a week with blank days: every blank one is its label alone', b.querySelectorAll('.nut-day').every((d, i) => BD.days[i].logged || d.childNodes.length === 1));
@@ -209,7 +274,11 @@ const TONED = /doc-delta-(good|warn|bad)/;
       { status: 'ok', today: [], pace: [], days: {}, last_note: [], waiting: {}, problem: 9 },
       { status: 'ok', today: { kcal: '1,200', kcal_text: 5, protein_text: {}, afford_text: [], items: 'x', label: 4 }, pace: { text: 7, tone: 'good' } },
       { status: 'ok', today: { kcal: NaN, items: [null, 3, 'x', [], { item: 9, kcal: Infinity, rough: 'yes' }] }, days: [null, 1, 'x', [], { label: 5 }, { label: 'Mon 1/4', logged: 'true', kcal: 9 }], last_note: { label: 3, rows: 'x' } },
-      { status: 'ok', today: { kcal: 10 }, pace: { label: 'Calories Pace', text: '+1 kcal banked', tone: '__proto__' }, days: [{ label: 'Tue 1/5', logged: true, kcal: 1, protein_g: 1, kcal_tone: 'constructor', protein_tone: 'GOOD' }] },
+      { status: 'ok', today: { kcal: 10 }, pace: { label: 'Calories Pace', text: '+1 kcal banked', tone: '__proto__' }, days: [{ label: 'Tue 1/5', logged: true, kcal: 1, protein_g: 1, kcal_tone: 'constructor', protein_tone: 'GOOD', medal: 7 }] },
+      { status: 'ok', meters: 'x', week: [], last_day: 'x', month_text: 4 },
+      { status: 'ok', meters: [null, 3, 'x', [], {}, { label: 9, value_text: {} }, { label: 'Calories', value_text: '1 kcal', pct: '50', tone: '__proto__' }, { label: 'Protein', value_text: '1 g', pct: NaN, tone: 'constructor' }],
+        week: { text: 7, week_label: 3, rows: [null, 'x', { icon: 4, lights: 5 }, { lights: ['🟢'] }] }, last_day: { label: 3, text: [] }, month_text: {} },
+      { status: 'ok', meters: [{ label: 'Bank', value_text: 'even', pct: Infinity, tone: 'hasOwnProperty' }], week: { rows: 'x' }, last_day: { label: 'Mon 1/4' } },
     ];
     let threw = null;
     const outs = [];
@@ -226,7 +295,18 @@ const TONED = /doc-delta-(good|warn|bad)/;
     check('a non-object data draws nothing', outs.slice(0, 5).every((o) => o.root.childNodes.length === 0));
     check('a number sent as text is not printed as a number ("1,200" is not a kcal)', !text(outs[9].root).includes('1,200'));
     check('NaN / Infinity print nothing', !/NaN|Infinity/.test(text(outs[10].root)));
-    check('a pace with a non-string text draws no bank', !outs[9].root.querySelector('.doc-pace'));
+    check('the old pace line is never drawn on the face', outs.every((o) => !o.root.querySelector('.doc-pace')));
+    check('hostile meters, week, last_day and month_text draw nothing', !outs[12].root.querySelector('.nut-meter') && !outs[12].root.querySelector('.nut-week')
+      && !outs[12].root.querySelector('.nut-last-day') && !outs[12].root.querySelector('.nut-month'));
+    check('  …a non-object meter is skipped; a meter with no label and no value is skipped', outs[13].root.querySelectorAll('.nut-meter').length === 2
+      && !outs[13].root.querySelector('.nut-week') && !outs[13].root.querySelector('.nut-last-day') && !outs[13].root.querySelector('.nut-month'));
+    check('  …a pct sent as text is no bar; NaN is clamped to 0; prototype keys are the plain fill', outs[13].root.querySelectorAll('.nut-meter')[0].querySelectorAll('.ship-meter-track').length === 0
+      && outs[13].root.querySelectorAll('.ship-meter-fill').length === 1 && outs[13].root.querySelector('.ship-meter-fill').getAttribute('style') === 'width:0.00%'
+      && outs[13].root.querySelector('.ship-meter-fill').classList.contains('nut-fill-plain'));
+    check('  …Infinity is not finite, so the clamp draws 0; an inherited key is no tone; a last_day with only a label draws its label',
+      outs[14].root.querySelector('.ship-meter-fill').getAttribute('style') === 'width:0.00%' && outs[14].root.querySelector('.ship-meter-fill').classList.contains('nut-fill-plain')
+        && text(outs[14].root.querySelector('.nut-last-day')) === 'Mon 1/4' && !outs[14].root.querySelector('.nut-week'));
+    check('a medal that is not text draws nothing', !outs[11].sheet().querySelector('.nut-day-medal'));
     check('an unknown tone (prototype keys, upper case) → untoned text', all(outs[11].root).every((n) => !TONED.test(n.className || '')) && all(outs[11].sheet()).every((n) => !TONED.test(n.className || '')));
     check('logged must be exactly true — "true" draws the label only', outs[10].sheet().querySelectorAll('.nut-day').every((d) => d.childNodes.length === 1));
   }
@@ -234,10 +314,12 @@ const TONED = /doc-delta-(good|warn|bad)/;
     const evil = clone(mock());
     evil.data.today.items[0].item = '<img src=x onerror=alert(1)>';
     evil.data.problem = '<script>x</script>';
-    evil.data.today.kcal_text = '<b>bold</b>';
+    evil.data.meters[0].value_text = '<b>bold</b>';
+    evil.data.week.rows[0].lights = '<i>x</i>';
     const er = render(evil);
-    check('rule 10: markup in item / problem / kcal_text is printed as text',
-      text(er.root.querySelector('.nut-left')) === '<b>bold</b>' && text(er.sheet()).includes('<img src=x onerror=alert(1)>') && text(er.sheet()).includes('<script>x</script>'));
+    check('rule 10: markup in item / problem / a meter / a strip is printed as text',
+      text(er.root.querySelector('.doc-value')) === '<b>bold</b>' && text(er.root.querySelector('.nut-strip-lights')) === '<i>x</i>' && !er.root.querySelector('b')
+        && text(er.sheet()).includes('<img src=x onerror=alert(1)>') && text(er.sheet()).includes('<script>x</script>'));
   }
 
   // -- source scans (N18, N19, rules 7 / 10) ---------------------------------------
@@ -253,10 +335,13 @@ const TONED = /doc-delta-(good|warn|bad)/;
   check('N19: the only comparison is the waiting count above zero', (CODE.match(/[<>]=?(?!=)/g) || []).filter((m) => m !== '>').length === 0 && (CODE.match(/\(n > 0\)/g) || []).length === 1);
   check('N19: the engine\'s words stay in the payload — no "left", "over", "banked", "even", "target", "with the bank" in the code',
     !/\bleft\b|\bover\b|banked|\beven\b|target|with the bank/i.test(CODE.replace(/'nut-left'|nut-left/g, '')));
-  check('N18: no streak, score or medal', !/streak|medal|score|🏆|🥇|🥈/i.test(CODE));
-  check('one tone lookup — good / warn / bad onto the doc tile\'s delta hooks', /const TONE = \{ good: 'doc-delta-good', warn: 'doc-delta-warn', bad: 'doc-delta-bad' \};/.test(CODE) && (CODE.match(/\bTONE\b/g) || []).length === 3);
+  check('NB9: no streak, no run of days', !/streak|in a row|consecutive/i.test(CODE));
+  check('NB12: no emoji literal in the module but the title', !/\p{Extended_Pictographic}/u.test(CODE.replace(/const TITLE = '[^']*';/, '')));
+  check('NB12: pct meets a number only in the shared clamp — read once, typeof-checked, handed to barWidth', (CODE.match(/\.pct\b/g) || []).length === 2
+    && /typeof m\.pct === 'number' \? meterTrack\(barWidth\(m\.pct\)/.test(CODE));
+  check('a tone reaches a class only through known()', (CODE.match(/known\(/g) || []).length === 2 && !/ship-meter-\$\{(?!k\})/.test(CODE));
   check('the module reads no ctx.live / ctx.weather (no feed)', !/ctx\??\.(live|weather)/.test(CODE));
-  check('the doc tile gained only the one export', (DOC_SRC.match(/^export /gm) || []).length === 2 && /^export function paceLine\(/m.test(DOC_SRC) && /^export function render\(/m.test(DOC_SRC));
+  check('NB10: the doc tile exports its tone lookup and render, nothing else', (DOC_SRC.match(/^export /gm) || []).length === 2 && /^export function known\(/m.test(DOC_SRC) && /^export function render\(/m.test(DOC_SRC));
 
   // -- stylesheet ---------------------------------------------------------------------
   console.log('\nstylesheet');
@@ -273,7 +358,9 @@ const TONED = /doc-delta-(good|warn|bad)/;
       const re = new RegExp(`\\.card\\[data-tile="nutrition"\\] \\.doc-delta-${t},\\s*\\.panel\\[data-tile="nutrition"\\] \\.doc-delta-${t},[^{]*\\{ color: var\\(--${v}\\); \\}`);
       check(`the doc hook for ${t} names the nutrition card and sheet → --${v}`, re.test(CSS));
     }
-    check('the big calories number is the 22px big-value style', /\.nut-kcal\s*\{[^}]*font-size:\s*22px/.test(CSS));
+    check('the plain fill is a text token, not a tone', /\.nut-fill-plain\s*\{\s*background:\s*var\(--text-dim\);\s*\}/.test(block));
+    check('the retired face classes are gone from the stylesheet', !/\.nut-(kcal|left|protein|bank|afford)\b/.test(CSS));
+    check('no radius or colour literal for the bars — they are the Ship Status track', !/border-radius:\s*\d/.test(block) && !/\.ship-meter/.test(block));
     check('the waiting line and the quiet line are faint', /\.nut-waiting\s*\{[^}]*color:\s*var\(--text-faint\)/.test(CSS) && /\.nut-quiet\s*\{[^}]*color:\s*var\(--text-faint\)/.test(CSS));
   }
 

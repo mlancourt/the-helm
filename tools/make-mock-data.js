@@ -523,7 +523,7 @@ function openItemsPayload(kind = 'normal') {
 }
 
 /**
- * 🥗 Alfred — Nutrition (Nutrition-Tile-Spec N1–N20). Every food, figure and
+ * 🥗 Alfred — Nutrition (Nutrition-Tile-Spec N1–N20, Bars-Spec NB1–NB13). Every food, figure and
  * target here is INVENTED — the repo is public and what Matt eats is his
  * health data. The strings are written the way the engine writes them (N19:
  * the page prints them verbatim). Days run back from TODAY; labels via
@@ -534,7 +534,10 @@ function nutritionPayload(kind = 'normal') {
   const day = (k, kcal, protein, kt, pt) =>
     kcal === null
       ? { date: addDays(TODAY, -k), label: ctLabel(addDays(TODAY, -k)), logged: false }
-      : { date: addDays(TODAY, -k), label: ctLabel(addDays(TODAY, -k)), logged: true, kcal, protein_g: protein, kcal_tone: kt, protein_tone: pt };
+      : { date: addDays(TODAY, -k), label: ctLabel(addDays(TODAY, -k)), logged: true, kcal, protein_g: protein, kcal_tone: kt, protein_tone: pt,
+          medal: kt === 'good' && pt === 'good' ? '🏆' : null };
+  // Bars-Spec NB1–NB4: the three meters, every string and percent the engine's.
+  const meter = (id, icon, label, value_text, side_text, pct, tone) => ({ id, icon, label, value_text, side_text, pct, tone });
   const items = [
     { meal: 'breakfast', item: 'oat porridge with berries', amount: '1 bowl', kcal: 410, protein_g: 14, rough: false },
     { meal: 'lunch', item: 'turkey and swiss wrap', amount: '1 wrap', kcal: 560, protein_g: 38, rough: false },
@@ -559,28 +562,47 @@ function nutritionPayload(kind = 'normal') {
     last_note: { label: '12:40 PM', rows: 1 },
     waiting: 0,
     problem: null,
+    meters: [
+      meter('kcal', '🔥', 'Calories', '1,200 kcal', '950 left', 44, 'good'),
+      meter('protein', '💪', 'Protein', '58 g', '102 g to go', 36, null),
+      meter('bank', '🏦', 'Bank', '+420 kcal', '1,370 with the bank', 20, 'good'),
+    ],
+    last_day: { label: ctLabel(addDays(TODAY, -1)), text: '🏆 2/2 Perfect Day' },
+    week: { text: 'This week: 🟢 4 of 6', week_label: 'week ending Fri 1/8', rows: [{ icon: '🔥', lights: '⚪🟢🟡🟢' }, { icon: '💪', lights: '⚪🟢🟡🟢' }] },
+    month_text: 'January: 🏆 3',
   };
   if (kind === 'over') {
     Object.assign(out.today, { kcal: 2460, kcal_text: '310 kcal over', protein_text: '171 g of 160–190 · target met', afford_text: null });
     out.pace = { label: 'Calories Pace', text: '−820 kcal over', tone: 'bad', week_label: 'week ending Fri 1/8', days_logged: 4 };
+    out.meters = [
+      meter('kcal', '🔥', 'Calories', '2,460 kcal', '310 over', 0, 'bad'),
+      meter('protein', '💪', 'Protein', '171 g', '🎯 target met', 100, 'good'),
+      meter('bank', '🏦', 'Bank', '−820 kcal', null, 0, 'bad'),
+    ];
   }
   if (kind === 'warn') {
     out.pace = { label: 'Calories Pace', text: '−240 kcal over', tone: 'warn', week_label: 'week ending Fri 1/8', days_logged: 2 };
     out.today.afford_text = null;
+    out.meters[2] = meter('bank', '🏦', 'Bank', '−240 kcal', null, 0, 'warn');
   }
   if (kind === 'even') {
     out.pace = { label: 'Calories Pace', text: 'even', tone: 'good', week_label: 'week ending Fri 1/8', days_logged: 2 };
     out.today.afford_text = null;
+    out.meters[2] = meter('bank', '🏦', 'Bank', 'even', null, 0, 'good');
   }
   if (kind === 'saturday') {
     out.pace = null;
     out.today.afford_text = null;
+    out.meters = out.meters.slice(0, 2);
+    out.week = null;
   }
   if (kind === 'targets') {
     Object.assign(out.today, { kcal_text: null, protein_text: '58 g', afford_text: null });
     out.pace = null;
-    out.days = out.days.map((d) => (d.logged ? { ...d, kcal_tone: null, protein_tone: null } : d));
+    out.days = out.days.map((d) => (d.logged ? { ...d, kcal_tone: null, protein_tone: null, medal: null } : d));
     out.problem = "The plan's Food targets could not be read, so there is no left, no grade and no bank.";
+    out.meters = [meter('kcal', '🔥', 'Calories', '1,200 kcal', null, null, null), meter('protein', '💪', 'Protein', '58 g', null, null, null)];
+    Object.assign(out, { last_day: null, week: null, month_text: null });
   }
   if (kind === 'waiting') {
     out.waiting = 1;
@@ -588,14 +610,25 @@ function nutritionPayload(kind = 'normal') {
   }
   if (kind === 'blank') {
     out.days = out.days.map((d, i) => (i % 2 ? d : { date: d.date, label: d.label, logged: false }));
+    out.last_day = null;
+    out.week.text = 'This week: 🟢 0 of 2';
+    out.week.rows = [{ icon: '🔥', lights: '⚪⚪🟡⚪' }, { icon: '💪', lights: '⚪⚪🟡⚪' }];
+    out.month_text = 'January: 🏆 1';
   }
   if (kind === 'fresh') {
     Object.assign(out.today, { kcal: 0, protein_g: 0, entries: 0, rough: 0, kcal_text: '2,150 kcal left', protein_text: '0 g of 160–190 · 160 g to go', items: [] });
     out.today.afford_text = '2,570 with the bank';
+    out.meters = [
+      meter('kcal', '🔥', 'Calories', '0 kcal', '2,150 left', 100, 'good'),
+      meter('protein', '💪', 'Protein', '0 g', '160 g to go', 0, null),
+      meter('bank', '🏦', 'Bank', '+420 kcal', '2,570 with the bank', 20, 'good'),
+    ];
   }
   if (kind === 'empty') {
     return { status: 'empty', today: { ...out.today, kcal: 0, protein_g: 0, entries: 0, rough: 0, items: [] }, pace: null,
-      days: out.days.map((d) => ({ date: d.date, label: d.label, logged: false })), last_note: null, waiting: 0, problem: null };
+      days: out.days.map((d) => ({ date: d.date, label: d.label, logged: false })), last_note: null, waiting: 0, problem: null,
+      meters: [meter('kcal', '🔥', 'Calories', '0 kcal', '2,150 left', 100, 'good'), meter('protein', '💪', 'Protein', '0 g', '160 g to go', 0, null)],
+      last_day: null, week: null, month_text: null };
   }
   return out;
 }

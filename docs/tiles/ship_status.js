@@ -77,18 +77,25 @@ function capMeter(spent, cap) {
   const pct = cap > 0 ? Math.min(100, (spent / cap) * 100) : 0;
   const tone = pct >= 100 ? 'bad' : pct >= 80 ? 'warn' : 'good';
   return el('div', { cls: 'ship-meter' }, [
-    el('div', { cls: 'ship-meter-track' }, [
-      // An arrived-at-zero bar still shows a sliver, so the meter never looks
-      // broken on a quiet morning.
-      el('div', {
-        cls: `ship-meter-fill ship-meter-${tone}`,
-        attrs: { style: `width:${Math.max(pct, 1.5).toFixed(2)}%` },
-      }),
-    ]),
+    // An arrived-at-zero bar still shows a sliver, so the meter never looks
+    // broken on a quiet morning.
+    meterTrack(Math.max(pct, 1.5), `ship-meter-${tone}`),
     el('div', { cls: 'ship-meter-label' }, [
       el('span', { cls: 'ship-meter-spent', text: usdPrecise(spent) }),
       el('span', { cls: 'ship-meter-cap', text: ` of ${usdPrecise(cap)} today` }),
     ]),
+  ]);
+}
+
+/**
+ * The meter's track and fill — one idea of what a bar looks like, shared by
+ * the cap meter, the plan meters and the nutrition tile's three meters
+ * (Nutrition-Tile-Bars-Spec, Page rule 2). `width` is already 0-100;
+ * `fillCls` is the caller's tone class for the fill.
+ */
+export function meterTrack(width, fillCls) {
+  return el('div', { cls: 'ship-meter-track' }, [
+    el('div', { cls: `ship-meter-fill ${fillCls}`, attrs: { style: `width:${width.toFixed(2)}%` } }),
   ]);
 }
 
@@ -315,8 +322,8 @@ function planTone(severity) {
   return PLAN_TONE[severity] || 'bad';
 }
 
-/** 0-100 for a CSS width. The ONLY place percent meets a number. */
-function barWidth(percent) {
+/** 0-100 for a CSS width. The ONLY place percent meets a number. Exported: the nutrition tile's bars go through it too. */
+export function barWidth(percent) {
   const v = Number(percent);
   if (!Number.isFinite(v)) return 0;
   return Math.max(0, Math.min(100, v));
@@ -332,14 +339,9 @@ function planRow(limit) {
         ? el('span', { cls: `ship-plan-pct ship-plan-${tone}`, text: `${limit.percent}%` })
         : null,
     ]),
-    // The cap meter's own track and fill, reused verbatim — one idea of what
-    // a meter looks like on this tile, not two.
-    el('div', { cls: 'ship-meter-track' }, [
-      el('div', {
-        cls: `ship-meter-fill ship-meter-${tone}`,
-        attrs: { style: `width:${barWidth(limit.percent).toFixed(2)}%` },
-      }),
-    ]),
+    // The cap meter's own track and fill, reused — one idea of what a meter
+    // looks like on this tile, not two.
+    meterTrack(barWidth(limit.percent), `ship-meter-${tone}`),
   ]);
 }
 

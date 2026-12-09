@@ -4,43 +4,46 @@
  * Matt dictates what he ate; the engine turns each note into calories and
  * protein with one model call, appends the rows to a ledger in the vault, and
  * publishes where he sits today against his targets and what is in his weekly
- * calorie bank. Vault spec `Nutrition-Tile-Spec.md`, N1–N20. Read-only.
+ * calorie bank. Vault specs `Nutrition-Tile-Spec.md` (N1–N20) and
+ * `Nutrition-Tile-Bars-Spec.md` (NB1–NB13). Read-only.
  *
- * THE FACE (Page rule 1), and nothing else on it:
- *   1. today's calories (`today.kcal`, as sent) with `today.kcal_text`;
- *   2. `today.protein_text`;
- *   3. the bank: the Calories Pace line drawn by the `doc` tile's own
- *      pace-line renderer and tone lookup (`paceLine`, exported from doc.js —
- *      shared, not copied), with `today.afford_text` beside it;
- *   4. `{n} note waiting` when `waiting` is above zero (Page rule 3).
+ * THE FACE (Bars-Spec Page rule 1), top to bottom:
+ *   1. `last_day` — label left, text right, the health tile's top line (NB6);
+ *   2. the meters in payload order (NB1–NB4), each a row in the health tile's
+ *      row grid — icon · label · `value_text` · `side_text` — with the Ship
+ *      Status bar under it: its track (`meterTrack`) and its width clamp
+ *      (`barWidth`), both exported from ship_status.js, never copied. The
+ *      bar's width is `pct` through that clamp; its colour is `tone` through
+ *      the health tile's own lookup (`known`, exported from doc.js); any other
+ *      tone is the plain fill. `pct` not a number → the row and no bar;
+ *   3. `week.text` and its strips, each the engine's icon and lights (NB7);
+ *   4. `month_text` (NB8);
+ *   5. `{n} note waiting` when `waiting` is above zero (N-spec Page rule 3).
  * `status: "empty"` is one quiet line and nothing else.
  *
  * THE SHEET, tap the face (the wss_ap pattern — a role=button div, so the
  * shell's long-press-to-Explain still reaches it): today's items, a rough row
  * marked `~`; the seven days, each logged one with its calories and protein
- * toned off `kcal_tone` / `protein_tone`, an unlogged one its label and
- * nothing else (N10); `last_note`; `problem` when set.
+ * toned off `kcal_tone` / `protein_tone` and its `medal`, an unlogged one its
+ * label and nothing else (N10); `last_note`; `problem` when set.
  *
- * N19 — EVERY STRING IS THE ENGINE'S. This module prints what it is sent: no
- * arithmetic, no sign logic, no grading, no number formatting. A number in the
- * payload is printed as the engine sent it. A tone reaches a class through ONE
- * own-property lookup (`TONE`); anything else draws uncoloured, and the class
- * is the doc tile's delta hook, so the colours live in one stylesheet rule.
+ * NB12 / N19 — EVERY STRING, PERCENT, EMOJI AND LIGHT IS THE ENGINE'S. This
+ * module prints what it is sent: no arithmetic, no sign logic, no grading, no
+ * number formatting, no emoji of its own. `pct` meets a number only inside the
+ * shared clamp. A tone reaches a class only through `known`.
  * RULE 7 — every date is a label string; no clock here.
  * RULE 10 — every item, amount and problem line is untrusted: textContent.
  * RULE 9 — unknown keys are ignored, a missing array is an empty one, and a
  * null or hostile key draws nothing and never throws.
- * N18 — nothing here touches the doc tile's rows, score or medals; no run of
- * days is kept or shown anywhere.
+ * NB9 / NB10 — no run of days is kept or shown anywhere, and nothing here
+ * touches the health tile's rows, score, tally or medals.
  */
 
 import { el } from '../lib/dom.js';
-import { paceLine } from './doc.js';
+import { known } from './doc.js';
+import { barWidth, meterTrack } from './ship_status.js';
 
 const TITLE = '🥗 Alfred — Nutrition';
-
-/** The one place a grade becomes a class: the doc tile's delta hooks. Anything else is uncoloured. */
-const TONE = { good: 'doc-delta-good', warn: 'doc-delta-warn', bad: 'doc-delta-bad' };
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 /** Text as sent, or ''. */
@@ -53,35 +56,73 @@ function obj(v) {
   return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
 }
 
-/** `doc-delta` plus the tone's class when the tone is one this module knows. */
+/** `doc-delta` plus the health tile's tone hook when the tone is one it knows. */
 function toned(tone) {
-  return typeof tone === 'string' && Object.prototype.hasOwnProperty.call(TONE, tone) ? `doc-delta ${TONE[tone]}` : 'doc-delta';
+  const k = known(tone);
+  return k ? `doc-delta doc-delta-${k}` : 'doc-delta';
 }
 
 // ------------------------------------------------------------------ the face
 
-/** `{kcal} kcal` large, `kcal_text` beside it — each only when sent. */
-function kcalLine(today) {
-  const kcal = num(today.kcal);
-  const rest = str(today.kcal_text);
-  if (!kcal && !rest) return null;
-  return el('div', { cls: 'nut-kcal-line' }, [
-    kcal ? el('span', { cls: 'nut-kcal', text: `${kcal} kcal` }) : null,
-    rest ? el('span', { cls: 'nut-left', text: rest }) : null,
+/** Yesterday's label and result, the health tile's top line (NB6), or null. */
+function lastDayLine(data) {
+  const d = obj(data.last_day);
+  const label = d ? str(d.label) : '';
+  const result = d ? str(d.text) : '';
+  if (!label && !result) return null;
+  return el('div', { cls: 'doc-head nut-last-day' }, [
+    label ? el('span', { cls: 'doc-day', text: label }) : null,
+    result ? el('span', { cls: 'doc-score doc-score-text', text: result }) : null,
   ]);
 }
 
-function proteinLine(today) {
-  const p = str(today.protein_text);
-  return p ? el('div', { cls: 'nut-protein', text: p }) : null;
+/** One meter: icon · label · value · side text in the health tile's row grid, the shared bar under it. */
+function meterRow(m) {
+  const label = str(m.label);
+  const value = str(m.value_text);
+  if (!label && !value) return null;
+  const side = str(m.side_text);
+  const k = known(m.tone);
+  return el('div', { cls: 'nut-meter' }, [
+    el('div', { cls: 'doc-line nut-meter-row' }, [
+      el('span', { cls: 'doc-icon nut-meter-icon', text: str(m.icon), attrs: { 'aria-hidden': 'true' } }),
+      el('span', { cls: 'doc-label-cell' }, [el('span', { cls: 'doc-label', text: label })]),
+      el('span', { cls: 'doc-value nut-meter-value', text: value }),
+      el('span', { cls: 'doc-delta-cell' }, [side ? el('span', { cls: 'doc-delta nut-meter-side', text: side }) : null]),
+    ]),
+    typeof m.pct === 'number' ? meterTrack(barWidth(m.pct), k ? `ship-meter-${k}` : 'nut-fill-plain') : null,
+  ]);
 }
 
-/** The Calories Pace line (the doc tile's renderer) with `afford_text` beside it, or null. */
-function bankLine(data, today) {
-  const line = paceLine(data.pace);
-  if (!line) return null;
-  const afford = str(today.afford_text);
-  return el('div', { cls: 'nut-bank' }, [line, afford ? el('span', { cls: 'nut-afford', text: afford }) : null]);
+function meterRows(data) {
+  const rows = arr(data.meters).filter((m) => obj(m)).map(meterRow).filter(Boolean);
+  return rows.length ? el('div', { cls: 'nut-meters' }, rows) : null;
+}
+
+/** `week.text` and one strip per stat — the engine's icon and lights, verbatim (NB7) — or null. */
+function weekBlock(data) {
+  const w = obj(data.week);
+  if (!w) return null;
+  const text = str(w.text);
+  const strips = arr(w.rows)
+    .filter((r) => obj(r) && str(r.lights))
+    .map((r) =>
+      el('div', { cls: 'nut-strip' }, [
+        el('span', { cls: 'nut-strip-icon', text: str(r.icon), attrs: { 'aria-hidden': 'true' } }),
+        el('span', { cls: 'nut-strip-lights', text: str(r.lights) }),
+      ])
+    );
+  if (!text && !strips.length) return null;
+  const label = str(w.week_label);
+  return el('div', { cls: 'nut-week', attrs: label ? { title: label } : {} }, [
+    text ? el('p', { cls: 'doc-tally nut-week-text', text }) : null,
+    ...strips,
+  ]);
+}
+
+function monthLine(data) {
+  const text = str(data.month_text);
+  return text ? el('p', { cls: 'doc-tally nut-month', text }) : null;
 }
 
 function waitingLine(data) {
@@ -117,7 +158,7 @@ function todaySection(today) {
   ]);
 }
 
-/** One day: its label, and when logged its calories and protein, each toned off the engine's grade. */
+/** One day: its label, and when logged its calories and protein, each toned off the engine's grade, then its medal (NB5). */
 function dayRow(d) {
   const kids = [el('span', { cls: 'nut-day-label', text: str(d.label) })];
   if (d.logged === true) {
@@ -125,6 +166,7 @@ function dayRow(d) {
     const prot = num(d.protein_g);
     if (kcal) kids.push(el('span', { cls: `nut-day-kcal ${toned(d.kcal_tone)}`, text: `${kcal} kcal` }));
     if (prot) kids.push(el('span', { cls: `nut-day-protein ${toned(d.protein_tone)}`, text: `${prot} g` }));
+    if (str(d.medal)) kids.push(el('span', { cls: 'nut-day-medal', text: str(d.medal) }));
   }
   return el('div', { cls: `nut-day${d.logged === true ? '' : ' nut-day-blank'}` }, kids);
 }
@@ -169,7 +211,7 @@ export function render(root, tile, ctx) {
   }
 
   const today = obj(data.today) || {};
-  const face = el('div', { cls: 'nut-face' }, [kcalLine(today), proteinLine(today), bankLine(data, today), waitingLine(data)]);
+  const face = el('div', { cls: 'nut-face' }, [lastDayLine(data), meterRows(data), weekBlock(data), monthLine(data), waitingLine(data)]);
 
   const openPanel = ctx && ctx.actions && typeof ctx.actions.openPanel === 'function' ? ctx.actions.openPanel : null;
   if (openPanel) {

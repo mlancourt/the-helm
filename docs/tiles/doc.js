@@ -68,8 +68,8 @@ function obj(v) {
   return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
 }
 
-/** The result as a known key (`good` / `warn` / `bad`), or null. */
-function known(result) {
+/** The result as a known key (`good` / `warn` / `bad`), or null. Exported: the nutrition tile reads its tones through it (Nutrition-Tile-Bars-Spec, Page rule 2). */
+export function known(result) {
   return typeof result === 'string' && Object.prototype.hasOwnProperty.call(RESULT, result) ? result : null;
 }
 
@@ -144,8 +144,8 @@ function noteParts(data) {
 
 // ------------------------------------------------------------ the pace lines
 
-/** `{label}: {text}` (+ faint `last week`), every word the engine's, or null (HP1–HP3, HP8, SP1). Exported: the nutrition tile draws its Calories Pace line with it (N-spec Page rule 1). */
-export function paceLine(line) {
+/** `{label}: {text}` (+ faint `last week`), every word the engine's, or null (HP1–HP3, HP8, SP1). */
+function paceLine(line) {
   const p = obj(line);
   if (!p) return null;
   const text = str(p.text);
