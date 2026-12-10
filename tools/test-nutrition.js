@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The Helm — nutrition ("🥗 Alfred — Nutrition"). Node, zero deps, on the shared DOM shim.
+ * The Helm — nutrition ("🥗 Nutrition"). Node, zero deps, on the shared DOM shim.
  *
  *   node tools/test-nutrition.js
  *
@@ -82,11 +82,11 @@ const TONED = /doc-delta-(good|warn|bad)/;
   console.log('\nregistry + ship');
   const REG = read('docs', 'tiles', '_registry.js');
   check(
-    'Page 5: nutrition, DAILY, position 28, 🥗 Alfred — Nutrition, no feed',
-    /nutrition:\s*\{\s*band:\s*'DAILY',\s*position:\s*28,\s*module:\s*'\.\/tiles\/nutrition\.js',\s*title:\s*'🥗 Alfred — Nutrition'\s*\}/.test(REG)
+    'Page 5: nutrition, DAILY, position 28, 🥗 Nutrition, no feed',
+    /nutrition:\s*\{\s*band:\s*'DAILY',\s*position:\s*28,\s*module:\s*'\.\/tiles\/nutrition\.js',\s*title:\s*'🥗 Nutrition'\s*\}/.test(REG)
   );
   const { REGISTRY } = await import('../docs/tiles/_registry.js');
-  check('Alfred — Health 27 and Dinner 30 did not move', REGISTRY.doc.position === 27 && REGISTRY.dinner.position === 30);
+  check('Health 27 and Dinner 30 did not move', REGISTRY.doc.position === 27 && REGISTRY.dinner.position === 30);
   check('Page 5: directly after doc — nothing sits between 27 and 28',
     Object.values(REGISTRY).filter((e) => e.position > 27 && e.position < 28).length === 0 && Object.entries(REGISTRY).filter(([, e]) => e.position === 28).length === 1);
   check('the SW precaches the module', /'\.\/tiles\/nutrition\.js'/.test(read('docs', 'sw.js')));
@@ -226,7 +226,7 @@ const TONED = /doc-delta-(good|warn|bad)/;
   // -- the sheet (Page 2) -------------------------------------------------------
   console.log('\nthe sheet (Page 2)');
   const body = sheet();
-  check('the tap opens the panel under the tile\'s title', opened.length === 1 && opened[0].title === '🥗 Alfred — Nutrition');
+  check('the tap opens the panel under the tile\'s title', opened.length === 1 && opened[0].title === '🥗 Nutrition');
   const items = body.querySelectorAll('.nut-item');
   check('today\'s items, every one, in payload order', items.length === N.today.items.length && items.every((r, i) => text(r.querySelector('.nut-item-name')) === N.today.items[i].item));
   check('meal and amount verbatim', items.every((r, i) => text(r.querySelector('.nut-meal')) === N.today.items[i].meal && text(r.querySelector('.nut-amount')) === N.today.items[i].amount));

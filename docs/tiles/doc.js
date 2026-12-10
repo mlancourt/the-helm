@@ -1,10 +1,10 @@
 /**
- * doc — Alfred — Health (the tile id stays `doc`; HP10).
+ * doc — Health (the tile id stays `doc`; HP10).
  *
  * Five Apple Watch stats, each graded good / warn / bad against a set number or
  * against Matt's own month, a day score with a medal, the week's tally and
- * the month's medals, the weight-loss and steps pace lines, and one paragraph
- * from Alfred. Vault specs `Health-Tile-Grades-Spec.md` (HG1–HG15),
+ * the month's medals, and the weight-loss and steps pace lines. Vault specs
+ * `Health-Tile-Grades-Spec.md` (HG1–HG15),
  * `Doc-Tile-Spec.md` (DT1, DT4–DT6, DT10–DT15), `Health-Pace-Gauge-Spec.md`
  * (HP1–HP10) and `Steps-Pace-Line-Spec.md` (SP1–SP9). Read-only.
  *
@@ -24,8 +24,7 @@
  *      day's (sleep's night, a trend row's `7-day avg`) and `sub_text` faint
  *      under it · `value_text` in the big-value style · `delta_text` wearing
  *      the tone · ⭐ on a best;
- *   4. `week.text`, then `month.text`, in the quiet style;
- *   5. the paragraph when it has text, and its `problem` line when set.
+ *   4. `week.text`, then `month.text`, in the quiet style.
  *
  * HG15 / DT14 — THE ENGINE OWNS EVERY NUMBER, GRADE, MEDAL AND SENTENCE.
  * This module prints every string as sent. It does no arithmetic, formats no
@@ -37,8 +36,9 @@
  * `no reading`, faint, wears ⚪ and nothing in that row is toned. `result:
  * null` beside a value prints the value and no delta.
  *
- * DT11 / DT15 — the paragraph and every label are untrusted: textContent
- * only, through `el()`, emoji included. `note: null` draws nothing.
+ * DT15 — every label is untrusted: textContent only, through `el()`, emoji
+ * included. The health desk's paragraph is retired (2026-12-10): a payload
+ * that still carries one draws nothing for it.
  *
  * DT13 — display only: no buttons, no inputs, nothing filed. The face is one
  * role=button div (the Ledger's pattern, so long-press-to-Explain still
@@ -127,19 +127,6 @@ function dayOf(data) {
 
 function rowLines(data) {
   return el('div', { cls: 'doc-lines' }, arr(data.rows).filter((r) => obj(r)).map((r) => statRow(r, dayOf(data))));
-}
-
-// ------------------------------------------------------------------ the note
-
-function noteParts(data) {
-  const n = obj(data.note);
-  if (!n) return [];
-  const text = str(n.text);
-  const problem = str(n.problem);
-  return [
-    text ? el('p', { cls: 'doc-note', text }) : null,
-    problem ? el('p', { cls: 'doc-problem', text: problem }) : null,
-  ].filter(Boolean);
 }
 
 // ------------------------------------------------------------ the pace lines
@@ -231,8 +218,6 @@ function sheetBody(data) {
     if (week) body.appendChild(week);
     const month = tally(data.month, 'month');
     if (month) body.appendChild(el('div', { cls: 'doc-sec doc-sec-month' }, [month]));
-    const note = noteParts(data);
-    if (note.length) body.appendChild(el('div', { cls: 'doc-sec doc-sec-note' }, note));
   };
 }
 
@@ -254,7 +239,6 @@ export function render(root, tile, ctx) {
     rowLines(data),
     tally(data.week, 'week'),
     tally(data.month, 'month'),
-    ...noteParts(data),
   ]);
 
   const openPanel = ctx && ctx.actions && typeof ctx.actions.openPanel === 'function' ? ctx.actions.openPanel : null;

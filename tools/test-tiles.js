@@ -1657,9 +1657,12 @@ async function main() {
     check('a book with no days count wears no chip', !lRows[3].querySelector('.pill'));
 
     // RULE 7. December 8th 2026 is a Tuesday; `new Date('2026-12-08')` is UTC
-    // midnight, which is Monday the 7th in Central.
-    check('the release date is rendered from its parts', /Tue Dec 8/.test(lText), lText.slice(0, 200));
-    check('and never slips to the day before', !/Dec 7/.test(lText));
+    // midnight, which is Monday the 7th in Central. Both probes read the fixed
+    // book's own row: the just-out book's date is ymd(-3), which IS Dec 7 on
+    // Dec 10 and Dec 8 on Dec 11, so a probe over the whole sheet ages.
+    const lFixed = textOf(lRows[0].querySelector('.ent-release'));
+    check('the release date is rendered from its parts', /Tue Dec 8/.test(lFixed), lFixed);
+    check('and never slips to the day before', !/Dec 7/.test(lFixed), lFixed);
     check('a book with no date shows none', lSheet.querySelectorAll('.ent-release').length === 3);
 
     // The source chip: provenance, printed verbatim, and absent when unsaid.

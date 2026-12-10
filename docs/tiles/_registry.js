@@ -43,16 +43,16 @@ export const REGISTRY = {
   // were for (ruling, 2026-09-20).
   captains_log: { band: 'DAILY', position: 25, module: './tiles/captains_log.js', title: "⚓ Captain's Log" },
   // 📌 Open Items (Open-Items-Tile-Spec OI1): what is still open across the
-  // stack, straight after the morning brief and before Alfred — Health. 26,
+  // stack, straight after the morning brief and before Health. 26,
   // nothing moved.
   open_items: { band: 'DAILY', position: 26, module: './tiles/open_items.js', title: '📌 Open Items' },
-  // Alfred — Health (Doc-Tile-Spec; titled for Alfred by Health-Pace-Gauge-
-  // Spec HP10, id still `doc`): the watch's day against the day before and the
+  // Health (Doc-Tile-Spec; the health desk's tile, titled Health since
+  // v1.59.1, id still `doc`): the watch's day against the day before and the
   // weight-loss pace line, after the morning brief and before dinner. 27,
   // nothing moved.
   doc: { band: 'DAILY', position: 27, module: './tiles/doc.js', title: 'Health' },
-  // 🥗 Alfred — Nutrition (Nutrition-Tile-Spec N1–N20): today against the
-  // food targets and the weekly calorie bank, beside Alfred — Health. 28,
+  // 🥗 Nutrition (Nutrition-Tile-Spec N1–N20): today against the
+  // food targets and the weekly calorie bank, beside Health. 28,
   // nothing moved.
   nutrition: { band: 'DAILY', position: 28, module: './tiles/nutrition.js', title: '🥗 Nutrition' },
   dinner: { band: 'DAILY', position: 30, module: './tiles/dinner.js', title: 'Dinner' },

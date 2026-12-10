@@ -523,7 +523,7 @@ function openItemsPayload(kind = 'normal') {
 }
 
 /**
- * 🥗 Alfred — Nutrition (Nutrition-Tile-Spec N1–N20, Bars-Spec NB1–NB13). Every food, figure and
+ * 🥗 Nutrition (Nutrition-Tile-Spec N1–N20, Bars-Spec NB1–NB13). Every food, figure and
  * target here is INVENTED — the repo is public and what Matt eats is his
  * health data. The strings are written the way the engine writes them (N19:
  * the page prints them verbatim). Days run back from TODAY; labels via
@@ -757,20 +757,22 @@ function invoicesPending() {
 }
 
 /**
- * Alfred — Health (`doc`; Health-Tile-Grades-Spec HG1–HG15, Doc-Tile-Spec,
+ * Health (`doc`; Health-Tile-Grades-Spec HG1–HG15, Doc-Tile-Spec,
  * Health-Pace-Gauge-Spec HP1–HP10, Steps-Pace-Line-Spec SP1–SP9) — the shape
  * the engine's `doc_watch()` publishes. EVERY reading below is invented: no
- * number here is anyone's watch data, no target is anyone's plan, the pace
- * lines are made up, and the paragraph is made up. Every text field is already
+ * number here is anyone's watch data, no target is anyone's plan, and the pace
+ * lines are made up. Every text field is already
  * the engine's finished string (HG15) — the page prints them and adds nothing.
  *
  * kinds: full (the default board — good, warn and bad rows, a ⭐, two trend
  * rows with their sub_text, 🥈 3/5, the week and the month, the weight line
- * running heavier, a note) · perfect (🏆 Perfect Day) · gaps (a trend row with
+ * running heavier) · perfect (🏆 Perfect Day) · gaps (a trend row with
  * no delta yet and a row with no reading) · month-null · old (the v1.55.0
  * payload — record, win/loss/push, the 7-day dot — for the page's
- * deploy-before-the-engine case) · stale (fresh false) · quiet (note null) ·
- * problem (the note file had no text) · pace-good · pace-onpace ·
+ * deploy-before-the-engine case) · stale (fresh false) · quiet (the same card
+ * as full since the note was retired, 2026-12-10) · problem (the one hostile
+ * payload: a retired `note` still sent, paragraph and problem line both, which
+ * the page draws nothing for) · pace-good · pace-onpace ·
  * pace-lastweek · pace-null · steps-good · steps-warn · steps-bad ·
  * steps-onpace (each under the default weight line) · steps-null (the key sent
  * as null) · steps-only (no weight line) · empty. The kinds other than the
@@ -844,14 +846,6 @@ function docPayload(kind = 'full') {
     : kind === 'steps-onpace' ? stepsOf('on pace', 'good')
     : kind === 'steps-null' ? null
     : undefined;
-  const note = {
-    date: TODAY,
-    label: ctLabel(TODAY),
-    text:
-      'An invented paragraph for the mock board. The walk on the made-up Saturday was the longest in the file, and the ' +
-      'short night after it reads as one night, not a pattern. Nothing here needs doing; the numbers will say more by Friday.',
-    problem: null,
-  };
   return {
     day: { date: day, label, fresh: kind !== 'stale' },
     through_label: kind === 'stale' ? `${ctLabel(addDays(TODAY, -2))} 9:40 PM` : `${ctLabel(TODAY)} 7:12 AM`,
@@ -859,7 +853,9 @@ function docPayload(kind = 'full') {
     rows,
     week: { text: `This week: 🟢 ${wg} of ${wo}`, week_label: `week ending ${ctLabel(fri)}`, days },
     month: kind === 'month-null' ? null : { text: `${MONTH[Number(day.slice(5, 7)) - 1]}: 🏆 1 · 🥇 3 · 🥈 4` },
-    note: kind === 'quiet' ? null : kind === 'problem' ? { date: TODAY, label: ctLabel(TODAY), text: '', problem: "today's note has nothing the tile can read" } : note,
+    ...(kind === 'problem'
+      ? { note: { date: TODAY, label: ctLabel(TODAY), text: 'An invented paragraph <b>no tile draws</b>.', problem: 'an invented problem line no tile draws' } }
+      : {}),
     pace,
     ...(steps === undefined ? {} : { steps_pace: steps }),
   };
@@ -880,7 +876,6 @@ function docOldPayload(day, label, night) {
       r({ id: 'hrv', label: 'HRV', value_text: '44', delta_text: '+5', result: 'win', avg_result: 'loss', avg_text: '7-day avg 49' }),
     ],
     week: { w: 4, l: 3, p: 2, days: [{ date: day, label, w: 2, l: 2, p: 1 }, { date: addDays(day, -1), label: ctLabel(addDays(day, -1)), w: 2, l: 1, p: 1 }] },
-    note: null,
     pace: null,
   };
 }
@@ -1537,9 +1532,9 @@ function snapshot() {
       captains_log: tile('DAILY', captainsLogPayload()),
       // 📌 Open Items — invented rows and sentences (openItemsPayload above).
       open_items: tile('DAILY', openItemsPayload()),
-      // Alfred — Health (`doc`) — invented readings and pace (docPayload above).
+      // Health (`doc`) — invented readings and pace (docPayload above).
       doc: tile('DAILY', docPayload()),
-      // 🥗 Alfred — Nutrition — invented foods and figures (nutritionPayload above).
+      // 🥗 Nutrition — invented foods and figures (nutritionPayload above).
       nutrition: tile('DAILY', nutritionPayload()),
 
       // Dinner (v1.22.0): tonight plus the plan's week. TODAY sits in the
@@ -3506,7 +3501,7 @@ const MODES = [
   ['--oi-empty', () => openItemsSnapshot('empty')],
   ['--oi-stale', () => openItemsSnapshot('stale')],
   ['--oi-error', () => openItemsSnapshot('error')],
-  // 🥗 Alfred — Nutrition's other faces (Page rules 1–4). The default snapshot carries a day with a bank.
+  // 🥗 Nutrition's other faces (Page rules 1–4). The default snapshot carries a day with a bank.
   ['--nut-over', () => nutritionSnapshot('over')],
   ['--nut-warn', () => nutritionSnapshot('warn')],
   ['--nut-even', () => nutritionSnapshot('even')],
@@ -3536,7 +3531,7 @@ const MODES = [
   ['--purser-out-old', () => purserSnapshot('out-old')],
   ['--purser-out-bare', () => purserSnapshot('out-bare')],
   ['--purser-desk', () => purserSnapshot('desk')],
-  // Alfred — Health's other faces (DT8, DT10, DT11, HP1–HP3). The default snapshot carries the full card with a note and the pace line.
+  // Health's other faces (DT8, DT10, HP1–HP3). The default snapshot carries the full card and the pace line; --doc-problem is the one with a (retired) note.
   ['--doc-gaps', () => docSnapshot('gaps')],
   ['--doc-perfect', () => docSnapshot('perfect')],
   ['--doc-month-null', () => docSnapshot('month-null')],

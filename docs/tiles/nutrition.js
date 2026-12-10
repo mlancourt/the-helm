@@ -1,5 +1,5 @@
 /**
- * nutrition — 🥗 Alfred — Nutrition.
+ * nutrition — 🥗 Nutrition.
  *
  * Matt dictates what he ate; the engine turns each note into calories and
  * protein with one model call, appends the rows to a ledger in the vault, and

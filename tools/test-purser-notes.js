@@ -154,7 +154,7 @@ const GOLDEN = {
     check('  one freshness line only — the ledger', count(r.root, 'tile-foot') === 1 && /ledger current through/.test(text(r.root)));
     check('  no "no notes" line, no count, no badge', !/\bnotes?\b|Purser|heads.?up|badge/i.test(text(r.root)), text(r.root).slice(0, 200));
     const s = r.sheet();
-    check('  the sheet has no From Alfred section', count(s, 'purser-from') === 0 && !/From Alfred/.test(text(s)));
+    check('  the sheet has no From Hunter section', count(s, 'purser-from') === 0 && !/From Hunter/.test(text(s)));
   }
 
   // -- PM1: one quiet note -----------------------------------------------------
@@ -172,7 +172,7 @@ const GOLDEN = {
     check('the due stack is still all there', count(r.face, 'purser-row') === QUIET.data.items.length);
     const s = r.sheet();
     const from = kids(s)[0];
-    check('the sheet opens with From Alfred · {label}', firstClass(from) === 'purser-from' && text(from.querySelector('.purser-sec-head')) === `From Alfred · ${QUIET.data.heads_up.label}`, text(from).slice(0, 80));
+    check('the sheet opens with From Hunter · {label}', firstClass(from) === 'purser-from' && text(from.querySelector('.purser-sec-head')) === `From Hunter · ${QUIET.data.heads_up.label}`, text(from).slice(0, 80));
     check('  headline', text(s.querySelector('.purser-from-head')) === QN.headline);
     check('  a quiet chip with kind, verbatim', text(s.querySelector('.purser-note-kind')) === QN.kind);
     check('  the body', text(s.querySelector('.purser-from-body')) === QN.body);
@@ -309,7 +309,7 @@ const GOLDEN = {
     const r = draw({ heads_up: { label: evil, notes: [{ headline: evil, kind: evil, urgent: true, body: evil, evidence: [evil] }], problem: evil }, money_out: { ...MO, label: evil, through_label: evil } });
     const s = r.sheet();
     check('markup in every string lands as text on the face', text(r.face).split(evil).length - 1 === 4, String(text(r.face).split(evil).length - 1));
-    check('  and in the sheet', text(s).includes(`From Alfred · ${evil}`) && s.querySelectorAll('.purser-from-evidence').map(text)[0] === evil && text(s.querySelector('.purser-note-kind')) === evil);
+    check('  and in the sheet', text(s).includes(`From Hunter · ${evil}`) && s.querySelectorAll('.purser-from-evidence').map(text)[0] === evil && text(s.querySelector('.purser-note-kind')) === evil);
     check('  no element was made from it', r.root.querySelectorAll('img, b').length === 0 && s.querySelectorAll('img, b').length === 0);
     check('no innerHTML / outerHTML / insertAdjacentHTML in the module', !/innerHTML|outerHTML|insertAdjacentHTML/.test(CODE));
   }

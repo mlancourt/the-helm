@@ -78,7 +78,7 @@ const has = (n, c) => !!n && n.classList.contains(c);
     /open_items:\s*\{\s*band:\s*'DAILY',\s*position:\s*26,\s*module:\s*'\.\/tiles\/open_items\.js',\s*title:\s*'📌 Open Items'\s*\}/.test(REG)
   );
   const { REGISTRY } = await import('../docs/tiles/_registry.js');
-  check("Captain's Log 25 and Alfred — Health 27 did not move", REGISTRY.captains_log.position === 25 && REGISTRY.doc.position === 27);
+  check("Captain's Log 25 and Health 27 did not move", REGISTRY.captains_log.position === 25 && REGISTRY.doc.position === 27);
   check('no other tile sits at 26', Object.entries(REGISTRY).filter(([, e]) => e.position === 26).length === 1);
   check('the SW precaches the module', /'\.\/tiles\/open_items\.js'/.test(read('docs', 'sw.js')));
   {

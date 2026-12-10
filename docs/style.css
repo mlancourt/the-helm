@@ -1621,7 +1621,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .purser-uns-row { display: flex; align-items: center; gap: 9px; padding: 6px 0; }
 .purser-why { font-size: 11px; color: var(--text-faint); margin-top: 1px; }
 
-/* From Alfred — his notes in full, first in the sheet. */
+/* From the money desk — its notes in full, first in the sheet. */
 .purser-from { margin-bottom: 18px; }
 .purser-from-note { padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
 .purser-from-note:last-child { border-bottom: 0; }
@@ -3048,7 +3048,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .panel[data-tile="wss_invoices"] .inv-tone-faint { color: var(--text-faint); }
 /* ------------------------------------------------------------ /wss_invoices */
 
-/* ------------------------------------------------------------ doc ("Alfred — Health")
+/* ------------------------------------------------------------ doc ("Health")
 
    Five watch stats, each graded against a set number or his own month
    (Health-Tile-Grades-Spec HG1–HG15), the day score with its medal, the week
@@ -3059,7 +3059,7 @@ button:active:not(:disabled) { opacity: 0.6; }
    emoji, so it needs no colour; the tone tokens appear ONLY on the delta
    text, scoped to this tile's card and its sheet; the value is always the
    text colour (HG15). A row with no reading is faint and wears nothing
-   (HG13). The paragraph is body text. test-doc scans this block. */
+   (HG13). test-doc scans this block. */
 
 .doc-face { display: flex; flex-direction: column; gap: 8px; }
 .doc-tappable { cursor: pointer; }
@@ -3118,7 +3118,6 @@ button:active:not(:disabled) { opacity: 0.6; }
 .doc-tally { margin: 0; font-size: 12px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .doc-tally + .doc-tally { margin-top: -6px; }
 
-.doc-note { margin: 2px 0 0; font-size: 14px; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
 .doc-problem { margin: 0; font-size: 12px; color: var(--text-faint); overflow-wrap: anywhere; }
 
 .doc-sec { margin-bottom: 16px; }
@@ -3140,9 +3139,9 @@ button:active:not(:disabled) { opacity: 0.6; }
 .doc-week-medal { text-align: center; line-height: 1; }
 
 /* The tone hooks — the delta (and the pace text, which wears its class), and nowhere else.
-   🥗 Alfred — Nutrition draws its Calories Pace line and its days' grades
+   🥗 Nutrition draws its Calories Pace line and its days' grades
    through the same hooks (Nutrition-Tile-Spec, Page rule 1), so its card and
-   sheet are named here too — one colour rule for both of Alfred's tiles. */
+   sheet are named here too — one colour rule for both of the health desk's tiles. */
 .card[data-tile="nutrition"] .doc-delta-good,
 .panel[data-tile="nutrition"] .doc-delta-good,
 .card[data-tile="doc"] .doc-delta-good,
@@ -3157,7 +3156,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .panel[data-tile="doc"] .doc-delta-bad { color: var(--bad); }
 /* ------------------------------------------------------------ /doc */
 
-/* ------------------------------------------------------------ nutrition ("🥗 Alfred — Nutrition")
+/* ------------------------------------------------------------ nutrition ("🥗 Nutrition")
 
    Today against the food targets and the weekly calorie bank
    (Nutrition-Tile-Spec N1–N20, Nutrition-Tile-Bars-Spec NB1–NB13). Face:

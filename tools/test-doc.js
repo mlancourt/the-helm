@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The Helm — doc ("Alfred — Health"). Node, zero deps, on the shared DOM shim.
+ * The Helm — doc ("Health"). Node, zero deps, on the shared DOM shim.
  *
  *   node tools/test-doc.js
  *
@@ -20,10 +20,12 @@
  *         beside a value → the value and no delta.
  *   HP1/HP8/SP1/SP5/SP9  the two pace lines unchanged: verbatim, toned
  *         through the same lookup, weight line first, steps under it.
- *   HP10  the tile and its sheet are "Alfred — Health".
+ *   HP10  the tile and its sheet are "Health".
  *   tones --good/--warn/--bad on the delta text only, scoped under
  *         [data-tile="doc"]; the value never wears one.
- *   DT11/DT15  the paragraph and every label are textContent.
+ *   DT15  every label is textContent.
+ *   2026-12-10  the health desk's paragraph is retired: a payload that still
+ *         carries a `note`, of any shape, draws nothing for it and never throws.
  *   DT13  no buttons, inputs or events; the face is one tap target.
  *   DT7   none of the four forbidden words, in the module or its styles.
  *   rule 9 — an old (v1.55.0) payload draws its rows untoned; hostile shapes
@@ -97,7 +99,7 @@ function all(n, out = []) {
   console.log('\nregistry + ship');
   const REG = read('docs', 'tiles', '_registry.js');
   check(
-    'doc: DAILY, position 27, Alfred — Health (HP10), no feed',
+    'doc: DAILY, position 27, Health (HP10), no feed',
     /doc:\s*\{\s*band:\s*'DAILY',\s*position:\s*27,\s*module:\s*'\.\/tiles\/doc\.js',\s*title:\s*'Health'\s*\}/.test(REG)
   );
   const { REGISTRY } = await import('../docs/tiles/_registry.js');
@@ -152,8 +154,6 @@ function all(n, out = []) {
   const tallies = root.querySelectorAll('.doc-tally');
   check('week.text then month.text in the quiet style, under the rows', tallies.length === 2 && text(tallies[0]) === F.week.text && text(tallies[1]) === F.month.text
     && face.childNodes.indexOf(tallies[0]) === face.childNodes.indexOf(root.querySelector('.doc-lines')) + 1 && face.childNodes.indexOf(tallies[1]) === face.childNodes.indexOf(tallies[0]) + 1);
-  check("Alfred's paragraph, verbatim, as body text, last", text(root.querySelector('.doc-note')) === F.note.text && root.querySelector('.doc-note').tagName === 'P' && face.childNodes[face.childNodes.length - 1] === root.querySelector('.doc-note'));
-  check('no problem line when problem is null', !root.querySelector('.doc-problem'));
   check('the face lists no week days (that is the sheet)', !root.querySelector('.doc-week-day'));
 
   // -- the medals ----------------------------------------------------------------
@@ -175,12 +175,12 @@ function all(n, out = []) {
   // -- the sheet ---------------------------------------------------------------
   console.log('\nthe sheet');
   const body = sheet();
-  check('the tap opens the panel titled Alfred — Health (HP10)', opened.length === 1 && opened[0].title === 'Health');
+  check('the tap opens the panel titled Health (HP10)', opened.length === 1 && opened[0].title === 'Health');
   check("the face's aria label is 'Open the week'", face.getAttribute('aria-label') === 'Open the week');
   check('the old title is gone from the module', !/🩺|'Open the week from Doc'/.test(SRC));
   const secs = body.querySelectorAll('.doc-sec');
   const secName = (n) => n.className.match(/doc-sec-([\w-]+)/)[1];
-  check('sections in order: header → pace → rows → week → month → paragraph', secs.map(secName).join(' ') === 'head-line pace rows week month note', secs.map((n) => n.className).join(' | '));
+  check('sections in order: header → pace → rows → week → month', secs.map(secName).join(' ') === 'head-line pace rows week month', secs.map((n) => n.className).join(' | '));
   check('the header carries the day and the score', text(body.querySelector('.doc-day')) === F.day.label && text(body.querySelector('.doc-score-text')) === F.score.text);
   check('the week section is headed by week.week_label', text(body.querySelector('.doc-sec-week').querySelector('.doc-sec-head')) === F.week.week_label && /^week ending Fri /.test(F.week.week_label));
   const wd = body.querySelectorAll('.doc-week-day');
@@ -192,7 +192,6 @@ function all(n, out = []) {
   const srows = body.querySelectorAll('.doc-line');
   check('every row again, in payload order, with the same tones and lights', srows.map((n) => n.className.match(/doc-line-(\w+)/)[1]).join(' ') === F.rows.map((r) => r.id).join(' ')
     && srows.map((n) => lightOf(n)).join('') === F.rows.map((r) => LIGHT[r.result]).join(''));
-  check('and the paragraph last', text(body.querySelector('.doc-sec-note')) === F.note.text && secs[secs.length - 1] === body.querySelector('.doc-sec-note'));
   check('the sheet has no buttons or inputs', ['button', 'input', 'textarea', 'select'].every((t) => body.querySelectorAll(t).length === 0));
   check('tones in the sheet land on the delta only', all(body).filter((n) => TONED.test(n.className || '')).every((n) => has(n, 'doc-delta')));
   {
@@ -249,7 +248,7 @@ function all(n, out = []) {
 
     const nul = render(mock('--doc-pace-null'));
     check('pace null → nothing drawn on the face', !nul.root.querySelector('.doc-pace') && !/Weight Loss Pace|last week|on pace/.test(text(nul.root)));
-    check('pace null → the sheet has no pace section', nul.sheet().querySelectorAll('.doc-sec').map((n) => n.className.match(/doc-sec-([\w-]+)/)[1]).join(' ') === 'head-line rows week month note');
+    check('pace null → the sheet has no pace section', nul.sheet().querySelectorAll('.doc-sec').map((n) => n.className.match(/doc-sec-([\w-]+)/)[1]).join(' ') === 'head-line rows week month');
     const miss = clone(full); delete miss.data.pace;
     const mr = render(miss);
     check('pace missing → nothing drawn, face or sheet', !mr.root.querySelector('.doc-pace') && !mr.sheet().querySelector('.doc-sec-pace'));
@@ -427,21 +426,24 @@ function all(n, out = []) {
     check('fresh missing (not false) adds no line', (() => { const x = clone(st); delete x.data.day.fresh; return !render(x).root.querySelector('.doc-through'); })());
   }
 
-  // -- the note ------------------------------------------------------------------
-  console.log('\nthe note (DT11)');
+  // -- the retired note (2026-12-10) ------------------------------------------------
+  console.log('\nthe retired note');
   {
-    const q = render(mock('--doc-quiet'));
-    check('note null → nothing drawn (no paragraph, no problem, no "no note" line)', !q.root.querySelector('.doc-note') && !q.root.querySelector('.doc-problem') && !/note/i.test(text(q.root)));
-    check('note null → the sheet has no paragraph section', !q.sheet().querySelector('.doc-sec-note'));
+    check('no doc scenario but the hostile one carries a note', !('note' in F) && !('note' in mock('--doc-quiet').data) && !('note' in mock('--doc-old').data));
     const p = mock('--doc-problem');
+    check('the hostile scenario still sends one, paragraph and problem line both', p.data.note && p.data.note.text.length > 0 && p.data.note.problem.length > 0);
+    const plain = clone(p); delete plain.data.note;
+    const drawn = (t) => { const r = render(t); const face = r.root; const sheet = r.sheet(); return all(face).map((n) => n.className).join('|') + '#' + text(face) + '#' + all(sheet).map((n) => n.className).join('|') + '#' + text(sheet); };
+    check('a payload that still carries a note draws exactly what it draws without one, face and sheet', drawn(p) === drawn(plain));
     const pr = render(p);
-    check('problem set → one faint problem line with its text', pr.root.querySelectorAll('.doc-problem').length === 1 && text(pr.root.querySelector('.doc-problem')) === p.data.note.problem);
-    check('  …and no paragraph for an empty text', !pr.root.querySelector('.doc-note'));
-    check('the problem line is faint, not a tone', /\.doc-problem\s*\{[^}]*color:\s*var\(--text-faint\)/.test(CSS));
-    const evil = clone(full); evil.data.note.text = '<img src=x onerror=alert(1)> **bold** [[link]]';
-    check('rule 10: markup in the paragraph prints as text', text(render(evil).root.querySelector('.doc-note')) === evil.data.note.text);
-    const long = clone(full); long.data.note.text = 'x'.repeat(5000);
-    check('a 5,000-character note renders whole (the engine caps, the page does not cut)', text(render(long).root.querySelector('.doc-note')).length === 5000);
+    check('  …so neither the paragraph nor the problem line reaches the page', !text(pr.root).includes(p.data.note.text) && !text(pr.root).includes(p.data.note.problem) && !text(pr.sheet()).includes(p.data.note.problem));
+    const base = drawn(full);
+    let threw = null;
+    for (const note of [null, undefined, 7, 'x', [], {}, { text: 12, problem: {} }, { text: '<img src=x onerror=alert(1)>', problem: 'x'.repeat(5000) }, [{ text: 'a' }]]) {
+      const x = clone(full); x.data.note = note;
+      try { if (drawn(x) !== base) { threw = new Error('drew something for ' + JSON.stringify(note)); break; } } catch (e) { threw = e; break; }
+    }
+    check('a note of any shape draws nothing and never throws', !threw, threw && threw.message);
   }
 
   // -- empty / error ---------------------------------------------------------------
@@ -499,6 +501,7 @@ function all(n, out = []) {
   // -- source scans --------------------------------------------------------------------
   console.log('\nsource scans');
   check('rule 7: no new Date(', !/new Date\(/.test(SRC));
+  check('the note is retired: doc.js never says note', !/note/i.test(SRC), (SRC.match(/.{0,30}note.{0,30}/i) || [])[0]);
   check('rule 7: no Date.parse / Date.now / Intl', !/Date\.parse|Date\.now|Intl\./.test(SRC));
   check('rule 10: no innerHTML / insertAdjacentHTML', !/innerHTML|insertAdjacentHTML/.test(SRC));
   check('no fetch(', !/fetch\(/.test(SRC));
