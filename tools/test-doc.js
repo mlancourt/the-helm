@@ -98,7 +98,7 @@ function all(n, out = []) {
   const REG = read('docs', 'tiles', '_registry.js');
   check(
     'doc: DAILY, position 27, Alfred — Health (HP10), no feed',
-    /doc:\s*\{\s*band:\s*'DAILY',\s*position:\s*27,\s*module:\s*'\.\/tiles\/doc\.js',\s*title:\s*'Alfred — Health'\s*\}/.test(REG)
+    /doc:\s*\{\s*band:\s*'DAILY',\s*position:\s*27,\s*module:\s*'\.\/tiles\/doc\.js',\s*title:\s*'Health'\s*\}/.test(REG)
   );
   const { REGISTRY } = await import('../docs/tiles/_registry.js');
   check("after Captain's Log (25), before dinner (30), and neither moved",
@@ -175,8 +175,8 @@ function all(n, out = []) {
   // -- the sheet ---------------------------------------------------------------
   console.log('\nthe sheet');
   const body = sheet();
-  check('the tap opens the panel titled Alfred — Health (HP10)', opened.length === 1 && opened[0].title === 'Alfred — Health');
-  check("the face's aria label is 'Open the week from Alfred'", face.getAttribute('aria-label') === 'Open the week from Alfred');
+  check('the tap opens the panel titled Alfred — Health (HP10)', opened.length === 1 && opened[0].title === 'Health');
+  check("the face's aria label is 'Open the week'", face.getAttribute('aria-label') === 'Open the week');
   check('the old title is gone from the module', !/🩺|'Open the week from Doc'/.test(SRC));
   const secs = body.querySelectorAll('.doc-sec');
   const secName = (n) => n.className.match(/doc-sec-([\w-]+)/)[1];

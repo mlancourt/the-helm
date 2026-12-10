@@ -53,7 +53,7 @@
 
 import { el } from '../lib/dom.js';
 
-const TITLE = 'Alfred — Health';
+const TITLE = 'Health';
 
 /** The one place a result becomes a tone class and a light (HG12). Anything else is no tone and ⚪. */
 const RESULT = { good: '🟢', warn: '🟡', bad: '🔴' };
@@ -262,7 +262,7 @@ export function render(root, tile, ctx) {
     const open = () => openPanel(TITLE, sheetBody(data));
     face.setAttribute('role', 'button');
     face.setAttribute('tabindex', '0');
-    face.setAttribute('aria-label', 'Open the week from Alfred');
+    face.setAttribute('aria-label', 'Open the week');
     face.addEventListener('click', open);
     face.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {

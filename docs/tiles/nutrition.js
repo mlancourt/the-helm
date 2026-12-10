@@ -43,7 +43,7 @@ import { el } from '../lib/dom.js';
 import { known } from './doc.js';
 import { barWidth, meterTrack } from './ship_status.js';
 
-const TITLE = '🥗 Alfred — Nutrition';
+const TITLE = '🥗 Nutrition';
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 /** Text as sent, or ''. */
@@ -218,7 +218,7 @@ export function render(root, tile, ctx) {
     const open = () => openPanel(TITLE, sheetBody(data, today));
     face.setAttribute('role', 'button');
     face.setAttribute('tabindex', '0');
-    face.setAttribute('aria-label', 'Open the day and the week from Alfred');
+    face.setAttribute('aria-label', 'Open the day and the week');
     face.addEventListener('click', open);
     face.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {

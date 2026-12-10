@@ -50,11 +50,11 @@ export const REGISTRY = {
   // Spec HP10, id still `doc`): the watch's day against the day before and the
   // weight-loss pace line, after the morning brief and before dinner. 27,
   // nothing moved.
-  doc: { band: 'DAILY', position: 27, module: './tiles/doc.js', title: 'Alfred — Health' },
+  doc: { band: 'DAILY', position: 27, module: './tiles/doc.js', title: 'Health' },
   // 🥗 Alfred — Nutrition (Nutrition-Tile-Spec N1–N20): today against the
   // food targets and the weekly calorie bank, beside Alfred — Health. 28,
   // nothing moved.
-  nutrition: { band: 'DAILY', position: 28, module: './tiles/nutrition.js', title: '🥗 Alfred — Nutrition' },
+  nutrition: { band: 'DAILY', position: 28, module: './tiles/nutrition.js', title: '🥗 Nutrition' },
   dinner: { band: 'DAILY', position: 30, module: './tiles/dinner.js', title: 'Dinner' },
   weather: { band: 'LIVE', position: 40, module: './tiles/weather.js', title: 'Weather', feed: 'weather' },
   newsstand: { band: 'HOURLY', position: 50, module: './tiles/newsstand.js', title: '📰 Newsstand' },
@@ -65,7 +65,7 @@ export const REGISTRY = {
   // The look-back to `bets_live`'s sweat, and directly under it.
   bets_ledger: { band: 'DAILY', position: 100, module: './tiles/bets_ledger.js', title: '📒 The Ledger' },
   cards: { band: 'HOURLY', position: 110, module: './tiles/cards.js', title: '🃏 Cards' },
-  purser_due: { band: 'DAILY', position: 120, module: './tiles/purser_due.js', title: 'Alfred — Due' },
+  purser_due: { band: 'DAILY', position: 120, module: './tiles/purser_due.js', title: 'Money' },
   wss_tape: { band: 'DAILY', position: 130, module: './tiles/wss_tape.js', title: 'Crew Tape' },
   // Site Pulse (S1): with the WSS cluster, straight after the tape — the tape
   // is what the crew did, the pulse is who showed up. 132, nothing moved.

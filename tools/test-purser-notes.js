@@ -87,17 +87,17 @@ const GOLDEN = {
  "full": {
   "face": "<div class=\"\"><div class=\"purser-face purser-tappable\" aria-label=\"Open the due stack breakdown\" role=\"button\" tabindex=\"0\" onclick onkeydown><div class=\"purser\"><div class=\"purser-row\" title=\"Made-Up Blue Cash (…6543)\"><span class=\"purser-emoji\" aria-hidden=\"true\">\"🟦\"</span><div class=\"purser-main\"><div class=\"purser-name\">\"Blue card\"</div><div class=\"purser-meta\"><span class=\"purser-days\">\"9/24  ·  in 3 days\"</span></div></div><div class=\"purser-side\"><span class=\"purser-amount\">\"$412.88\"</span><div class=\"purser-marks\"><span class=\"purser-alarm\" aria-label=\"reminder due\">\"⏰\"</span><span class=\"purser-dot purser-dot-act\" aria-hidden=\"true\"></span></div></div></div><div class=\"purser-row\" title=\"Invented Savings Bank — mortgage\"><span class=\"purser-emoji\" aria-hidden=\"true\">\"🏠\"</span><div class=\"purser-main\"><div class=\"purser-name\">\"Mortgage\"</div><div class=\"purser-meta\"><span class=\"purser-days\">\"10/2  ·  in 11 days\"</span></div></div><div class=\"purser-side\"><span class=\"purser-amount\">\"$2,184.00\"</span><div class=\"purser-marks\"><span class=\"purser-dot purser-dot-fund\" aria-hidden=\"true\"></span></div></div></div><div class=\"purser-row\" title=\"Pretend Rewards Visa (…2201)\"><span class=\"purser-emoji\" aria-hidden=\"true\">\"🟩\"</span><div class=\"purser-main\"><div class=\"purser-name\">\"Shop card\"</div><div class=\"purser-meta\"><span class=\"purser-days\">\"10/8  ·  in 17 days\"</span></div></div><div class=\"purser-side\"><div class=\"purser-marks\"><span class=\"purser-dot purser-dot-act\" aria-hidden=\"true\"></span></div></div></div></div><p class=\"tile-foot\">\"ledger current through 2026-09-17\"</p></div></div>",
   "sheet": "<div class=\"\"><div class=\"purser-totals\"><div class=\"purser-total\"><span class=\"purser-total-label\">\"next 45 days\"</span><span class=\"purser-total-value\">\"$3,887.28\"</span></div><div class=\"purser-total\"><span class=\"purser-total-label\">\"next 14 days\"</span><span class=\"purser-total-value\">\"$2,596.88\"</span></div><div class=\"purser-total\"><span class=\"purser-total-label\">\"manual\"</span><span class=\"purser-total-value\">\"$1,703.28\"</span></div><div class=\"purser-total\"><span class=\"purser-total-label\">\"autopay\"</span><span class=\"purser-total-value\">\"$2,184.00\"</span></div><div class=\"purser-total\"><span class=\"purser-total-label\">\"quarterly_escrow\"</span><span class=\"purser-total-value\">\"$42.50\"</span></div></div><div class=\"purser-chips\"><span class=\"purser-chip\">\"💎 148,200 UR available\"</span><span class=\"purser-chip\">\"🔥 31 statements · $0 interest · since 2024-02-01\"</span></div><div class=\"purser-sec\"><h3 class=\"purser-sec-head\">\"No pay day set\"</h3><div class=\"purser-uns-row\"><span class=\"purser-emoji\" aria-hidden=\"true\">\"🛡️\"</span><div class=\"purser-main\"><div class=\"purser-name\">\"Umbrella policy\"</div><div class=\"purser-why\">\"annual premium; no pay day in the config\"</div></div><span class=\"purser-amount\">\"$412.00\"</span></div></div><p class=\"tile-foot\">\"ledger current through 2026-09-17\"</p></div>",
-  "title": "Alfred — Due"
+  "title": "Money"
  },
  "empty": {
   "face": "<div class=\"\"><div class=\"purser-face purser-tappable\" aria-label=\"Open the due stack breakdown\" role=\"button\" tabindex=\"0\" onclick onkeydown><p class=\"tile-foot\">\"ledger current through 2026-09-17\"</p></div></div>",
   "sheet": "<div class=\"\"><p class=\"tile-foot\">\"ledger current through 2026-09-17\"</p></div>",
-  "title": "Alfred — Due"
+  "title": "Money"
  },
  "bare": {
   "face": "<div class=\"\"><div class=\"purser-face purser-tappable\" aria-label=\"Open the due stack breakdown\" role=\"button\" tabindex=\"0\" onclick onkeydown><p class=\"tile-foot\">\"ledger date unknown\"</p></div></div>",
   "sheet": "<div class=\"\"><p class=\"tile-foot\">\"ledger date unknown\"</p></div>",
-  "title": "Alfred — Due"
+  "title": "Money"
  }
 };
 
