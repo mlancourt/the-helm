@@ -360,10 +360,10 @@ console.log('\nsubhead never contains me.name');
   check('it is a woff2', /^wOF2/.test(Buffer.from(b64, 'base64').subarray(0, 4).toString('latin1')));
   check('the face declares a fallback-friendly display', /font-display:\s*swap/.test(faces[0] || ''));
   check('the wordmark names a system fallback after it', /\.wordmark\s*\{[\s\S]*?font-family:[^;]*sans-serif/.test(CSS));
-  // WT15: the face reaches one card title — Wren's — and it still names a
-  // system fallback, so a corrupt blob leaves her title readable.
+  // WT15/CM2: the face reaches one card title — Comms — and it still names a
+  // system fallback, so a corrupt blob leaves the title readable.
   check(
-    "Wren's title is set in 'Helm Display' with a sans-serif fallback",
+    "the Comms title is set in 'Helm Display' with a sans-serif fallback",
     /\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Display',[^;]*sans-serif/.test(CSS)
   );
   check('the face is not applied to body text', !/^\s*(html, body|body)\s*\{[^}]*Helm Display/m.test(CSS));
@@ -537,7 +537,8 @@ console.log('\nsubhead never contains me.name');
         cards.length === ORDER.length && cards.every((c, i) => c.getAttribute('data-tile') === ORDER[i]),
         cards.map((c) => c.getAttribute('data-tile')).join(' ')
       );
-      check('and Wren’s card leads the board', cards[0].getAttribute('data-tile') === 'yeoman');
+      check('and the Comms card leads the board', cards[0].getAttribute('data-tile') === 'yeoman');
+      check('its rendered title reads Comms (CM1)', titles()[0] === 'Comms', titles()[0]);
     }
     check('ask is in the snapshot and NOT on the board', !!shellState.snapshot.tiles.ask && !titles().includes('Ask'));
 

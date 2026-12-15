@@ -172,7 +172,7 @@ function wrenTile() {
       generated_at: born.toISOString().replace(/\.\d{3}Z$/, 'Z'),
       when_label: wrenLabel(born),
       carried: face !== 'current',
-      title: 'Wren — mock morning, 4:52 CDT',
+      title: 'Comms — mock morning, 4:52 CST',
       opening: 'Quiet-ish morning. Two things worth a minute; the rest can wait.',
       attention: [
         '**Pat Example (Acme Rentals) — fishing for a discount.** Third order this month, third ask. Hold price, offer free delivery. → draft ready',

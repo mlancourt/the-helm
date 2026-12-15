@@ -1,4 +1,8 @@
 /**
+ * Comms (Comms-Card-Spec CM1–CM8, 2026-12-15): the card is titled Comms and
+ * Talk speaks as Hunter running the comms skill; Wren is retired as a system,
+ * and every `wren` name left in this module is plumbing.
+ *
  * yeoman — Wren's face (vault spec `Wren-Tile-Spec.md` v1.2, WT1–WT19), with
  * the Yeoman's drafter inside it as her hand (`Yeoman-Tile-Spec.md`, Y1–Y19).
  *
@@ -143,7 +147,7 @@ export function rich(tag, cls, text) {
 
 /** Shell seam: `?tile=yeoman` opens this sheet on load (WT5). */
 export function openSheet(tile, ctx, tab = 'brief') {
-  const title = (ctx && ctx.title) || 'Wren';
+  const title = (ctx && ctx.title) || 'Comms';
   ctx.actions.openPanel(title, (body) => buildWren(body, tile, ctx, tab));
 }
 
@@ -161,14 +165,14 @@ export function render(root, tile, ctx) {
       el('button', {
         cls: 'pill wren-badge',
         text: `${questions.length} question${questions.length === 1 ? '' : 's'}`,
-        attrs: { type: 'button', 'aria-label': `${questions.length} open question${questions.length === 1 ? '' : 's'} from Wren` },
+        attrs: { type: 'button', 'aria-label': `${questions.length} open question${questions.length === 1 ? '' : 's'} from Hunter` },
         on: { click: open('questions') },
       })
     );
   }
 
   // Silent leads, whatever the brief: the one line that says she has gone quiet.
-  if (silent && checked) root.appendChild(el('p', { cls: 'wren-silent-line', text: `Wren hasn’t checked in since ${checked}` }));
+  if (silent && checked) root.appendChild(el('p', { cls: 'wren-silent-line', text: `The comms sweep hasn’t checked in since ${checked}` }));
 
   if (brief) {
     // Silent renders the brief below as carried (WT18).
@@ -219,7 +223,7 @@ function buildWren(body, tile, ctx, startTab) {
     talk: (pane) => talkPane(pane, data, ctx),
     draft: (pane) => buildSheet(pane, 'reply', ctx),
   };
-  const bar = el('div', { cls: 'wren-tabs', attrs: { role: 'tablist', 'aria-label': 'Wren' } });
+  const bar = el('div', { cls: 'wren-tabs', attrs: { role: 'tablist', 'aria-label': 'Comms' } });
   const panes = {};
   const built = new Set();
   const buttons = TABS.map(([key, label]) =>
@@ -420,11 +424,11 @@ function talkPane(pane, data, ctx) {
   const noteRow = el('div', { cls: 'wren-note hidden' });
   const input = el('textarea', {
     cls: 'ask-input',
-    attrs: { rows: '1', maxlength: String(WREN_TEXT_MAX), placeholder: 'Talk to Wren…', 'aria-label': 'Talk to Wren' },
+    attrs: { rows: '1', maxlength: String(WREN_TEXT_MAX), placeholder: 'Talk to Hunter…', 'aria-label': 'Talk to Hunter' },
   });
   const sendBtn = el('button', { cls: 'btn btn-send', text: 'Send', attrs: { type: 'button' }, on: { click: () => submit() } });
 
-  pane.appendChild(el('div', { cls: 'ask-head' }, [el('span', { cls: 'ask-title', text: 'Wren' }), chip, signInBtn]));
+  pane.appendChild(el('div', { cls: 'ask-head' }, [el('span', { cls: 'ask-title', text: 'Hunter' }), chip, signInBtn]));
   pane.appendChild(transcript);
   pane.appendChild(noteRow);
   pane.appendChild(el('div', { cls: 'ask-compose' }, [input, sendBtn]));

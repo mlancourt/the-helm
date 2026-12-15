@@ -74,7 +74,7 @@ const BRIEF = {
   path: '06-AI-Stack/Wren/Briefs/2026-10/2026-10-27 0449 - Brief.md',
   date: '2026-10-27',
   generated_at: '2026-10-27T09:52:10Z',
-  title: 'Wren — Mon 10/27, 4:52 CDT',
+  title: 'Comms — Mon 10/27, 4:52 CDT',
   opening: 'Quiet-ish morning. **Two things** worth a minute.',
   attention: ['**Pat (Acme) — fishing for a discount.** Hold price.', '**Second** line.', 'Third line.', 'FOURTH LINE only in the sheet.'],
   people: ['**Aunt Example** — jokes.'],
@@ -97,7 +97,7 @@ function harness({ ask, pending = [], submit, withdraw } = {}) {
   const panel = { title: null, body: null };
   const ctx = {
     id: 'yeoman',
-    title: 'Wren',
+    title: 'Comms',
     pending,
     actions: {
       openPanel(title, build) {
@@ -141,7 +141,7 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
   console.log('registry (WT1)');
   {
     const e = REGISTRY.yeoman;
-    check('the id stays yeoman, titled Wren', e?.title === 'Wren');
+    check('the id stays yeoman, titled Comms (CM1)', e?.title === 'Comms');
     check('band ASK, position 5 — first on the board (WT13)', e?.band === 'ASK' && e?.position === 5);
     check('same module', e?.module === './tiles/yeoman.js');
     check('no tile id "wren" was added', !('wren' in REGISTRY));
@@ -178,7 +178,7 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
     check('only well-formed questions count', one(junk.face, '.wren-badge')?.textContent === '1 question');
 
     tap(one(h.face, '.wren-more'));
-    check('more ▸ opens the sheet on the Brief tab', h.panel.title === 'Wren' && tabBtn(h.panel.body, 'Brief')?.getAttribute('aria-selected') === 'true');
+    check('more ▸ opens the sheet on the Brief tab', h.panel.title === 'Comms' && tabBtn(h.panel.body, 'Brief')?.getAttribute('aria-selected') === 'true');
     const q = harness();
     Y.render(q.face, tileOf({ brief: BRIEF, questions: QUESTIONS }), q.ctx);
     tap(one(q.face, '.wren-badge'));
@@ -246,7 +246,7 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
       const t = tileOf({ brief, questions: [], pass: SILENT });
       Y.render(si.face, t, si.ctx);
       const amber = one(si.face, '.wren-silent-line');
-      check(`silent, ${label}: the amber line leads`, amber?.textContent === 'Wren hasn’t checked in since Fri 2:30 PM' && si.face.childNodes[0] === amber, amber?.textContent);
+      check(`silent, ${label}: the amber line leads`, amber?.textContent === 'The comms sweep hasn’t checked in since Fri 2:30 PM' && si.face.childNodes[0] === amber, amber?.textContent);
       check(`silent, ${label}: the card greys`, Y.greys(t) === true);
       check(`silent, ${label}: no opening on the face`, !one(si.face, '.wren-opening'));
       if (!brief) check('silent, no brief: the amber line alone, no muted line', !one(si.face, '.yeo-line'));
@@ -392,7 +392,7 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
   }
 
   // -- Talk -------------------------------------------------------------------------
-  console.log('\nTalk: brain as Wren, the Worker as fallback (WT9)');
+  console.log('\nTalk: brain as Hunter (persona wren), the Worker as fallback (WT9)');
   {
     const data = { brief: BRIEF, questions: QUESTIONS };
     const h = harness();
@@ -490,7 +490,7 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
     };
     const a = run('?tile=yeoman');
     check('opens the yeoman sheet once', a.opens.length === 1);
-    check('with its snapshot tile and the registry title', a.opens[0]?.tile?.data?.brief?.title === BRIEF.title && a.opens[0]?.ctx?.title === 'Wren' && a.opens[0]?.ctx?.actions?.tag === 'actions' && a.opens[0]?.ctx?.actions?.id === 'yeoman');
+    check('with its snapshot tile and the registry title', a.opens[0]?.tile?.data?.brief?.title === BRIEF.title && a.opens[0]?.ctx?.title === 'Comms' && a.opens[0]?.ctx?.actions?.tag === 'actions' && a.opens[0]?.ctx?.actions?.id === 'yeoman');
     check('and strips the param', a.replaced.join() === '/');
     const b = run('?mock=1&tile=yeoman');
     check('other params survive', b.replaced.join() === '/?mock=1' && b.opens.length === 1);
@@ -505,7 +505,7 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
 
     const h = harness();
     Y.openSheet(tileOf({ brief: BRIEF, questions: QUESTIONS }), h.ctx);
-    check('Y.openSheet opens the Brief face', h.panel.title === 'Wren' && visible(pane(h.panel.body, 'brief')));
+    check('Y.openSheet opens the Brief face', h.panel.title === 'Comms' && visible(pane(h.panel.body, 'brief')));
   }
 
   // -- the shell's quiet events ---------------------------------------------------
@@ -572,6 +572,46 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
     check('the four old types still validate', E('field_note', { text: 'x' }) === null && E('meal_verdict', { date: '2026-10-27', verdict: 'HIT' }) === null);
     check('anything else is still refused', /type must be one of/.test(E('wren_send_mail', {}) || '') && /type must be one of/.test(E('__proto__', {}) || ''));
     check('the closed list names seven types (invoice_ignore joined it, Invoices-Out IO4)', /meal_verdict, build_request, field_note, mileage, wren_answer, wren_note, invoice_ignore$/.test(E('nope', {})));
+  }
+
+  console.log('\nComms (Comms-Card-Spec CM1–CM3): the card is Comms, Talk is Hunter');
+  {
+    // Source scan: no string literal in the module says "Wren" (comments and
+    // identifiers excluded — `buildWren`, `wren-*` classes and `persona: 'wren'`
+    // are plumbing, CM4).
+    const SRC = read('docs', 'tiles', 'yeoman.js')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+    const strings = SRC.match(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g) || [];
+    check('the module has string literals to scan', strings.length > 50, String(strings.length));
+    const named = strings.filter((x) => /Wren/.test(x));
+    check('no user-visible string in yeoman.js says "Wren"', named.length === 0, named.join(' | '));
+    check('the shell-less fallback title is Comms', /\(ctx && ctx\.title\) \|\| 'Comms'/.test(SRC));
+
+    // The same, as Matt's thumb and a screen reader meet it.
+    const h = harness();
+    Y.render(h.face, tileOf({ brief: BRIEF, questions: QUESTIONS, pass: { last_label: 'Fri 2:30 PM', silent: true } }), h.ctx);
+    check('the badge is from Hunter', /^\d+ open questions? from Hunter$/.test(one(h.face, '.wren-badge')?.getAttribute('aria-label') || ''), one(h.face, '.wren-badge')?.getAttribute('aria-label'));
+    Y.openSheet(tileOf({ brief: BRIEF, questions: QUESTIONS }), h.ctx, 'talk');
+    const p = pane(h.panel.body, 'talk');
+    check('the sheet is titled Comms', h.panel.title === 'Comms');
+    check('the tab list is labelled Comms', one(h.panel.body, '.wren-tabs')?.getAttribute('aria-label') === 'Comms');
+    check('the Talk box speaks to Hunter', one(p, '.ask-input')?.getAttribute('placeholder') === 'Talk to Hunter\u2026' && one(p, '.ask-input')?.getAttribute('aria-label') === 'Talk to Hunter');
+    check('the Talk pane is headed Hunter', one(p, '.ask-title')?.textContent === 'Hunter');
+    const seen = [];
+    const walk = (n) => {
+      if (!n || typeof n !== 'object') return;
+      if (typeof n.textContent === 'string' && !(n.childNodes || []).length) seen.push(n.textContent);
+      for (const k of ['aria-label', 'placeholder', 'title']) { const v = n.getAttribute?.(k); if (v) seen.push(v); }
+      (n.childNodes || []).forEach(walk);
+    };
+    walk(h.face);
+    walk(h.panel.body);
+    const leaks = seen.filter((t) => /Wren/.test(t) && !t.includes(BRIEF.path));
+    check('nothing the face or the sheet renders says "Wren"', leaks.length === 0, leaks.join(' | '));
+    const ver = ((CONFIG.match(/APP_VERSION = '(\d+)\.(\d+)\.(\d+)'/) || []).slice(1).map(Number));
+    check('APP_VERSION at least 1.60.0 (CM7)', ver.length === 3 && (ver[0] > 1 || (ver[0] === 1 && ver[1] >= 60)), ver.join('.'));
+    check('CACHE_VERSION at least helm-v97 (CM7)', Number((SW.match(/CACHE_VERSION = 'helm-v(\d+)'/) || [])[1]) >= 97);
   }
 
   console.log(`\n${pass} passed, ${failures.length} failed`);

@@ -75,13 +75,16 @@ test('newestBrief: newest month, then newest filename', async () => {
   assert.match(b.text, /NEWEST BRIEF BODY/);
 });
 
-test('the Wren pin: preamble first, her three sections, her State, the brief, dossier names, WT8 last', async () => {
+test('the comms pin: preamble first, the three skill sections, State, the brief, dossier names, the comms preamble last', async () => {
   const V = wrenVault();
   const { system } = await buildWrenSystem(V.vault);
   assert.ok(system.startsWith(BRAIN_PREAMBLE), 'brain preamble first');
-  assert.ok(system.endsWith(WREN_PREAMBLE), 'the WT8 preamble closes it');
-  assert.match(WREN_PREAMBLE, /^You are Wren, speaking to Matt on his phone\./);
-  assert.match(WREN_PREAMBLE, /No ship-talk, no roast, no emoji\.$/);
+  assert.ok(system.endsWith(WREN_PREAMBLE), 'the comms preamble closes it (CM5)');
+  assert.match(WREN_PREAMBLE, /^You are Hunter, Matt's companion, answering on his phone from his comms skill\./);
+  assert.match(WREN_PREAMBLE, /In the skill text below, "Wren", "she" and "her" mean you\./);
+  assert.match(WREN_PREAMBLE, /it reaches the skill's State within the hour\./);
+  assert.match(WREN_PREAMBLE, /No emoji\.$/);
+  assert.doesNotMatch(WREN_PREAMBLE, /You are Wren|ship-talk|roast/);
   for (const s of ['PERSONA LINE', 'PERSONA SUB LINE', 'STAYING LINE', 'RULE LINE', 'INVENTED RULING', 'INVENTED PROFILE', 'NEWEST BRIEF BODY']) assert.ok(system.includes(s), s);
   for (const s of ['MISSION LINE', 'LOOPS LINE', 'NOT A MATCH', 'AFTER RULES', 'OLDER BRIEF', 'OLD MONTH BRIEF', 'updated: x']) assert.ok(!system.includes(s), `not: ${s}`);
   assert.match(system, /dossiers[^\n]*: aunt-example\.md, pat-example\.md$/m);

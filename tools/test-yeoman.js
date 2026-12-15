@@ -149,7 +149,7 @@ function fill(f, { name = 'Jeff', role = 'customer', context = 'waiting on a squ
     check('band ASK', e?.band === 'ASK');
     check('position 5 — first on the board (WT13)', e?.position === 5);
     check('module ./tiles/yeoman.js', e?.module === './tiles/yeoman.js');
-    check('titled Wren (Wren-Tile-Spec WT1 — the id stays yeoman)', e?.title === 'Wren');
+    check('titled Comms (Comms-Card-Spec CM1 — the id stays yeoman)', e?.title === 'Comms');
     const snap = JSON.parse(read('docs', 'mock', 'helm-data.json'));
     check('the mock snapshot carries a yeoman entry (Wren producer, WT3)', 'yeoman' in (snap.tiles || {}));
   }
