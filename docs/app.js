@@ -20,6 +20,7 @@ import { el, clear, empty, genericCard, pill } from './lib/dom.js';
 import { ago, ctTime } from './lib/fmt.js';
 import { subheadText } from './lib/header.js';
 import { askBrainFirst } from './lib/brain.js';
+import { spokenButton, spokenSheet, spokenUrl } from './lib/spoken.js';
 
 const LS_TOKEN = 'helm.token';
 const LS_SNAPSHOT = 'helm.snapshot';
@@ -512,6 +513,15 @@ function ownsErrorLine(id) {
   return !!ns && ns.ownsErrorLine === true;
 }
 
+/**
+ * A spoken message's address (Spoken-Messages-Spec Part 3), built at tap time:
+ * the Worker, the slot, this page's token and the hash. `lib/spoken.js` draws
+ * the control on any card and sheet whose tile carries one; no module does.
+ */
+function spokenSrc(slot, hash) {
+  return spokenUrl(API, token, slot, hash);
+}
+
 /** The shared actions, with openPanel tagged by the tile that asked (WT14). */
 function tileActions(id) {
   return { ...actions, openPanel: (title, build) => openPanel(title, build, id) };
@@ -538,6 +548,7 @@ function tileCard(id, entry, tile) {
     el('h2', { cls: 'card-title', text: title }),
     el('div', { cls: 'card-head-right' }, [
       degraded ? pill(status, status === 'error' ? 'bad' : 'warn') : null,
+      spokenButton(tile, spokenSrc),
       el('button', {
         cls: 'explain-btn',
         text: '?',
@@ -972,6 +983,9 @@ function openPanel(title, build, tileId) {
     clear(body);
     body.appendChild(el('p', { cls: 'card-error', text: `This panel failed to render: ${e.message}` }));
   }
+  // The spoken message heads the sheet of the tile that opened it (SM14), above whatever the builder drew.
+  const spoken = tileId ? spokenSheet(state.snapshot?.tiles?.[tileId], spokenSrc) : null;
+  if (spoken) body.insertBefore(spoken, body.firstChild);
   document.getElementById('sheet').classList.remove('open');
   document.getElementById('panel').classList.add('open');
   syncScrim();

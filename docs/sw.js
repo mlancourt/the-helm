@@ -7,6 +7,8 @@
  *   /api/draft NEVER cached (Yeoman Y13) — a pasted message and its draft
  *              live in the sheet's memory and nowhere else
  *   /api/top   NEVER cached — the Worker's KV is the Top Stories cache (N14)
+ *   /api/spoken/  NEVER cached — a spoken message is fetched on the tap and only then
+ *              (Spoken-Messages-Spec Part 3); the Worker answers it no-store
  *   ESPN       NEVER cached — a stale score is worse than no score
  *   *.weather.gov  NEVER cached (Weather spec, W3) — a cached forecast is a
  *              stale forecast, and the RIDGE radar loop is a 1 MB GIF that
@@ -15,7 +17,7 @@
  * Bump CACHE_VERSION to evict the old shell on deploy.
  */
 
-const CACHE_VERSION = 'helm-v97';
+const CACHE_VERSION = 'helm-v98';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 
@@ -32,6 +34,7 @@ const SHELL = [
   './lib/fmt.js',
   './lib/header.js',
   './lib/spark.js',
+  './lib/spoken.js',
   './live/band.js',
   './live/board-filter.js',
   './live/espn.js',
@@ -125,7 +128,8 @@ self.addEventListener('fetch', (e) => {
     url.hostname === 'brain.lannyai.com' ||
     url.pathname.endsWith('/api/ask') ||
     url.pathname.endsWith('/api/draft') ||
-    url.pathname.endsWith('/api/top')
+    url.pathname.endsWith('/api/top') ||
+    url.pathname.includes('/api/spoken/')
   )
     return;
 

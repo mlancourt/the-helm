@@ -30,6 +30,11 @@ const MAX_SNAPSHOT_BYTES = 2 * 1024 * 1024;
 const MAX_ASK_SYSTEM_BYTES = 256 * 1024;
 const MAX_TOKENS_BYTES = 64 * 1024;
 const MAX_TEXT_LEN = 2000;
+// Spoken messages (vault Spoken-Messages-Spec Part 2): one mp3 per slot at KV `spoken:<slot>`. The slot is checked by
+// pattern only — no list of names lives here, so a new message needs no Worker change (SM15).
+const SPOKEN_SLOT_RE = /^[a-z0-9_]{1,40}$/;
+const SPOKEN_HASH_RE = /^[0-9a-f]{1,64}$/;
+const MAX_SPOKEN_BYTES = 2 * 1024 * 1024;
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 // id == the KV key minus the "evt:" prefix. Strict so a caller can never
@@ -1219,6 +1224,7 @@ async function handleHealth(request, env) {
     draft_sys_bytes: draftSys ? byteLen(draftSys) : 0,
     top_today_usd: Number(topSpend.usd.toFixed(4)),
     top_cap_usd: topCapUsd(env),
+    spoken: await spokenStored(env),
   });
 }
 
@@ -1548,6 +1554,75 @@ async function handleAdminTopSystem(request, env) {
   return json(request, { stored: true, bytes: byteLen(r.text) });
 }
 
+// ------------------------------------------------------------ spoken messages
+
+/** Every stored slot's {hash, stored_at}, off the list's own metadata — no audio is read. */
+async function spokenStored(env) {
+  const out = {};
+  let cursor;
+  do {
+    const page = await env.HELM_KV.list({ prefix: 'spoken:', cursor });
+    for (const k of page.keys) {
+      const m = isObj(k.metadata) ? k.metadata : {};
+      out[k.name.slice('spoken:'.length)] = { hash: m.hash ?? null, stored_at: m.stored_at ?? null };
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return out;
+}
+
+/** PUT /api/admin/spoken/:slot — the engine's mp3, stored whole with {hash, bytes, stored_at}. Bytes are never logged. */
+async function handleAdminSpokenPut(request, env, slot) {
+  if (!SPOKEN_SLOT_RE.test(slot)) return err(request, 400, 'bad_slot', 'slot must match ^[a-z0-9_]{1,40}$');
+  const type = (request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+  if (type !== 'audio/mpeg') return err(request, 400, 'bad_type', 'Content-Type must be audio/mpeg');
+  const hash = request.headers.get('X-Spoken-Hash') || '';
+  if (!SPOKEN_HASH_RE.test(hash)) return err(request, 400, 'bad_hash', 'X-Spoken-Hash must be lowercase hex');
+  if (Number(request.headers.get('Content-Length') || '0') > MAX_SPOKEN_BYTES) return err(request, 400, 'too_large', 'audio over 2 MB');
+  const body = await request.arrayBuffer();
+  if (body.byteLength > MAX_SPOKEN_BYTES) return err(request, 400, 'too_large', 'audio over 2 MB');
+  if (!body.byteLength) return err(request, 400, 'empty', 'no audio in the body');
+  await env.HELM_KV.put(`spoken:${slot}`, body, { metadata: { hash, bytes: body.byteLength, stored_at: utcNowIso() } });
+  return json(request, { stored: true, bytes: body.byteLength });
+}
+
+/**
+ * GET /api/spoken/:slot — the stored mp3. iOS Safari will not play audio from a server that ignores Range, so a single
+ * `bytes=a-b` (or `a-`, or `-n`) is answered 206 with Content-Range; a malformed or unsatisfiable range is a 416.
+ * The page's `h` query only busts a media cache and is ignored here.
+ */
+async function handleGetSpoken(request, env, slot) {
+  if (!SPOKEN_SLOT_RE.test(slot)) return err(request, 400, 'bad_slot', 'slot must match ^[a-z0-9_]{1,40}$');
+  const { value } = await env.HELM_KV.getWithMetadata(`spoken:${slot}`, { type: 'arrayBuffer' });
+  if (!value) return err(request, 404, 'not_found', 'no spoken message stored for this slot');
+  const total = value.byteLength;
+  const headers = {
+    'Content-Type': 'audio/mpeg',
+    'Cache-Control': 'private, no-store',
+    'Accept-Ranges': 'bytes',
+    ...corsHeaders(request),
+  };
+  const range = request.headers.get('Range');
+  if (range === null) return new Response(value, { status: 200, headers: { ...headers, 'Content-Length': String(total) } });
+  const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+  let start = -1;
+  let end = -1;
+  if (m && m[1] !== '') {
+    start = Number(m[1]);
+    end = m[2] === '' ? total - 1 : Math.min(Number(m[2]), total - 1);
+  } else if (m && m[2] !== '' && Number(m[2]) > 0) {
+    start = Math.max(0, total - Number(m[2]));
+    end = total - 1;
+  }
+  if (start < 0 || start >= total || end < start) {
+    return new Response(null, { status: 416, headers: { ...headers, 'Content-Range': `bytes */${total}` } });
+  }
+  return new Response(value.slice(start, end + 1), {
+    status: 206,
+    headers: { ...headers, 'Content-Range': `bytes ${start}-${end}/${total}`, 'Content-Length': String(end - start + 1) },
+  });
+}
+
 // ------------------------------------------------------------------ router
 
 export default {
@@ -1576,6 +1651,8 @@ export default {
         if (path === '/api/admin/ask-system' && method === 'PUT') return await handleAdminAskSystem(request, env);
         if (path === '/api/admin/draft-system' && method === 'PUT') return await handleAdminDraftSystem(request, env);
         if (path === '/api/admin/top-system' && method === 'PUT') return await handleAdminTopSystem(request, env);
+        const spokenPut = path.match(/^\/api\/admin\/spoken\/([^/]+)$/);
+        if (spokenPut && method === 'PUT') return await handleAdminSpokenPut(request, env, spokenPut[1]);
         return err(request, 404, 'no_route', `${method} ${path}`);
       }
 
@@ -1591,6 +1668,9 @@ export default {
         if (path === '/api/draft' && method === 'POST') return await handleDraft(request, env);
         if (path === '/api/top' && method === 'GET') return await handleGetTop(request, env);
         if (path === '/api/top' && method === 'POST') return await handlePostTop(request, env);
+
+        const spoken = path.match(/^\/api\/spoken\/([^/]+)$/);
+        if (spoken && method === 'GET') return await handleGetSpoken(request, env, spoken[1]);
 
         const del = path.match(/^\/api\/event\/(.+)$/);
         if (del && method === 'DELETE') return await handleDeleteEvent(request, env, caller, del[1]);
