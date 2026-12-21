@@ -396,7 +396,7 @@ console.log('\nsubhead never contains me.name');
     const REG = read('docs', 'tiles', '_registry.js');
 
     const ORDER = [
-      'yeoman', 'calendar', 'reminders', 'captains_log', 'open_items', 'doc', 'nutrition', 'dinner', 'weather', 'newsstand',
+      'yeoman', 'hunter', 'calendar', 'reminders', 'captains_log', 'open_items', 'doc', 'nutrition', 'dinner', 'weather', 'newsstand',
       'entertainment', 'local_events', 'today_games', 'bets_live', 'bets_ledger',
       'cards', 'purser_due', 'wss_tape', 'wss_traffic', 'wss_ap', 'wss_invoices', 'wss_gm', 'ship_status',
     ];
@@ -423,7 +423,9 @@ console.log('\nsubhead never contains me.name');
     // Log (25) and Health (27) — both of its neighbours are inserts.
     // 🥗 Nutrition (2026-12-09, Nutrition-Tile-Spec Page rule 5) is
     // the tenth, at 28 directly after Health (27) and before dinner (30).
-    const INSERTS = { yeoman: 5, captains_log: 25, open_items: 26, doc: 27, nutrition: 28, wss_traffic: 132, wss_ap: 134, wss_invoices: 135, wss_gm: 136 };
+    // Hunter (2026-12-21, Hunter-Messages-Spec Part 3) is the eleventh, at 7
+    // straight after Comms (5, an insert) and before Calendar (10).
+    const INSERTS = { yeoman: 5, hunter: 7, captains_log: 25, open_items: 26, doc: 27, nutrition: 28, wss_traffic: 132, wss_ap: 134, wss_invoices: 135, wss_gm: 136 };
     const anchored = (id) => REGISTRY[id].position % 10 === 0 || id in INSERTS;
 
     // -- the registry ------------------------------------------------------
@@ -491,14 +493,13 @@ console.log('\nsubhead never contains me.name');
 
     const noop = () => {};
     const shellState = { snapshot: null, pending: [], live: null, weather: null, error: null };
-    const spokenLib = await import('../docs/lib/spoken.js');
     const tileCard = new Function(
       'el', 'pill', 'empty', 'clear', 'genericCard', 'ago', 'ctTime',
-      'actions', 'modules', 'moduleNs', 'attachExplain', 'state', 'spokenButton', 'spokenSrc',
+      'actions', 'modules', 'moduleNs', 'attachExplain', 'state',
       `${ownsSrc}\n${cardSrc}\nreturn tileCard;`
     )(
       dom.el, dom.pill, dom.empty, dom.clear, dom.genericCard, fmt.ago, fmt.ctTime,
-      { openAsk: noop }, new Map(), new Map(), noop, shellState, spokenLib.spokenButton, (slot, hash) => `invented/${slot}/${hash}`
+      { openAsk: noop }, new Map(), new Map(), noop, shellState
     );
 
     const boardEl = new El('main');
@@ -559,20 +560,11 @@ console.log('\nsubhead never contains me.name');
     check('with a row per key', last.querySelectorAll('.row-label').map((n) => n.textContent).join(',') === 'widgets');
     check('and says why it looks like that', /No render module for this tile yet\./.test(last.textContent));
 
-    // Spoken messages (Part 3): the shell's control rides any tile with `spoken` and status ok — a card with no module too.
+    // Hunter-Messages-Spec Part 3: the shell's any-tile play seam is gone — a payload that still carries `spoken` draws no control.
     {
-      const said = { slot: 'invented_slot', hash: '00ff00ff00ff00ff', text: 'An invented line.', chars: 17, made_at: '2026-09-20T12:00:00Z' };
-      const spokenCard = (status) => {
-        const t = { band: 'HOURLY', updated_at: '2026-09-20T12:00:00.000Z', status, error: status === 'ok' ? null : 'invented', data: { widgets: 3, spoken: said } };
-        return tileCard('frobnicator', undefined, t);
-      };
-      const ok = spokenCard('ok');
-      const btn = ok.querySelectorAll('.spoken-btn');
-      check('spoken: an unregistered tile with spoken + ok gets one control', btn.length === 1, String(btn.length));
-      check('spoken: it sits on the title line, before the Explain button',
-        btn.length === 1 && ok.querySelector('.card-head-right').childNodes.indexOf(btn[0]) === 0 && ok.querySelector('.card-head-right').childNodes[1].classList.contains('explain-btn'));
-      check('spoken: no control on stale or error', spokenCard('stale').querySelectorAll('.spoken-btn').length === 0 && spokenCard('error').querySelectorAll('.spoken-btn').length === 0);
-      check('spoken: no control without spoken', last.querySelectorAll('.spoken-btn').length === 0);
+      const old = { band: 'HOURLY', updated_at: '2026-09-20T12:00:00.000Z', status: 'ok', error: null,
+        data: { widgets: 3, spoken: { slot: 'invented_slot', hash: '00ff00ff00ff00ff', text: 'An invented line.' } } };
+      check('a tile carrying data.spoken gets no control from the shell', tileCard('frobnicator', undefined, old).querySelectorAll('.spoken-btn').length === 0);
     }
 
     // A registered tile the snapshot has dropped is the other direction, and

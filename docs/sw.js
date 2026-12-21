@@ -17,7 +17,7 @@
  * Bump CACHE_VERSION to evict the old shell on deploy.
  */
 
-const CACHE_VERSION = 'helm-v99';
+const CACHE_VERSION = 'helm-v100';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 
@@ -51,6 +51,7 @@ const SHELL = [
   './tiles/dinner.js',
   './tiles/doc.js',
   './tiles/entertainment.js',
+  './tiles/hunter.js',
   './tiles/local_events.js',
   './tiles/newsstand.js',
   './tiles/nutrition.js',

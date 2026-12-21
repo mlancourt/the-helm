@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * The Helm — spoken messages (vault Spoken-Messages-Spec Part 2 + Part 3). Node, zero deps, no wrangler, no network.
+ * The Helm — spoken messages (vault Spoken-Messages-Spec Part 2 + Part 3, as Hunter-Messages-Spec Parts 2–3 left them).
+ * Node, zero deps, no wrangler, no network.
  *
  *   node tools/test-spoken.js
  *
  * The Worker's two routes driven directly against a fake KV that keeps bytes and metadata; the page helper
  * (docs/lib/spoken.js) rendered into tools/dom-shim.js with a fake Audio; source scans of the shell, the helper and the
- * service worker. Every slot, hash, token and byte here is invented.
+ * service worker. The control is a tile's to place now (Hunter's), never the shell's. Every slot, hash, token and byte here is invented.
  */
 
 const fs = require('fs');
@@ -46,7 +47,7 @@ function makeKV() {
       return { value, metadata };
     },
     async put(k, v, opts = {}) {
-      map.set(k, { value: v instanceof ArrayBuffer ? v.slice(0) : String(v), metadata: opts.metadata ?? null });
+      map.set(k, { value: v instanceof ArrayBuffer ? v.slice(0) : String(v), metadata: opts.metadata ?? null, ttl: opts.expirationTtl ?? null });
     },
     async delete(k) {
       map.delete(k);
@@ -97,6 +98,8 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
     const p = await put(worker, e, 'captains_log', mp3);
     check('PUT stores and answers {stored, bytes}', p.status === 200 && p.json?.stored === true && p.json?.bytes === 1000, JSON.stringify(p));
     const meta = e.HELM_KV.map.get('spoken:captains_log')?.metadata;
+    check('the key expires after 8 days (Hunter-Messages-Spec Part 2)', e.HELM_KV.map.get('spoken:captains_log')?.ttl === 8 * 24 * 60 * 60,
+      String(e.HELM_KV.map.get('spoken:captains_log')?.ttl));
     check('KV key spoken:<slot> with metadata {hash, bytes, stored_at}', meta && meta.hash === '0123456789abcdef' && meta.bytes === 1000 && /^\d{4}-\d\d-\d\dT/.test(meta.stored_at), JSON.stringify(meta));
     const g = await get(worker, e, 'captains_log', { query: '&h=0123456789abcdef' });
     check('GET returns the whole file, 200', g.status === 200 && same(g.buf, mp3), `${g.status} ${g.buf.length}`);
@@ -213,27 +216,26 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
   const S = await import('../docs/lib/spoken.js');
   const src = (slot, hash) => S.spokenUrl('https://worker.invalid', 'invented-token', slot, hash);
-  const said = (over = {}) => ({ slot: 'captains_log', hash: '0123456789abcdef', text: 'An invented <b>line</b>.', chars: 24, made_at: '2026-01-01T00:00:00Z', ...over });
-  const tile = (status = 'ok', spoken = said()) => ({ band: 'DAILY', status, error: null, updated_at: '2026-01-01T00:00:00Z', data: { spoken } });
+  const said = (over = {}) => ({ slot: 'captains_log', hash: '0123456789abcdef', ...over });
   const tick = () => new Promise((r) => setTimeout(r, 0));
 
-  check('a control only with spoken and status ok', S.spokenButton(tile(), src) instanceof El && S.spokenButton(tile('stale'), src) === null && S.spokenButton(tile('error'), src) === null);
-  check('no control without spoken, or with no tile', S.spokenButton({ status: 'ok', data: {} }, src) === null && S.spokenButton(null, src) === null && S.spokenButton({ status: 'ok', data: null }, src) === null);
+  check('a control for a message with a slot and a hash', S.spokenButton(said(), src) instanceof El);
+  check('no control without audio, or without a src', S.spokenButton({ id: 'x', text: 'invented' }, src) === null && S.spokenButton(null, src) === null
+    && S.spokenButton(said(), null) === null);
   const hostile = [null, 'x', 7, [], { slot: 'Bad Slot', hash: '00' }, { slot: 'a'.repeat(41), hash: '00' }, { slot: 'ok_slot' }, { slot: 'ok_slot', hash: 'NOT-HEX' },
-    { slot: 'ok_slot', hash: '00', text: { toString: () => 'x' } }, { slot: ['captains_log'], hash: '00' }];
+    { slot: ['captains_log'], hash: '00' }, { slot: 'ok_slot', hash: { toString: () => '00' } }];
   let threw = null;
   const drawn = hostile.map((h) => {
     try {
-      return S.spokenButton(tile('ok', h), src);
+      return S.spokenButton(h, src);
     } catch (e) {
       threw = e;
       return 'threw';
     }
   });
-  check('a hostile slot or spoken shape draws nothing and never throws', !threw && drawn.slice(0, 8).every((d) => d === null), String(threw || drawn));
-  check('a non-string text still draws the control, with no text', drawn[8] instanceof El && S.spokenSheet(tile('ok', hostile[8]), src).querySelectorAll('.spoken-text').length === 0);
+  check('a hostile slot, hash or message shape draws nothing and never throws', !threw && drawn.every((d) => d === null), String(threw || drawn));
 
-  const b1 = S.spokenButton(tile(), src);
+  const b1 = S.spokenButton(said(), src);
   check('a real <button>, label Play as text, aria-label "Play the spoken message"', b1.tagName === 'BUTTON' && b1.getAttribute('type') === 'button'
     && b1.textContent === 'Play' && b1.getAttribute('aria-label') === 'Play the spoken message');
   check('nothing is fetched before the tap (no Audio made)', FakeAudio.made.length === 0);
@@ -255,22 +257,22 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
   console.log('page — rebuilds, new hashes, one at a time');
   b1.listeners.click[0](tapEvt);
-  const b2 = S.spokenButton(tile(), src); // a feed tick / rebuilt board draws the card again
+  const b2 = S.spokenButton(said(), src); // a feed tick / rebuilt board draws the card again
   check('a rebuilt card keeps the same Audio, still playing, and reads Pause', FakeAudio.made.length === 1 && a1.paused === false && b2.textContent === 'Pause');
   b2.listeners.click[0](tapEvt);
   check('  the new button drives the same Audio', a1.paused === true && b2.textContent === 'Play' && FakeAudio.made.length === 1);
   b2.listeners.click[0](tapEvt);
-  const b3 = S.spokenButton(tile('ok', said({ hash: 'fedcba9876543210' })), src);
+  const b3 = S.spokenButton(said({ hash: 'fedcba9876543210' }), src);
   check('a new hash for the slot stops the old one', a1.paused === true && b3.textContent === 'Play');
   b3.listeners.click[0](tapEvt);
   const a3 = FakeAudio.made[FakeAudio.made.length - 1];
   check('  and its tap makes a fresh Audio with the new hash', FakeAudio.made.length === 2 && a3.src.endsWith('&h=fedcba9876543210'));
-  const other = S.spokenButton(tile('ok', said({ slot: 'tide_table', hash: 'aaaa' })), src);
+  const other = S.spokenButton(said({ slot: 'tide_table', hash: 'aaaa' }), src);
   other.listeners.click[0](tapEvt);
   check('starting one message pauses any other', a3.paused === true && b3.textContent === 'Play' && other.textContent === 'Pause');
 
   console.log('page — failures');
-  const bad = S.spokenButton(tile('ok', said({ slot: 'broken_one', hash: 'bbbb' })), src);
+  const bad = S.spokenButton(said({ slot: 'broken_one', hash: 'bbbb' }), src);
   bad.listeners.click[0](tapEvt);
   const aBad = FakeAudio.made[FakeAudio.made.length - 1];
   aBad.fire('error');
@@ -280,24 +282,17 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
   bad.listeners.click[0](tapEvt);
   check('  and there is no retry: a tap does nothing', FakeAudio.made.length === madeBefore && played.length === playsBefore && bad.textContent === 'unavailable');
   FakeAudio.next = () => Promise.reject(Object.assign(new Error('invented'), { name: 'NotAllowedError' }));
-  const rej = S.spokenButton(tile('ok', said({ slot: 'refused_one', hash: 'cccc' })), src);
+  const rej = S.spokenButton(said({ slot: 'refused_one', hash: 'cccc' }), src);
   rej.listeners.click[0](tapEvt);
   await tick();
   check('a rejected play() is unavailable', rej.textContent === 'unavailable');
   FakeAudio.next = () => Promise.reject(Object.assign(new Error('invented'), { name: 'AbortError' }));
-  const ab = S.spokenButton(tile('ok', said({ slot: 'aborted_one', hash: 'dddd' })), src);
+  const ab = S.spokenButton(said({ slot: 'aborted_one', hash: 'dddd' }), src);
   ab.listeners.click[0](tapEvt);
   ab.listeners.click[0](tapEvt);
   await tick();
   check('a play() aborted by a pause is not a failure', ab.textContent === 'Play');
   FakeAudio.next = null;
-
-  console.log('page — the sheet');
-  const sheet = S.spokenSheet(tile(), src);
-  check('the sheet head is the control and the script under it', sheet.querySelectorAll('.spoken-btn').length === 1 && sheet.querySelectorAll('.spoken-text').length === 1
-    && sheet.childNodes[0].classList.contains('spoken-btn'));
-  check('the script prints as text, verbatim (textContent)', sheet.querySelector('.spoken-text').textContent === 'An invented <b>line</b>.' && sheet.querySelector('.spoken-text').childNodes.length === 0);
-  check('no sheet head on stale, error or without spoken', S.spokenSheet(tile('stale'), src) === null && S.spokenSheet(tile('error'), src) === null && S.spokenSheet({ status: 'ok', data: {} }, src) === null);
 
   // -------------------------------------------------------------- source scans
   console.log('\nsource');
@@ -308,17 +303,18 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
   check('rule 10: no innerHTML in the helper', !/innerHTML|insertAdjacentHTML|outerHTML/.test(HELPER));
   check('rule 7: no new Date( or Date.parse in the helper', !/new Date\(|Date\.parse/.test(HELPER));
   check('no fetch, no event, no prefetch in the helper', !/fetch\(|\/api\/event|submitEvent|preload = 'auto'|\.load\(\)/.test(code(HELPER)));
-  check('SM15: the helper and the shell name no report', !/captain/i.test(HELPER) && !/spoken[\s\S]{0,200}captain/i.test(code(APP)));
+  check('the helper and the shell name no report', !/captain/i.test(HELPER) && !/spoken[\s\S]{0,200}captain/i.test(code(APP)));
   check('no token literal: the src takes the page\'s token variable', /spokenUrl\(API, token, slot, hash\)/.test(APP) && !/[?&]t=[A-Za-z0-9]/.test(code(HELPER) + code(APP)));
   const card = (APP.match(/function tileCard\(id, entry, tile\)\s*\{[\s\S]*?\n\}/) || [''])[0];
   const panel = (APP.match(/function openPanel\(title, build, tileId\)\s*\{[\s\S]*?\n\}/) || [''])[0];
-  check('tileCard calls the helper for every card', /spokenButton\(tile, spokenSrc\)/.test(card));
-  check('openPanel puts the sheet head first, after the builder, for any sheet opened with a tile id',
-    /tileId \? spokenSheet\(state\.snapshot\?\.tiles\?\.\[tileId\], spokenSrc\)/.test(panel) && /body\.insertBefore\(spoken, body\.firstChild\)/.test(panel)
-    && panel.indexOf('build(body)') < panel.indexOf('spokenSheet('));
+  check('tileCard and openPanel are found', card.length > 200 && panel.length > 200);
+  check('the shell draws no control: neither calls the helper', !/spoken/i.test(card) && !/spoken/i.test(panel));
+  check('the shell imports only the address builder', /import \{ spokenUrl \} from '\.\/lib\/spoken\.js';/.test(APP));
+  check('the address reaches a tile through actions.spokenSrc', /\n  spokenSrc,\n/.test(APP));
+  check('the helper exports no sheet head', !/export function spokenSheet/.test(HELPER));
   const tilesDir = path.join(__dirname, '..', 'docs', 'tiles');
   const touched = fs.readdirSync(tilesDir).filter((f) => /lib\/spoken|spokenButton|spokenSheet|spokenOf|\.spoken\b/.test(fs.readFileSync(path.join(tilesDir, f), 'utf8')));
-  check('no tile module knows about it', touched.length === 0, touched.join(', '));
+  check('Hunter\'s tile is the one module that places the control', touched.join() === 'hunter.js', touched.join(', '));
   check('the service worker never caches /api/spoken/', /url\.pathname\.includes\('\/api\/spoken\/'\)/.test(SW));
   check('the service worker precaches the helper', SW.includes("'./lib/spoken.js'"));
 

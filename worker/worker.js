@@ -31,8 +31,10 @@ const MAX_ASK_SYSTEM_BYTES = 256 * 1024;
 const MAX_TOKENS_BYTES = 64 * 1024;
 const MAX_TEXT_LEN = 2000;
 // Spoken messages (vault Spoken-Messages-Spec Part 2): one mp3 per slot at KV `spoken:<slot>`. The slot is checked by
-// pattern only — no list of names lives here, so a new message needs no Worker change (SM15).
+// pattern only — no list of names lives here, so a new message needs no Worker change (SM15). Each key expires after
+// 8 days (Hunter-Messages-Spec Part 2): a message's audio removes itself a day after the tile lets it go.
 const SPOKEN_SLOT_RE = /^[a-z0-9_]{1,40}$/;
+const SPOKEN_TTL_S = 8 * 24 * 60 * 60;
 const SPOKEN_HASH_RE = /^[0-9a-f]{1,64}$/;
 const MAX_SPOKEN_BYTES = 2 * 1024 * 1024;
 
@@ -1582,7 +1584,7 @@ async function handleAdminSpokenPut(request, env, slot) {
   const body = await request.arrayBuffer();
   if (body.byteLength > MAX_SPOKEN_BYTES) return err(request, 400, 'too_large', 'audio over 2 MB');
   if (!body.byteLength) return err(request, 400, 'empty', 'no audio in the body');
-  await env.HELM_KV.put(`spoken:${slot}`, body, { metadata: { hash, bytes: body.byteLength, stored_at: utcNowIso() } });
+  await env.HELM_KV.put(`spoken:${slot}`, body, { expirationTtl: SPOKEN_TTL_S, metadata: { hash, bytes: body.byteLength, stored_at: utcNowIso() } });
   return json(request, { stored: true, bytes: body.byteLength });
 }
 

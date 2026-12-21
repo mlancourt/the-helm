@@ -36,6 +36,10 @@ export const REGISTRY = {
   // sheet as the Draft face. Position 5 (WT13, 2026-10-25): first on the
   // board, above Calendar — her brief is the one thing the Helm is opened for.
   yeoman: { band: 'ASK', position: 5, module: './tiles/yeoman.js', title: 'Comms' },
+  // Hunter's messages (Hunter-Messages-Spec Part 3): what he chose to tell
+  // Matt, in his voice, straight after Comms — the correspondence stays there
+  // (HM6). 7, nothing moved.
+  hunter: { band: 'DAILY', position: 7, module: './tiles/hunter.js', title: 'Hunter' },
   calendar: { band: 'DAILY', position: 10, module: './tiles/calendar.js', title: '📅 Calendar' },
   reminders: { band: 'DAILY', position: 20, module: './tiles/reminders.js', title: '📋 Reminders' },
   // The morning brief, straight under Reminders and above Dinner. Slotted in
