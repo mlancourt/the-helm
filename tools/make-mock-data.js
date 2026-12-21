@@ -1042,6 +1042,9 @@ function snapshot() {
             // (off the same American string as to_win_u). The page starts the
             // lean here and does no odds math of its own.
             p0: 0.5238,
+            // RC10 — the receipt check failed on this ticket; the page prints
+            // the engine's words. Invented, like every figure here.
+            receipt: { ok: false, text: 'src-5 stamped, 3 counted' },
           },
           {
             id: 'tkt-mock-002',
@@ -1078,6 +1081,7 @@ function snapshot() {
             sport: '🏈',
             to_win_u: 1.35,
             p0: 0.4255,
+            receipt: { ok: false, text: 'no tally' },
           },
           {
             id: 'tkt-mock-004',
@@ -1221,6 +1225,8 @@ function snapshot() {
           {
             id: 'tkt-mock-007',
             market: 'parlay',
+            // The engine never sends this on a parlay; a stray one draws nothing.
+            receipt: { ok: false, text: 'src-5 stamped, 3 counted' },
             game: '3-leg parlay · 4.10x',
             label: 'Okafor O59.5 rush yds + Ibanez ATD + Pruitt O39.5 rush yds',
             stake_u: 0.25,

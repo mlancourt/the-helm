@@ -683,6 +683,19 @@ function pulseStamp(live) {
 // --------------------------------------------------------------------- rows
 
 /**
+ * The receipt check (vault spec `Bets-Receipt-Check-Spec.md`, RC10, v1.62.0).
+ * The engine sets `receipt: {ok: false, text}` on a single ticket whose
+ * ⚙️src stamp outruns the reads a script found in Hunter's tally,
+ * and this prints its `text` verbatim in the module's warning tone. The page
+ * counts nothing; any other shape draws nothing.
+ */
+function receiptLine(ticket) {
+  const r = ticket.receipt;
+  if (!r || typeof r !== 'object' || r.ok !== false || typeof r.text !== 'string' || !r.text) return null;
+  return el('div', { cls: 'ticket-receipt warn-text', text: `⚠ receipt: ${r.text}` });
+}
+
+/**
  * One ticket row: class stripe, label, why, pill, its units figure, stake@price.
  *
  * `flip` is B8's one-shot glow — a class, not a state: the CSS animation runs
@@ -710,6 +723,7 @@ function ticketRow(ticket, grade, flip, game) {
         // lie about money. "not graded yet" is the honest pre-grader state.
         text: (grade && grade.why) || (grade ? '' : 'not graded yet'),
       }),
+      receiptLine(ticket),
     ]),
     el('div', { cls: 'ticket-side' }, [
       lean

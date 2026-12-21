@@ -3743,6 +3743,51 @@ async function main() {
     check('one card per game, not one per ticket', countOf(grouped, 'game') === 1);
     check('and its tickets keep snapshot order', grouped.querySelectorAll('.ticket-label').map((n) => n.textContent).join('|') === 'FIRST|SECOND|THIRD');
 
+    // -- RC10: the receipt check ---------------------------------------------
+    // The engine's string, verbatim, in the module's warning tone, on a single
+    // ticket only. Every id, game and count here is invented.
+    console.log('\nbets_live — the receipt check (RC10)');
+    const receiptsOf = (root) => root.querySelectorAll('.ticket-receipt');
+    const RECEIPT_TICKETS = [
+      tkt({ id: 'rc-short', label: 'SHORT', receipt: { ok: false, text: 'src-5 stamped, 3 counted' } }),
+      tkt({ id: 'rc-none', label: 'NONE', receipt: { ok: false, text: 'no tally' } }),
+      tkt({ id: 'rc-pass', label: 'PASS' }),
+    ];
+    for (const live of [null, { grades: new Map(RECEIPT_TICKETS.map((t) => [t.id, { state: 'lead', label: 'LEADING', why: 'up 3' }])), games: new Map([['ev-live', gameIn()]]), fetched_at: null, error: null }]) {
+      const rcRoot = new El('div');
+      bets.render(rcRoot, betsTile({ tickets: RECEIPT_TICKETS }), { id: 'bets_live', actions: {}, live });
+      const lines = receiptsOf(rcRoot);
+      const when = live ? 'graded' : 'ungraded';
+      check(`${when}: a failing ticket prints the engine's string`, lines.length === 2 && lines[0].textContent === '⚠ receipt: src-5 stamped, 3 counted', lines.map((n) => n.textContent).join(' | '));
+      check(`${when}: \`no tally\` prints as given`, lines[1] && lines[1].textContent === '⚠ receipt: no tally');
+      check(`${when}: in the module's warning tone`, lines.every((n) => n.classList.contains('warn-text')));
+      const rows = rcRoot.querySelectorAll('.ticket');
+      check(`${when}: the passing ticket draws no line`, rows.length === 3 && receiptsOf(rows[2]).length === 0 && receiptsOf(rows[0]).length === 1);
+    }
+    const HOSTILE_RECEIPTS = [undefined, null, true, 'src-5 stamped, 3 counted', ['no tally'], {}, { ok: true, text: 'no tally' }, { ok: 'false', text: 'no tally' },
+      { ok: 0, text: 'no tally' }, { ok: false }, { ok: false, text: null }, { ok: false, text: 5 }, { ok: false, text: { a: 1 } }, { ok: false, text: '' }];
+    for (const receipt of HOSTILE_RECEIPTS) {
+      const hRoot = new El('div');
+      let threw = null;
+      try { bets.render(hRoot, betsTile({ tickets: [tkt({ id: 'rc-h', receipt })] }), { id: 'bets_live', actions: {} }); } catch (e) { threw = e; }
+      check(`receipt ${JSON.stringify(receipt)} draws nothing and throws nothing`, !threw && receiptsOf(hRoot).length === 0 && countOf(hRoot, 'ticket') === 1, threw && threw.message);
+    }
+    const rcVerbatim = new El('div');
+    bets.render(rcVerbatim, betsTile({ tickets: [tkt({ id: 'rc-v', receipt: { ok: false, text: '<b>src-9</b> stamped, 0 counted' } })] }), { id: 'bets_live', actions: {} });
+    check('the text is text, never markup (rule 10)', receiptsOf(rcVerbatim)[0].textContent === '⚠ receipt: <b>src-9</b> stamped, 0 counted' && receiptsOf(rcVerbatim)[0].childNodes.length === 0);
+    const rcParlay = new El('div');
+    bets.render(rcParlay, betsTile({ tickets: [tkt({
+      id: 'rc-parlay', market: 'parlay', game: '2-leg parlay · 3.1x', label: 'Okafor 50+ rush yds + Reyes 5+ rec', price: '3.1x', payout_x: 3.1, to_win_u: 2.1,
+      receipt: { ok: false, text: 'src-5 stamped, 3 counted' },
+      legs: [{ label: 'Okafor 50+ rush yds', market: 'player_rush_yds', player: 'Okafor', side: 'over', line: 49.5 }, { label: 'Reyes 5+ rec', market: 'player_rec', player: 'Reyes', side: 'over', line: 4.5 }],
+      games: [{ game: 'HKS @ FIS', league: 'football/nfl', espn_event_id: 'ev-live', home: 'FIS', away: 'HKS', kick_ct: '2026-09-18 15:25' }],
+    })] }), { id: 'bets_live', actions: {} });
+    check('a parlay carrying a stray `receipt` draws nothing', countOf(rcParlay, 'game-parlay') === 1 && receiptsOf(rcParlay).length === 0 && !/receipt/.test(textOf(rcParlay)));
+    {
+      const src = fs.readFileSync(path.join(__dirname, '..', 'docs', 'tiles', 'bets_live.js'), 'utf8');
+      check('the module composes no receipt wording of its own (RC10)', !/stamped|\d counted|no tally|src-\d|src-\$\{/.test(src));
+    }
+
     // -- B8: the state-flip pulse -------------------------------------------
     console.log('\nbets_live — the state-flip pulse (B8)');
     const pulseTicket = tkt({ id: 'pulse-1' });

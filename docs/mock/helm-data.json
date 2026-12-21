@@ -87,7 +87,11 @@
             "class": "core",
             "sport": "🏈",
             "to_win_u": 1.82,
-            "p0": 0.5238
+            "p0": 0.5238,
+            "receipt": {
+              "ok": false,
+              "text": "src-5 stamped, 3 counted"
+            }
           },
           {
             "id": "tkt-mock-002",
@@ -123,7 +127,11 @@
             "class": "flier",
             "sport": "🏈",
             "to_win_u": 1.35,
-            "p0": 0.4255
+            "p0": 0.4255,
+            "receipt": {
+              "ok": false,
+              "text": "no tally"
+            }
           },
           {
             "id": "tkt-mock-004",
@@ -315,7 +323,11 @@
                 "away": "NPS",
                 "kick_ct": "2026-12-15 19:20"
               }
-            ]
+            ],
+            "receipt": {
+              "ok": false,
+              "text": "src-5 stamped, 3 counted"
+            }
           },
           {
             "id": "tkt-mock-008",
