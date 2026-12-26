@@ -11,7 +11,7 @@
  * Pure: no DOM, no fetch, no clock.
  */
 
-import { gradeTicket, nameHits, sportOf } from './graders.js';
+import { gradeTicket, norm, sportOf, surname } from './graders.js';
 import { leanProb } from './lean.js';
 
 /** A finite number, or null. */
@@ -128,6 +128,17 @@ export function replay(ticket, game, plays) {
   return out.some((v, i) => i > 0 && v !== null) ? out : null;
 }
 
+/**
+ * B51: a finished game's line ends on the ticket's real result — 1 on a win, 0
+ * on a loss or a dead ticket, and nothing on a push.
+ */
+export function endOnResult(vals, status, grade) {
+  if (!vals || status?.state !== 'post' || !grade) return vals;
+  if (grade.state === 'win') return [...vals, 1];
+  if (grade.state === 'lose' || grade.state === 'dead') return [...vals, 0];
+  return vals;
+}
+
 /** What entry i of a replay moved the ticket by, in whole points, or null. */
 export function swingAt(vals, i) {
   if (!vals || !(i > 0) || vals[i] === null || vals[i] === undefined || vals[i - 1] === null) return null;
@@ -182,32 +193,74 @@ export function soccerIndex(play) {
 
 // -------------------------------------------------------------------- feed
 
-const BOOKKEEPING = new Set(['Timeout', 'Official Timeout', 'Two-minute warning', 'End Period', 'End of Half', 'End of Game']);
+const BOOKKEEPING = new Set(['Timeout', 'Official Timeout', 'Two-minute warning']);
 
 /** B43: is this play on the feed? `scores` is the switch's second position. */
 export function inFeed(play, sport, scores) {
   if (scores) return play.scoring || (sport === 'soccer' && /card/i.test(play.type));
+  if (sport !== 'soccer' && /^End /.test(play.type)) return false; // B52
   if (sport === 'football') return !BOOKKEEPING.has(play.type);
   if (sport === 'basketball') return play.type !== 'Substitution' && !/timeout/i.test(play.type);
   return true;
 }
 
-/** B44, bold: a scoring play or turnover, by its swing. 2 points is the line. */
+/** B44, bold: a scoring play, by its swing. 2 points is the line. */
 export function boldTone(swing) {
   if (swing === null || Math.abs(swing) < 2) return null;
   return swing > 0 ? 'good' : 'bad';
 }
 
-/** Does this play name the ticket's player? A scorer bet or a parlay leg only. */
+/** Text as folded words. A dot parts two of them: `R.Okafor` is `r okafor`. */
+const words = (s) => norm(String(s || '').replace(/\./g, ' ')).split(/[^\p{L}\p{N}-]+/u).filter(Boolean);
+
+/**
+ * B48: does this play name the ticket's player? A scorer bet or a parlay leg
+ * only. The full name, or the first initial and the surname, as play-by-play
+ * writes it. The surname may be two words (`St. Brown`) or follow a second
+ * initial (`A.J.`), so each tail of the name is tried.
+ */
 export function namesPlayer(play, ticket, isLeg = false) {
-  return (isLeg || ticket.market === 'anytime_td') && nameHits(play.text, ticket.player);
+  if (!isLeg && ticket.market !== 'anytime_td') return false;
+  const all = words(ticket.player);
+  // surname() knows the suffixes; the name ends where it says.
+  const name = all.slice(0, all.lastIndexOf(words(surname(ticket.player))[0]) + 1);
+  if (!name.length) return false;
+  const text = ` ${words(play.text).join(' ')} `;
+  const has = (run) => text.includes(` ${run.join(' ')} `);
+  return has(name) || name.slice(1).some((_, i) => has([name[0][0], ...name.slice(i + 1)]));
 }
 
 const flip = (tone) => (tone === 'good' ? 'bad' : 'good');
 
+/**
+ * B50: a turnover that did not score, by whose it is — the lean has no field
+ * position, so its swing says nothing. `teamId` is the side that lost the ball.
+ */
+export function turnoverTone(play, ticket, teams) {
+  const pick = ticket.side === 'home' || ticket.side === 'away' ? teams?.[ticket.side].id : null;
+  if (!pick || !play.teamId) return null;
+  const mine = play.teamId === pick;
+  switch (ticket.market) {
+    case 'ml':
+    case 'spread':
+    case 'spread_1h':
+    case 'dc':
+      return mine ? 'bad' : 'good';
+    case 'team_total_over':
+      return mine ? 'bad' : null;
+    case 'team_total_under':
+      return mine ? 'good' : null;
+    default:
+      return null;
+  }
+}
+
+/** B49: the football plays whose yards belong to the side `teamId` names. */
+const SCRIMMAGE = new Set(['Rush', 'Pass Reception', 'Sack']);
+
 /** B44, faint: the direction table, on every play that is not bold. */
 export function faintTone(play, ticket, teams, sport) {
-  if (sport !== 'football' || !play.yards || play.penalty || play.type === 'Penalty' || !play.teamId) return null;
+  if (sport !== 'football' || !SCRIMMAGE.has(play.type) || !play.yards || play.penalty || !play.teamId) return null;
   const gain = play.yards > 0 ? 'good' : 'bad';
   const pick = ticket.side === 'home' || ticket.side === 'away' ? teams?.[ticket.side].id : null;
   const onOffense = !!pick && play.teamId === pick;

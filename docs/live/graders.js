@@ -132,7 +132,7 @@ export function scorerText(playText) {
  * them ("Ibanez" on the slip, "Ibáñez" in the play text) — and an accented
  * letter would otherwise read as a word boundary to hasWord() below.
  */
-function norm(s) {
+export function norm(s) {
   return String(s || '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -168,7 +168,7 @@ function hasWord(hay, word) {
  *   - a ticket carrying only a surname falls back to the surname, which is the
  *     most that can be known from it
  */
-export function nameHits(playText, player) {
+function nameHits(playText, player) {
   // H-15: the surname is folded the way the play text is — "O'Brien" and
   // "Ibáñez" read "obrien" and "ibanez" on both sides, or they never meet.
   const want = norm(surname(player));

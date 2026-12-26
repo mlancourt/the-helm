@@ -206,6 +206,46 @@ const ticket = (over = {}) => ({
     eq('a named player: a scorer bet or a leg, nothing else', [P.namesPlayer(named, ticket({ market: 'anytime_td', player: 'Rory Vandermeer' })), P.namesPlayer(named, { market: 'player_rush_yds', player: 'Rory Vandermeer' }, true), P.namesPlayer(named, ticket({ player: 'Rory Vandermeer' })), P.namesPlayer(named, ticket({ market: 'anytime_td', player: 'Ola Brandt' }))], [true, true, false, false]);
   }
 
+  console.log('\nB48 — the player, as play-by-play writes it');
+  {
+    const named = (text, player = 'Remy Okafor') => P.namesPlayer(play({ text }), ticket({ market: 'anytime_td', player }));
+    for (const [text, player, want] of [
+      ['(8:02) R.Okafor left end for 5 yards (T.Vane).', undefined, true], ['R. Okafor left end', undefined, true], ['R Okafor left end', undefined, true], ['Remy Okafor 4 yard run', undefined, true],
+      ['T.Okafor left end', undefined, false], ['Tomas Okafor left end', undefined, false], ['R.Okaforsson left end', undefined, false], ['R.Okafor-Lund left end', undefined, false], ['Okafor left end', undefined, false],
+      ['S.Dahl pass short right to R.Okafor for 9 yards', undefined, true],
+      ['T.Okafor left end', 'Okafor', true], ['Okaforsson left end', 'Okafor', false],
+      ['R.Ibáñez left end', 'Rafa Ibanez', true], ["P.O’Tarrow left end", "Pim O'Tarrow", true],
+      ['R.Okafor left end', 'Remy Okafor Jr.', true], ['B.St. Orly left end', 'Bo St. Orly', true], ['C.Dunmere left end', 'C.J. Dunmere', true],
+      ['R.Okafor left end', '', false], ['R.Okafor left end', null, false],
+    ]) eq(`"${text}" for ${player === undefined ? 'Remy Okafor' : JSON.stringify(player)}`, player === undefined ? named(text) : named(text, player), want);
+  }
+
+  console.log('\nB49 — scrimmage plays only');
+  for (const type of ['Rush', 'Pass Reception', 'Sack']) eq(`${type} is tinted`, P.faintTone(play({ type }), ticket(), TEAMS, 'football'), 'good');
+  for (const type of ['Kickoff', 'Kickoff Return (Offense)', 'Punt', 'Punt Return', 'Pass Interception Return']) eq(`${type} is not`, P.faintTone(play({ type, yards: 30 }), ticket(), TEAMS, 'football'), null);
+
+  console.log('\nB50 — a turnover, by whose it is');
+  {
+    const [mine, theirs] = [play({ turnover: true }), play({ turnover: true, teamId: 'H1' })];
+    const cells = {
+      ml: ['bad', 'good'], spread: ['bad', 'good'], spread_1h: ['bad', 'good'], dc: ['bad', 'good'],
+      team_total_over: ['bad', null], team_total_under: ['good', null],
+      total_over: [null, null], total_under: [null, null], anytime_td: [null, null], draw: [null, null], btts: [null, null], player_rush_yds: [null, null],
+    };
+    for (const [market, want] of Object.entries(cells)) eq(market, [mine, theirs].map((p) => P.turnoverTone(p, ticket({ market }), TEAMS)), want);
+    eq('no side, no team, no teams → grey', [P.turnoverTone(mine, ticket({ side: null }), TEAMS), P.turnoverTone(play({ turnover: true, teamId: null }), ticket(), TEAMS), P.turnoverTone(mine, ticket(), null)], [null, null, null]);
+  }
+
+  console.log('\nB51 — a finished line ends on the result');
+  {
+    const end = (state, status = 'post') => P.endOnResult([0.5, 0.9], { state: status }, { state });
+    eq('win, lose, dead', ['win', 'lose', 'dead'].map((s) => end(s).at(-1)), [1, 0, 0]);
+    eq('  …one point more', end('win').length, 3);
+    eq('a push adds none', end('push'), [0.5, 0.9]);
+    eq('nor does a game still on', end('win', 'in'), [0.5, 0.9]);
+    eq('no replay, no point', P.endOnResult(null, { state: 'post' }, { state: 'win' }), null);
+  }
+
   console.log('\nB45 — the emoji table, first match wins');
   for (const [sport, over, want] of [
     ['football', { type: 'Rushing Touchdown' }, '🏈'], ['football', { type: 'Interception Return Touchdown', turnover: true }, '🏈'],
@@ -219,6 +259,7 @@ const ticket = (over = {}) => ({
 
   console.log('\nB43 — what is on the feed');
   for (const t of ['Timeout', 'Official Timeout', 'Two-minute warning', 'End Period', 'End of Half', 'End of Game']) check(`football drops ${t}`, !P.inFeed(play({ type: t }), 'football', false));
+  for (const t of ['End of Regulation', 'End Period', 'End Game', 'End of Half']) check(`football and basketball drop ${t}`, !P.inFeed(play({ type: t }), 'football', false) && !P.inFeed(play({ type: t }), 'basketball', false));
   for (const t of ['Substitution', 'Full Timeout', 'OfficialTVTimeOut']) check(`basketball drops ${t}`, !P.inFeed(play({ type: t }), 'basketball', false));
   check('Scores keeps scoring plays only', P.inFeed(play({ scoring: true }), 'football', true) && !P.inFeed(play({ turnover: true }), 'football', true));
   check('  …and soccer’s cards', P.inFeed(play({ type: 'Red Card' }), 'soccer', true) && !P.inFeed(play({ type: 'Substitution' }), 'soccer', true));
@@ -285,7 +326,7 @@ const ticket = (over = {}) => ({
     eq('newest first', [clocks[0], clocks.at(-1)], ['Q3 8:41', 'Q1 15:00']);
     check('no bookkeeping on it', !texts(body, 'play-text').some((t) => /timeout|warning|END QUARTER/i.test(t)));
     check('a score prints on scoring plays only', texts(body, 'play-score').length === 5, texts(body, 'play-score').join());
-    check('a swing prints on green and red bold rows only', body.querySelectorAll('.play').every((r) => !!r.querySelector('.play-swing') === (r.className.includes('play-bold') && /play-(good|bad)/.test(r.className))));
+    check('a swing prints on green and red scoring rows only', body.querySelectorAll('.play').every((r) => !!r.querySelector('.play-swing') === (r.className.includes('play-bold') && /play-(good|bad)/.test(r.className) && !!r.querySelector('.play-score'))));
 
     // Everything the reader chose survives a refetch.
     click(rows()[1]);
@@ -350,6 +391,48 @@ const ticket = (over = {}) => ({
     await settle();
     check('baseball: head, tickets, need line — no feed, no chart', texts(ball.opened[0].body, 'gs-need')[0] === 'ELM to win · up 3' && !ball.opened[0].body.querySelector('.gs-feed') && !ball.opened[0].body.querySelector('.gs-chart'));
     ball.opened[0].teardown();
+  }
+  {
+    // B50 + B51, drawn: a turnover, a turnover that scores, and the last whistle.
+    const plays = [
+      play({ id: '1', away: 7, clock: '9:00', scoring: true, type: 'Rushing Touchdown' }),
+      play({ id: '2', away: 7, clock: '8:00', turnover: true, teamId: 'H1', type: 'Pass Interception Return', text: 'taken' }),
+      play({ id: '3', away: 7, clock: '7:00', turnover: true, teamId: 'A1', type: 'Fumble Recovery (Opponent)', text: 'lost' }),
+      play({ id: '4', away: 14, clock: '6:00', turnover: true, scoring: true, teamId: 'H1', type: 'Interception Return Touchdown', text: 'both' }),
+    ];
+    const over = game({ state: 'post', detail: 'Final', home: { abbr: 'OAK', score: 0 }, away: { abbr: 'ELM', score: 14 } });
+    const lastY = async (t) => {
+      const b = board({ tickets: [ticket(t)], games: new Map([['g1', over]]), summary: { ...fbSummary, teams: TEAMS, plays, status: { state: 'post', period: null, clock: '' } } });
+      click(b.root.querySelector('.bets-tap'));
+      await settle();
+      const { body, teardown } = b.opened[0];
+      const d = body.querySelectorAll('.gs-line')[0].getAttribute('d');
+      teardown();
+      return { body, points: d.match(/[ML]/g).length, y: Number(d.trim().split(/[ ,]/).at(-1)) };
+    };
+    const won = await lastY({});
+    const lost = await lastY({ side: 'home', line: 3.5 });
+    const push = await lastY({ line: -14 });
+    eq('a win ends at the top, a loss at the foot, a push where the replay left it', [won.points, lost.points, push.points, won.y, lost.y], [6, 6, 5, 10, 100]);
+    const row = (text) => won.body.querySelectorAll('.play').find((r) => r.querySelector('.play-text').textContent === text);
+    eq('a turnover is bold, toned, no number', ['taken', 'lost'].map((t) => [row(t).className, !!row(t).querySelector('.play-swing')]), [['play play-bold play-good', false], ['play play-bold play-bad', false]]);
+    check('one that scores prints its swing', /^\+\d+$/.test(row('both').querySelector('.play-swing').textContent));
+  }
+  {
+    // B53: `press` is what a finger sends; a mouse sends no touch at all.
+    const b = board({ tickets: [ticket()], games: new Map([['g1', game()]]), summary: fbSummary });
+    const card = b.root.querySelector('.bets-tap');
+    const send = (type, e = {}) => (card.listeners[type] || []).forEach((f) => f({ stopPropagation() {}, preventDefault() {}, ...e }));
+    const press = (ms) => { send('pointerdown'); send('touchstart', { timeStamp: 1000 }); send('touchend', { timeStamp: 1000 + ms }); };
+    press(500); send('click');
+    eq('a click after a 500 ms touch opens nothing', b.opened.length, 0);
+    press(120); send('click');
+    eq('a short tap opens it', b.opened.length, 1);
+    press(700); send('pointerdown'); send('click');
+    eq('a mouse click after a long press the browser sent no click for', b.opened.length, 2);
+    press(700); send('keydown', { key: 'Enter' });
+    eq('the keyboard is never held back', b.opened.length, 3);
+    b.opened.forEach((o) => o.teardown());
   }
   {
     const hostile = { ...fbSummary, plays: [play({ text: '<img src=x onerror=alert(1)>', id: 'x' })] };

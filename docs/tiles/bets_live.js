@@ -120,6 +120,7 @@ import {
   paceLine,
   pricedPlays,
   replay,
+  endOnResult,
   swingAt,
   swingText,
   withSoccerScores,
@@ -127,6 +128,7 @@ import {
   soccerIndex,
   inFeed,
   boldTone,
+  turnoverTone,
   namesPlayer,
   faintTone,
   playEmoji,
@@ -1093,6 +1095,7 @@ function sortCards(cards) {
 let latest = { tickets: [], grades: null, games: null };
 
 const FEED_ROWS = 40;
+const LONG_PRESS_MS = 500; // the shell's, app.js
 const CHART = { w: 340, h: 110, px: 6, py: 10 };
 
 const sheetTitle = (game) => `${game.away.abbr} @ ${game.home.abbr}`;
@@ -1101,6 +1104,9 @@ const sheetTitle = (game) => `${game.away.abbr} @ ${game.home.abbr}`;
  * Make a node a button to a finger, a keyboard and a screen reader. A role
  * rather than a <button>: a <button> swallows the shell's long-press-to-Explain,
  * which every tile owes, and this covers most of the card.
+ *
+ * B53: a touch held as long as the shell's long press has opened Explain, so
+ * the click that ends it is ignored. A new press of any kind starts clean.
  */
 function tappable(node, open) {
   node.classList.add('bets-tap');
@@ -1110,7 +1116,18 @@ function tappable(node, open) {
     if (e && e.stopPropagation) e.stopPropagation();
     open();
   };
-  node.addEventListener('click', go);
+  let since = 0;
+  let held = false;
+  node.addEventListener('pointerdown', () => { held = false; });
+  node.addEventListener('touchstart', (e) => { since = e.timeStamp; held = false; }, { passive: true });
+  node.addEventListener('touchend', (e) => { held = e.timeStamp - since >= LONG_PRESS_MS; });
+  node.addEventListener('click', (e) => {
+    if (held) {
+      held = false;
+      return;
+    }
+    go(e);
+  });
   node.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     if (e.preventDefault) e.preventDefault();
@@ -1183,7 +1200,8 @@ function chanceChart(items, chosen, series, points, game) {
     const g = at(vals);
     const tone = coverBar(chosen.ticket, chosen.grade, game).tone;
     let big = null;
-    vals.forEach((_, i) => {
+    points.forEach((_, j) => {
+      const i = j + 1; // a play's entry; the result at the end (B51) is not one
       const s = swingAt(vals, i);
       if (s && (!big || Math.abs(s) > Math.abs(big.s))) big = { i, s };
     });
@@ -1226,15 +1244,15 @@ function playRow(play, score, swing, item, teams, league) {
   const sport = sportOf(league);
   const star = !!item && namesPlayer(play, item.ticket, item.leg);
   const big = play.scoring || play.turnover === true;
-  const bold = big ? boldTone(swing) : null;
-  const faint = bold ? null : star ? 'good' : big || !item || item.leg ? null : faintTone(play, item.ticket, teams, sport);
+  const bold = play.scoring ? boldTone(swing) : big && item ? turnoverTone(play, item.ticket, teams) : null;
+  const faint = bold ? null : star && (play.scoring || !big) ? 'good' : big || !item || item.leg ? null : faintTone(play, item.ticket, teams, sport);
   const cls = bold ? ` play-bold play-${bold}` : faint ? ` play-faint play-${faint}` : big ? ' play-bold' : '';
   return el('div', { cls: `play${cls}` }, [
     el('span', { cls: 'play-emoji', attrs: { 'aria-hidden': 'true' }, text: `${star ? '⭐' : ''}${playEmoji(play, sport)}` }),
     el('span', { cls: 'play-clock', text: [periodLabel(league, play.period), play.clock].filter(Boolean).join(' ') }),
     el('span', { cls: 'play-text', text: play.text }),
     score ? el('span', { cls: 'play-score', text: score }) : null,
-    bold ? el('span', { cls: 'play-swing', text: swingText(swing) }) : null,
+    bold && play.scoring ? el('span', { cls: 'play-swing', text: swingText(swing) }) : null,
   ]);
 }
 
@@ -1325,7 +1343,7 @@ function gameSheet(id, league, fetchSummary) {
           const points = sport === 'soccer' ? soccerMinutes(plays, summary.status) : pricedPlays(plays);
           const series = new Map();
           for (const it of items) {
-            const vals = it.leg ? null : replay(it.ticket, game, points);
+            const vals = it.leg ? null : endOnResult(replay(it.ticket, game, points), summary.status, it.grade);
             if (vals) series.set(it.key, vals);
           }
           const chart = chanceChart(items, item, series, points, game);
