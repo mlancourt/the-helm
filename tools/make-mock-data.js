@@ -681,6 +681,73 @@ function hunterSnapshot(kind) {
   return snap;
 }
 
+/** A Central wall time on a Central date → the instant the engine stamps: whichever offset reads back as the same wall time. */
+function ctUtc(ymd, hhmm) {
+  const at = ['-05:00', '-06:00'].map((o) => new Date(`${ymd}T${hhmm}:00${o}`)).find((d) => CT_STAMP.format(d).endsWith(`${hhmm}`));
+  return at.toISOString().replace('.000Z', 'Z');
+}
+
+/**
+ * calendar (Calendar-Agenda-Spec, Contract delta): eight days, UTC stamps on
+ * the timed events, the countdowns and the moon. Every event, place and count
+ * is invented; the counts float a fixed distance ahead so none goes stale.
+ */
+function calendarPayload(kind) {
+  const timed = (i, time_ct, end_ct, title, cal, location = null) => {
+    const date = addDays(TODAY, i);
+    return { date, time_ct, end_ct, start_utc: ctUtc(date, time_ct), end_utc: ctUtc(date, end_ct), all_day: false, title, location, cal, source: 'Invented' };
+  };
+  const allDay = (i, title, cal) => ({ date: addDays(TODAY, i), time_ct: null, end_ct: null, all_day: true, title, location: null, cal, source: 'Invented' });
+  const count = (kind_, name, emoji, days_out) => ({ kind: kind_, name, emoji, date: addDays(TODAY, days_out), days_out });
+  const away = kind === 'trip-now';
+  const events = kind === 'empty' ? [] : [
+    ...(away ? [0, 1, 2, 3, 4].map((i) => allDay(i, '✈️ Mock Island', 'family')) : []),
+    timed(0, '08:30', '09:00', 'Standup — shop floor', 'wss'),
+    timed(0, '12:00', '13:00', 'Lunch w/ parts rep', 'wss', 'The Invented Diner'),
+    timed(0, '17:45', '18:30', "Nora's practice pickup", 'family', 'Mock Fieldhouse'),
+    timed(0, '22:30', '23:30', 'Call the imaginary night crew', 'wss'),
+    timed(1, '09:00', '11:00', 'Deep work block', 'wss'),
+    timed(1, '14:00', '15:30', 'Service call — Cedar Ridge', 'wss', '12 Nonexistent Rd'),
+    timed(1, '19:00', '21:00', 'Family movie night', 'family'),
+    allDay(3, 'No school (invented)', 'family'),
+    timed(4, '10:15', '11:00', 'Dentist who does not exist', 'family'),
+    timed(7, '18:00', '20:00', 'Made-up league banquet', 'family', 'Mock Village Hall'),
+  ];
+  const all = [count('date', 'Mock Pie Day', '🥧', 9), count('off', 'Thanksgiving', '🦃', 12), count('off', 'Invented Eve', '🎄', 41),
+    ...(away ? [] : [count('trip', 'Mock Island', '✈️', 58)]), count('date', 'Pretend Opener', '🎣', 133)];
+  const face = ['off', 'trip', 'date'].map((k) => all.find((c) => c.kind === k)).filter(Boolean);
+  const data = {
+    today: todayWords(TODAY),
+    holiday: { name: 'Thanksgiving', emoji: '🦃', date: addDays(TODAY, 12), days_out: 12 },
+    moon: { phase: 'Waning gibbous' },
+    days: Array.from({ length: 8 }, (_, i) => {
+      const date = addDays(TODAY, i);
+      return { date, label: ['Today', 'Tomorrow'][i] || ctLabel(date), events: events.filter((e) => e.date === date) };
+    }),
+    countdowns: { face, all, trip_now: away ? { name: 'Mock Island', day: 3, of: 7 } : null },
+  };
+  if (kind !== 'old') return data;
+  // An engine from before the agenda: two days, no stamps, none of the new keys.
+  const { today, holiday } = data;
+  const days = data.days.slice(0, 2).map((d) => ({ ...d, events: d.events.map(({ start_utc, end_utc, ...e }) => e) }));
+  return { today, holiday, days };
+}
+
+/** The agenda's other faces: a lane stale or gone (CA15), an empty day, a trip under way, an older payload. */
+function agendaSnapshot(kind) {
+  const snap = snapshot();
+  const [lane, how] = { cal: ['calendar'], rem: ['reminders'], town: ['local_events'] }[kind.split('-')[0]]?.concat(kind.split('-')[1]) || [];
+  if (how === 'stale') Object.assign(snap.tiles[lane], { status: 'stale', error: 'an invented feed did not answer' });
+  if (how === 'gone') snap.tiles[lane] = { ...tile('DAILY', null, 'error'), error: 'the invented source is missing' };
+  if (kind === 'empty') {
+    snap.tiles.reminders.data.items = [];
+    snap.tiles.local_events.data.days = [];
+  }
+  if (!lane) snap.tiles.calendar = tile('DAILY', calendarPayload(kind));
+  return snap;
+}
+const AGENDA_KINDS = ['cal-stale', 'cal-gone', 'rem-stale', 'rem-gone', 'town-stale', 'town-gone', 'empty', 'trip-now', 'old'];
+
 function openItemsSnapshot(kind) {
   const snap = snapshot();
   const status = kind === 'error' ? 'error' : kind === 'stale' ? 'stale' : 'ok';
@@ -1464,31 +1531,8 @@ function snapshot() {
       // (see app.js), so the mock lands on the fallback path by construction.
       weather: tile('LIVE', weatherPayload()),
 
-      // v1.32.0 (Calendar-Tile-Spec K2/K3): the engine's words for today and
-      // its count to the next day off. The holiday is invented and floats a
-      // fixed 12 days out, so the mock never goes stale on a real date.
-      calendar: tile('DAILY', {
-        today: todayWords(TODAY),
-        holiday: { name: 'Thanksgiving', emoji: '🦃', date: addDays(TODAY, 12), days_out: 12 },
-        days: [
-          {
-            date: TODAY,
-            events: [
-              { time_ct: '08:30', title: 'Standup — shop floor', cal: 'wss' },
-              { time_ct: '12:00', title: 'Lunch w/ parts rep', cal: 'wss' },
-              { time_ct: '17:45', title: "Nora's practice pickup", cal: 'family' },
-            ],
-          },
-          {
-            date: TOMORROW,
-            events: [
-              { time_ct: '09:00', title: 'Deep work block', cal: 'wss' },
-              { time_ct: '14:00', title: 'Service call — Cedar Ridge', cal: 'wss' },
-              { time_ct: '19:00', title: 'Family movie night', cal: 'family' },
-            ],
-          },
-        ],
-      }),
+      // The one agenda — invented events and countdowns (calendarPayload above).
+      calendar: tile('DAILY', calendarPayload()),
 
       // Lake Country. Every village, venue, band and festival below is
       // invented; the shape is the engine's (L3/L5) and the links go nowhere.
@@ -1509,6 +1553,7 @@ function snapshot() {
               {
                 date: TODAY,
                 time: '05:30 PM - 08:30 PM',
+                time_ct: '17:30',
                 title: 'Bands on the Mock Beach — The Invented Tides',
                 venue: 'Mock Lakefront Bandshell',
                 address: '100 Made Up Ave, Mockville, WI 53000',
@@ -1520,6 +1565,7 @@ function snapshot() {
               {
                 date: TODAY,
                 time: '06:00 PM - 09:00 PM',
+                time_ct: '18:00',
                 title: 'Village Green Beer Garden',
                 venue: 'Mock Village Green',
                 address: '7 Fictional St, Mockville, WI 53000',
@@ -1537,6 +1583,7 @@ function snapshot() {
               {
                 date: TOMORROW,
                 time: '10:00 AM - 10:00 PM',
+                time_ct: '10:00',
                 title: 'Mock Harvest Fallfest',
                 venue: 'Invented County Fairgrounds',
                 address: 'W000 County Road Nowhere, Mockville, WI 53000',
@@ -1555,6 +1602,7 @@ function snapshot() {
                 date: addDays(TODAY, 2),
                 // No time: an all-day listing, which must not print a stray separator.
                 time: '',
+                time_ct: null,
                 title: 'Summer Farmers Market',
                 venue: '155 Fictional Ave',
                 address: '155 Fictional Ave, Mockville, WI 53000',
@@ -1566,6 +1614,7 @@ function snapshot() {
               {
                 date: addDays(TODAY, 2),
                 time: '10:00 AM - 10:00 PM',
+                time_ct: '10:00',
                 title: 'Mock Harvest Fallfest',
                 venue: 'Invented County Fairgrounds',
                 address: 'W000 County Road Nowhere, Mockville, WI 53000',
@@ -1583,6 +1632,7 @@ function snapshot() {
               {
                 date: addDays(TODAY, 3),
                 time: '11:00 AM - 06:00 PM',
+                time_ct: '11:00',
                 title: 'Mock Harvest Fallfest',
                 venue: 'Invented County Fairgrounds',
                 address: 'W000 County Road Nowhere, Mockville, WI 53000',
@@ -1594,6 +1644,7 @@ function snapshot() {
               {
                 date: addDays(TODAY, 3),
                 time: '01:00 PM - 03:00 PM',
+                time_ct: '13:00',
                 title: 'Rally for Made-Up Vets',
                 venue: 'Mock Memorial Park',
                 address: '1 Nonexistent Pkwy, Mockford, WI 53000',
@@ -1611,6 +1662,7 @@ function snapshot() {
               {
                 date: addDays(TODAY, 6),
                 time: '07:00 PM - 09:00 PM',
+                time_ct: '19:00',
                 title: 'Fireworks Over the Fictional Lake',
                 venue: 'Mock Lakefront Bandshell',
                 address: '100 Made Up Ave, Mockville, WI 53000',
@@ -3619,6 +3671,8 @@ const MODES = [
   ['--hunter-none', () => hunterSnapshot('none')],
   ['--hunter-one', () => hunterSnapshot('one')],
   ['--hunter-text-only', () => hunterSnapshot('text-only')],
+  // The agenda's other faces (Calendar-Agenda-Spec CA10, CA12, CA15). The default snapshot carries a busy day in all three lanes.
+  ...AGENDA_KINDS.map((k) => [`--cal-${k}`, () => agendaSnapshot(k)]),
   ['--oi-one-empty', () => openItemsSnapshot('one-empty')],
   ['--oi-overdue', () => openItemsSnapshot('overdue')],
   ['--oi-untagged', () => openItemsSnapshot('untagged')],

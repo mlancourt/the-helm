@@ -43,6 +43,7 @@ tools/fixtures/         real ESPN payloads, captured for the grader tests
 tools/test-fmt.js       date/format unit tests, run across four timezones
 tools/test-sw.js        service worker caching-policy + precache-parity tests
 tools/test-tiles.js     every render module, incl. hostile payloads (DOM shim)
+tools/test-calendar.js  the one agenda: events, reminders and town events on one tile
 tools/test-weather.js   the weather tile: fold, tiers, clock, radar, fallback
 tools/dom-shim.js       the 60-line DOM both tile test files render into
 tools/test-ask.js       the /ask route, against a fake KV and a stubbed model
@@ -1196,7 +1197,8 @@ Matt's screen, not in a build transcript. It bills one real model call.
 The Worker validates only that the body parses and carries `schema`. Everything
 else is the page's problem, and the page tolerates schema growth: an unknown
 tile id renders as a generic key/value card, a registered tile missing from the
-snapshot renders as an empty grey card.
+snapshot renders as an empty grey card. `reminders` and `local_events` are data the
+`calendar` tile draws, so they have no card of their own.
 
 Tiles in the contract today: `bets_live`, `today_games`, `weather`, `cards`,
 `newsstand`, `entertainment`, `calendar`, `local_events`, `reminders`, `dinner`,

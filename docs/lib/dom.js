@@ -89,9 +89,8 @@ export function empty(text) {
  *
  * The shell draws this when a snapshot carries a tile no module claims, so
  * schema growth never blanks a card. It lives here rather than in app.js
- * because a module can need it too — `local_events` falls back to it when its
- * own payload arrived in `status: error` and there is no shape left to lay
- * out. One definition, so the two paths cannot drift into two different ideas
+ * because a module can need it too — `calendar` falls back to it when all
+ * three of its payloads are gone and there is nothing left to lay out. One definition, so the two paths cannot drift into two different ideas
  * of what a tile with no render looks like.
  */
 export function genericCard(body, tile) {

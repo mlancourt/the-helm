@@ -22,6 +22,9 @@
  * ctx.weather MUST declare it here, or it only updates on the 5-minute
  * snapshot refresh.
  *
+ * `dataOnly` marks a snapshot tile another tile draws: the shell gives it no
+ * card at all, present or missing (Calendar-Agenda-Spec CA1).
+ *
  * Rule 9 — the page tolerates schema growth in both directions:
  *   - a snapshot tile with no entry here renders as a generic key/value card
  *   - an entry here missing from the snapshot renders as an empty grey card
@@ -40,9 +43,12 @@ export const REGISTRY = {
   // sheet as the Draft face. Position 7 (HS1; 5 from WT13 until then):
   // straight under Hunter, above Calendar.
   yeoman: { band: 'ASK', position: 7, module: './tiles/yeoman.js', title: 'Comms' },
-  calendar: { band: 'DAILY', position: 10, module: './tiles/calendar.js', title: '📅 Calendar' },
-  reminders: { band: 'DAILY', position: 20, module: './tiles/reminders.js', title: '📋 Reminders' },
-  // The morning brief, straight under Reminders and above Dinner. Slotted in
+  // The one agenda (Calendar-Agenda-Spec CA1): it draws the next two as well,
+  // and its day headers read the weather band's week.
+  calendar: { band: 'DAILY', position: 10, module: './tiles/calendar.js', title: '📅 Calendar', feed: 'weather' },
+  reminders: { band: 'DAILY', dataOnly: true },
+  local_events: { band: 'DAILY', dataOnly: true },
+  // The morning brief, above Dinner. Slotted in
   // at 25 without touching a single other number — which is what the tens
   // were for (ruling, 2026-09-20).
   captains_log: { band: 'DAILY', position: 25, module: './tiles/captains_log.js', title: "⚓ Captain's Log" },
@@ -63,7 +69,6 @@ export const REGISTRY = {
   weather: { band: 'LIVE', position: 40, module: './tiles/weather.js', title: 'Weather', feed: 'weather' },
   newsstand: { band: 'HOURLY', position: 50, module: './tiles/newsstand.js', title: '📰 Newsstand' },
   entertainment: { band: 'DAILY', position: 60, module: './tiles/entertainment.js', title: 'Entertainment' },
-  local_events: { band: 'DAILY', position: 70, module: './tiles/local_events.js', title: 'Lake Country' },
   today_games: { band: 'LIVE', position: 80, module: './tiles/today_games.js', title: "Today's Games", feed: 'live' },
   bets_live: { band: 'LIVE', position: 90, module: './tiles/bets_live.js', title: 'Open Bets', feed: 'live' },
   // The look-back to `bets_live`'s sweat, and directly under it.

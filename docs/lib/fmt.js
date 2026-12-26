@@ -100,7 +100,7 @@ export function dayLabel(ymd, today = ctToday()) {
  * Days-until -> the chip a due thing wears: {text, tone}, or null when there
  * is no date to count from.
  *
- * `reminders` wears this, and so does anything else whose urgency genuinely
+ * The calendar's reminders wear this, and so does anything else whose urgency genuinely
  * rises as the date closes. One definition, so two such tiles never disagree
  * about whether three days out is amber.
  *

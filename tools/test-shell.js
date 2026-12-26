@@ -360,11 +360,11 @@ console.log('\nsubhead never contains me.name');
   check('it is a woff2', /^wOF2/.test(Buffer.from(b64, 'base64').subarray(0, 4).toString('latin1')));
   check('the face declares a fallback-friendly display', /font-display:\s*swap/.test(faces[0] || ''));
   check('the wordmark names a system fallback after it', /\.wordmark\s*\{[\s\S]*?font-family:[^;]*sans-serif/.test(CSS));
-  // WT15/CM2/HS4: the face reaches two card titles — Hunter and Comms — and it still names a
+  // WT15/CM2/HS4/CA3: the face reaches three card titles — Calendar, Hunter and Comms — and it still names a
   // system fallback, so a corrupt blob leaves the title readable.
   check(
-    "the Hunter and Comms titles are set in 'Helm Display' with a sans-serif fallback",
-    /\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Display',[^;]*sans-serif/.test(CSS)
+    "the Calendar, Hunter and Comms titles are set in 'Helm Display' with a sans-serif fallback",
+    /\.card\[data-tile="calendar"\] \.card-title,\s*\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Display',[^;]*sans-serif/.test(CSS)
   );
   check('the face is not applied to body text', !/^\s*(html, body|body)\s*\{[^}]*Helm Display/m.test(CSS));
 
@@ -396,8 +396,8 @@ console.log('\nsubhead never contains me.name');
     const REG = read('docs', 'tiles', '_registry.js');
 
     const ORDER = [
-      'hunter', 'yeoman', 'calendar', 'reminders', 'captains_log', 'open_items', 'doc', 'nutrition', 'dinner', 'weather', 'newsstand',
-      'entertainment', 'local_events', 'today_games', 'bets_live', 'bets_ledger',
+      'hunter', 'yeoman', 'calendar', 'captains_log', 'open_items', 'doc', 'nutrition', 'dinner', 'weather', 'newsstand',
+      'entertainment', 'today_games', 'bets_live', 'bets_ledger',
       'cards', 'purser_due', 'wss_tape', 'wss_traffic', 'wss_ap', 'wss_invoices', 'wss_gm', 'ship_status',
     ];
 
@@ -426,12 +426,14 @@ console.log('\nsubhead never contains me.name');
     // Hunter (2026-12-21, Hunter-Messages-Spec Part 3) is the eleventh, at 7
     // straight after Comms (5, an insert) and before Calendar (10). The two
     // swapped on 2026-12-26 (Hunter-Station-Spec HS1): Hunter 5, Comms 7.
+    // Reminders (20) and Lake Country (70) left the board on 2026-12-26: the
+    // calendar draws them (Calendar-Agenda-Spec CA1). Their tens stay empty.
     const INSERTS = { hunter: 5, yeoman: 7, captains_log: 25, open_items: 26, doc: 27, nutrition: 28, wss_traffic: 132, wss_ap: 134, wss_invoices: 135, wss_gm: 136 };
     const anchored = (id) => REGISTRY[id].position % 10 === 0 || id in INSERTS;
 
     // -- the registry ------------------------------------------------------
     const onBoard = Object.entries(REGISTRY)
-      .filter(([id]) => id !== 'ask')
+      .filter(([id, e]) => id !== 'ask' && !e.dataOnly)
       .sort((a, b) => a[1].position - b[1].position)
       .map(([id]) => id);
 
@@ -444,7 +446,7 @@ console.log('\nsubhead never contains me.name');
     );
     check(
       'every tile that has not been inserted between two others is still on a ten',
-      ORDER.filter((id) => !(id in INSERTS)).every((id, i) => REGISTRY[id].position === (i + 1) * 10),
+      ORDER.filter((id) => !(id in INSERTS)).every((id) => REGISTRY[id].position % 10 === 0),
       ORDER.filter((id) => !(id in INSERTS)).map((id) => REGISTRY[id]?.position).join(' ')
     );
     for (const [id, pos] of Object.entries(INSERTS)) {
@@ -618,6 +620,24 @@ console.log('\nsubhead never contains me.name');
       // by id, not by index — Comms is near the top and an ASK tile is never "missing"
       /Not in this snapshot\./.test(boardEl.querySelectorAll('.grid')[0].childNodes[ORDER.indexOf('calendar')].textContent)
     );
+
+    {
+      // CA1: reminders and local_events are data the calendar draws. No card of
+      // any kind — not a generic one, not a grey "missing" one — in any snapshot.
+      const DATA_ONLY = ['reminders', 'local_events'];
+      const idsOn = () => boardEl.querySelectorAll('.grid')[0].childNodes.map((c) => c.getAttribute('data-tile'));
+      const full = fullSnapshot();
+      const without = (...ids) => ({ ...full, tiles: Object.fromEntries(Object.entries(full.tiles).filter(([id]) => !ids.includes(id))) });
+      check('CA1: the registry marks exactly the two', Object.keys(REGISTRY).filter((id) => REGISTRY[id].dataOnly).sort().join() === 'local_events,reminders');
+      for (const [name, snap] of [['both present', full], ['reminders missing', without('reminders')], ['local_events missing', without('local_events')], ['both missing', without(...DATA_ONLY)], ['an older snapshot', thin]]) {
+        shellState.snapshot = snap;
+        renderAll();
+        check(`CA1: ${name} — no card for either, the rest in order`, idsOn().join(' ') === ORDER.join(' '), idsOn().join(' '));
+      }
+      check('CA1: the payloads are left where they are', DATA_ONLY.every((id) => !!full.tiles[id]));
+      shellState.snapshot = thin;
+      renderAll();
+    }
 
     // The tile teardown seam, run for real: what the last board started is
     // stopped before the next one, and one that throws cannot stop the board.

@@ -329,7 +329,7 @@ global.Audio = FakeAudio;
   console.log('\nno card but this one draws a control');
   {
     const board = snap();
-    const ids = Object.keys(REGISTRY).filter((id) => id !== 'ask');
+    const ids = Object.keys(REGISTRY).filter((id) => REGISTRY[id].module && id !== 'ask');
     const drew = [];
     for (const id of ids) {
       const tile = board.tiles[id];
@@ -372,8 +372,8 @@ global.Audio = FakeAudio;
     check('HS2: every --hunter use is :root or under his card or his sheet', uses.length >= 3 && uses.every((x) => x.sel === ':root' || inScope(x.sel)), uses.map((x) => x.sel).join(' | '));
     check('  --hunter is #5fd4e6', /--hunter: #5fd4e6;/.test(rules.find((x) => x.sel === ':root').body));
     const lamps = rules.filter((x) => /--lamp:/.test(x.body)).map((x) => `${x.sel} ${x.body.match(/--lamp: ([^;]+);/)[1]}`);
-    check('  --lamp is set on the two stations only, each to its own', lamps.join('|') === '.card[data-tile="hunter"] var(--hunter)|.card[data-tile="yeoman"] var(--wren)', lamps.join('|'));
-    const loose = rules.filter((x) => /var\(--lamp\)/.test(x.body) && !x.sel.split(',').every((p) => /^\.card\[data-tile="(hunter|yeoman)"\]|^\.hunter-/.test(p.trim())));
+    check('  --lamp is set on the three bracketed cards only, each to its own', lamps.join('|') === '.card[data-tile="hunter"] var(--hunter)|.card[data-tile="calendar"] var(--text)|.card[data-tile="yeoman"] var(--wren)', lamps.join('|'));
+    const loose = rules.filter((x) => /var\(--lamp\)/.test(x.body) && !x.sel.split(',').every((p) => /^\.card\[data-tile="(calendar|hunter|yeoman)"\]|^\.hunter-/.test(p.trim())));
     check('  and read only by them', loose.length === 0, loose.map((x) => x.sel).join(' | '));
     const frame = rules.find((x) => /::before$/.test(x.sel) && x.sel.includes('[data-tile="hunter"]') && /clip-path/.test(x.body));
     check('HS3: four 12px brackets, 2px, in the lamp colour, one shared rule', !!frame && frame.sel.includes('[data-tile="yeoman"]') && /border: 2px solid var\(--lamp\)/.test(frame.body)

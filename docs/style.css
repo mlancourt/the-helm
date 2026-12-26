@@ -15,17 +15,17 @@
    raw, so it costs less than the icons and arrives with the stylesheet, which
    means no flash of a substituted wordmark on one bar of LTE.
 
-   It carries TWENTY-SEVEN characters and no more — T h e H l m v, a space, a
-   full stop, the ten digits, C O M S (v1.60.0, CM2) and U N E R (v1.67.0,
-   HS4). Enough for "The Helm", a version string and two card titles — Hunter
-   and Comms, set uppercase — and
+   It carries THIRTY characters and no more — T h e H l m v, a space, a
+   full stop, the ten digits, C O M S (v1.60.0, CM2), U N E R (v1.67.0, HS4)
+   and A L D (v1.68.0, CA3). Enough for "The Helm", a version string and three
+   card titles — Hunter, Comms and Calendar, set uppercase — and
    nothing else. Every other glyph falls through to the system stack mid-word,
-   which is why this face reaches the wordmark and those two titles alone and
+   which is why this face reaches the wordmark and those three titles alone and
    must never reach body text. (The digits are currently unused; see
    .version-chip below for why.) */
 @font-face {
   font-family: 'Helm Display';
-  src: url(data:font/woff2;base64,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) format('woff2');
+  src: url(data:font/woff2;base64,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) format('woff2');
   font-weight: 600;
   font-style: normal;
   /* swap, not block: if the blob is ever corrupted the wordmark must still
@@ -102,8 +102,8 @@
    not tokens. It governs TEXT: nothing a person reads is under 11 or on a
    half pixel. One size is off it by ruling: the weather tile's temperature,
    60 (WF11). Set by eye and off the scale on purpose: glyph sizes (emoji,
-   dots, the × and ↻), text inside an SVG, and the two display-face titles
-   (the wordmark; Hunter and Comms). Control sizes, not type (HS15): Hunter's
+   dots, the × and ↻), text inside an SVG, and the display-face titles
+   (the wordmark; Hunter, Comms and Calendar). Control sizes, not type (HS15): Hunter's
    56px transmit button and the 12px frame brackets. Bars and tracks 2–3px tall keep literal radii — that
    is geometry, not a corner. */
 
@@ -316,19 +316,22 @@ button:active:not(:disabled) { opacity: 0.6; }
   color: var(--brass);
 }
 
-/* The two stations: Comms (WT14/WT15) and Hunter (HS2–HS4). Every other card
-   wears the accent in the system face; these two wear their own lamp, the
-   ship's wordmark face and a bracketed frame. `--lamp` is whichever one the
-   card carries. */
+/* The two stations: Comms (WT14/WT15) and Hunter (HS2–HS4), and the Calendar
+   (CA2/CA3), whose lamp is plain --text. Every other card wears the accent in
+   the system face; these wear their own lamp, the ship's wordmark face and a
+   bracketed frame. `--lamp` is whichever one the card carries. */
 .card[data-tile="hunter"] { --lamp: var(--hunter); }
+.card[data-tile="calendar"] { --lamp: var(--text); }
 .card[data-tile="yeoman"] { --lamp: var(--wren); background: color-mix(in srgb, var(--wren) 6%, var(--bg-raise)); }
 
 /* The frame (HS3, HS14): a plain line, and brackets on its corners — one
-   lamp-coloured border cut down to four 12px squares, the same on both
+   lamp-coloured border cut down to four 12px squares, the same on all three
    (Comms took all four in v1.67.1, Matt: to match Hunter's).
    The corner steps in to --r-sm so a 12px arm has a straight run past it. */
+.card[data-tile="calendar"],
 .card[data-tile="hunter"],
 .card[data-tile="yeoman"] { position: relative; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.card[data-tile="calendar"]::before,
 .card[data-tile="hunter"]::before,
 .card[data-tile="yeoman"]::before {
   content: '';
@@ -356,9 +359,10 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card-readout { min-width: 0; font-size: 11px; line-height: 1.4; text-align: right; }
 .card-readout:empty { display: none; }
 
+.card[data-tile="calendar"] .card-title,
 .card[data-tile="hunter"] .card-title,
 .card[data-tile="yeoman"] .card-title {
-  /* 'Helm Display' carries the capitals of exactly these two titles (HS4, CM2; docs/fonts/README.md) */
+  /* 'Helm Display' carries the capitals of exactly these three titles (HS4, CM2, CA3; docs/fonts/README.md) */
   font-family: 'Helm Display', 'Avenir Next Condensed', 'Helvetica Neue Condensed', 'Roboto Condensed', 'Segoe UI Semibold', -apple-system, sans-serif;
   font-size: 19px;
   line-height: 1.05;
@@ -1448,42 +1452,70 @@ button:active:not(:disabled) { opacity: 0.6; }
   font-variant-numeric: tabular-nums;
 }
 
-/* --------------------------------------------------------------- calendar */
+/* --------------------------------------------------------------- calendar
 
-/* v1.32.0 (Calendar-Tile-Spec K2/K3): today's words up top, the next day off
-   at the bottom. Both are the engine's strings; neither line carries a tone. */
-.cal-today {
-  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
-  margin: 0 0 8px;
-}
-.cal-weekday {
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  color: var(--text);
-}
-.cal-date { font-size: 14px; color: var(--text-dim); }
-.cal-holiday {
-  margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line-soft);
-  font-size: 13px; color: var(--text-dim);
-}
-.cal-day {
-  font-size: 11px;
-  color: var(--text-faint); margin: 10px 0 5px;
-}
-.cal-day:first-child { margin-top: 0; }
-.cal-events { display: flex; flex-direction: column; gap: 3px; }
-.cal-event {
-  display: flex; gap: 9px; align-items: baseline;
-  padding: 5px 8px; border-radius: var(--r-md); border-left: 3px solid var(--line);
-  background: var(--bg-sink); font-size: 13px;
-}
-.cal-time { font-size: 12px; color: var(--text-faint); flex: 0 0 auto; font-variant-numeric: tabular-nums; }
-.cal-title { min-width: 0; }
-.cal-family { border-left-color: var(--good); }
-.cal-wss    { border-left-color: var(--info); }
-.cal-other  { border-left-color: var(--line); }
+   The one agenda (Calendar-Agenda-Spec): events, reminders and town events in
+   the shared bracketed frame, brackets and title in --text. The warning tone
+   is the overdue block's alone (CA6); no countdown wears one (K7). */
+.cal-face { display: flex; flex-direction: column; gap: 14px; }
+.cal-tappable { cursor: pointer; }
+.cal-tappable:focus-visible { outline: 1px solid var(--brass); outline-offset: 3px; border-radius: var(--r-sm); }
+/* The title never gives way; the longest readout beside a status pill still fits one 390px line. */
+.card[data-tile="calendar"] .card-title { flex: 0 0 auto; white-space: nowrap; }
+.cal-next { display: block; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-quiet { margin: 0; font-size: 13px; color: var(--text-faint); }
+
+.cal-today { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.cal-weekday { font-size: 28px; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; color: var(--text); }
+.cal-date { margin-top: 3px; font-size: 14px; color: var(--text-dim); }
+.cal-sky { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; min-width: 0; font-size: 12px; color: var(--text-dim); text-align: right; font-variant-numeric: tabular-nums; }
+.cal-wx { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+
+.cal-overdue { padding: 4px 10px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--warn) 18%, var(--bg-raise)); }
+.cal-late-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; font-size: 14px; line-height: 1.35; }
+.cal-late-row .cal-title { flex: 1 1 auto; }
+.cal-late { flex: 0 0 auto; font-size: 12px; line-height: 19px; color: var(--warn); white-space: nowrap; }
+
+.cal-day-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
+.cal-day-label { flex: 0 0 auto; white-space: nowrap; }
+.cal-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; font-size: 14px; line-height: 1.35; color: var(--text); text-decoration: none; }
+.cal-row + .cal-row { border-top: 1px solid var(--line-soft); }
+.cal-link:hover .cal-title { text-decoration: underline; }
+.cal-time { flex: 0 0 62px; font: 12px/19px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text-dim); white-space: nowrap; }
+.cal-mark { flex: 0 0 14px; height: 19px; font-size: 11px; line-height: 19px; text-align: center; }
+.cal-bar::before { content: ''; display: block; width: 3px; height: 15px; margin: 2px auto; border-radius: 2px; background: var(--line); }
+.cal-family::before { background: var(--good); }
+.cal-wss::before { background: var(--info); }
+.cal-ring::before { content: ''; display: block; width: 11px; height: 11px; margin: 4px auto; border: 1.5px solid var(--text-dim); border-radius: 50%; }
+.cal-overdue .cal-ring::before { border-color: var(--warn); }
+.cal-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cal-title { min-width: 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.cal-note, .cal-source { font-size: 12px; color: var(--text-faint); overflow-wrap: anywhere; }
+.cal-blurb { font-size: 13px; line-height: 1.45; color: var(--text-dim); overflow-wrap: anywhere; }
+.cal-flag { color: var(--text-dim); font-size: 12px; }
+.cal-cont { flex: 0 0 auto; padding: 1px 6px; border-radius: 999px; background: var(--bg-chip); color: var(--text-faint); font-size: 11px; white-space: nowrap; }
+.cal-more { margin-top: -8px; font-size: 12px; color: var(--text-dim); }
+
+.cal-chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.cal-chip { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 9px 8px; border-radius: var(--r-sm); background: var(--bg-chip); text-align: center; }
+.cal-chip-n { font-size: 22px; font-weight: 700; line-height: 26px; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cal-chip-words { font-size: 16px; }
+.cal-chip-name { font-size: 11px; line-height: 1.3; color: var(--text-dim); overflow-wrap: break-word; }
+
+.cal-foot { display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); white-space: nowrap; }
+.cal-later { padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; }
+.cal-full { margin-left: auto; }
+.cal-warn { color: var(--text-dim); font-size: 12px; cursor: help; }
+
+.cal-filters { display: flex; gap: 6px; margin-bottom: 14px; }
+.cal-filter { padding: 7px 13px; border: 0; border-radius: 999px; background: var(--bg-chip); color: var(--text-dim); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.cal-filter[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.cal-pane { display: flex; flex-direction: column; gap: 18px; }
+.cal-notes { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 13px; color: var(--text-faint); }
+.cal-count-row { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; font-size: 14px; }
+.cal-count-row + .cal-count-row { border-top: 1px solid var(--line-soft); }
+.cal-count-name { flex: 1 1 auto; min-width: 0; }
+.cal-count-n { flex: 0 0 84px; text-align: right; font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 
 /* ----------------------------------------------------------------- dinner */
 
@@ -2178,54 +2210,6 @@ button:active:not(:disabled) { opacity: 0.6; }
 .ent-errors { margin: 10px 0 0; font-size: 12px; color: var(--warn); }
 .ent-foot { margin: 12px 0 0; font-size: 11px; color: var(--text-faint); line-height: 1.4; }
 
-/* --------------------------------------------------------------- reminders */
-
-.rem-heading {
-  margin: 12px 0 4px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-faint);
-}
-.rem-heading:first-child { margin-top: 0; }
-.rem-group { display: flex; flex-direction: column; }
-.rem-row {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 7px 0;
-  border-bottom: 1px solid var(--line-soft);
-}
-.rem-row:last-child { border-bottom: 0; }
-/* A miss gets a rail, so the overdue block reads as a block at arm's length. */
-.rem-overdue { border-left: 2px solid var(--bad); padding-left: 8px; margin-left: -10px; }
-.rem-main { min-width: 0; }
-.rem-title-line { display: flex; gap: 5px; align-items: baseline; }
-.rem-flag { color: var(--brass); font-size: 12px; line-height: 1; flex: none; }
-.rem-title { font-size: 14px; color: var(--text); word-break: break-word; }
-.rem-meta { margin-top: 2px; font-size: 11px; color: var(--text-faint); }
-.rem-side { display: flex; gap: 5px; align-items: center; flex: none; flex-wrap: wrap; justify-content: flex-end; }
-/* v1.33.0 — the face is today + tomorrow; the rest waits behind one quiet toggle. */
-.rem-later-toggle {
-  display: inline-flex;
-  align-items: baseline;
-  margin-top: 10px;
-  padding: 4px 11px;
-  border: 1px solid var(--edge);
-  border-radius: 999px;
-  color: var(--text-dim);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  text-align: left;
-  background: var(--bg-chip);
-}
-.rem-later-toggle::after { content: '▸'; margin-left: 5px; color: var(--text-faint); }
-.rem-later-toggle[aria-expanded="true"]::after { content: '▾'; }
-.rem-later .rem-heading:first-child { margin-top: 6px; }
-
 /* ------------------------------------------------------------ ship status */
 
 .ship-block { display: flex; flex-direction: column; }
@@ -2664,101 +2648,6 @@ button:active:not(:disabled) { opacity: 0.6; }
 .refresh-btn.busy { color: var(--brass); animation: helm-spin 0.9s linear infinite; }
 @keyframes helm-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .refresh-btn.busy { animation: none; opacity: 0.6; } }
-
-/* ------------------------------------------------------- local_events ("Lake Country")
-
-   A list, not a menu — but held to the menu tiles' height by only putting
-   today and tomorrow on the board (L6). Rows are compact and wrap rather than
-   truncate: a venue is the difference between a band on the beach and a band
-   somewhere in Delafield, so it must not be the thing that gets cut. */
-
-.lc { display: flex; flex-direction: column; }
-
-.lc-day-head {
-  margin: 10px 0 2px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-faint);
-}
-.lc-day:first-child .lc-day-head { margin-top: 0; }
-
-.lc-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 5px;
-  padding: 5px 0;
-  font-size: 13px;
-  line-height: 1.35;
-  border-bottom: 1px solid var(--line-soft);
-}
-.lc-day:last-child .lc-row:last-child { border-bottom: 0; }
-
-.lc-row-link { text-decoration: none; color: inherit; -webkit-tap-highlight-color: transparent; }
-.lc-row-link:hover .lc-title { color: var(--brass); text-decoration: underline; }
-
-/* Tabular numerals so a column of start times lines up without a table. */
-.lc-time { color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.lc-title { color: var(--text); }
-.lc-venue { color: var(--text-faint); font-size: 12px; }
-/* The dot lives inside the part it introduces, so it wraps with it. */
-.lc-sep { margin-right: 4px; color: var(--text-faint); }
-
-/* Day two of a three-day fest. Small, lowercase, and never louder than the
-   title it qualifies. */
-.lc-cont {
-  margin-left: 5px;
-  padding: 1px 5px;
-  border-radius: 999px;
-  border: 1px solid var(--edge);
-  background: var(--bg-chip);
-  color: var(--text-faint);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
-}
-
-/* The way into the rest of the week. Full width, because it is the only
-   control on the tile and a phone thumb should not have to find it. */
-.lc-more {
-  display: block;
-  width: 100%;
-  margin-top: 9px;
-  padding: 7px 10px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--edge);
-  background: var(--bg-chip);
-  color: var(--text-dim);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.lc-more:hover { color: var(--text); border-color: var(--edge); }
-.lc-more:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
-
-/* status: stale — the rows are real, one of the feeds simply did not answer.
-   The mark is the whole message; the reason is in its tooltip. */
-.lc-stale { display: flex; align-items: center; gap: 6px; }
-.lc-warn { color: var(--warn); font-size: 12px; cursor: help; }
-
-/* -- the sheet: the same rows, with the room for what the board cut -- */
-
-.lc-detail .lc-row { border-bottom: 0; padding-bottom: 2px; }
-.lc-detail .lc-day-head { margin-top: 14px; }
-.lc-blurb {
-  margin: 0 0 2px;
-  font-size: 13px;
-  color: var(--text-dim);
-  line-height: 1.45;
-}
-.lc-source {
-  margin: 0 0 10px;
-  font-size: 11px;
-  color: var(--text-faint);
-}
 
 /* ------------------------------------------------------------ wss_tape ("Crew Tape")
 

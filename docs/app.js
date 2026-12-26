@@ -787,6 +787,7 @@ function renderAll() {
   for (const id of ids) {
     const entry = REGISTRY[id];
     if (id === 'ask') continue;
+    if (entry?.dataOnly) continue; // drawn by another tile (CA1)
     items.push({ id, entry, tile: tiles[id] || null });
   }
 
