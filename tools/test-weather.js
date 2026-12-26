@@ -19,7 +19,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { El } = require('./dom-shim.js');
+const { El, all } = require('./dom-shim.js');
 
 let pass = 0;
 const failures = [];
@@ -176,6 +176,7 @@ const liveState = (over = {}) => ({
   const nws = await import('../docs/live/nws.js');
   const wx = await import('../docs/tiles/weather.js');
   const band = await import('../docs/live/band.js');
+  const { wxIcon } = await import('../docs/lib/wx-icons.js');
 
   // -- W9: glyph tokens ----------------------------------------------------
   console.log('glyph tokens (W9)');
@@ -192,9 +193,39 @@ const liveState = (over = {}) => ({
   check('a night icon parses', nws.glyphToken(ICON('night', 'bkn')) === 'bkn');
   check('a null icon is not a crash', nws.glyphToken(null) === '');
   check('an unrecognisable url yields no token', nws.glyphToken('https://example.com/nope.png') === '');
-  check('a mapped token becomes its glyph', nws.glyph('tsra', { tsra: 'C' }) === 'C');
-  check('an UNKNOWN token falls back to a dot, never to a guess', nws.glyph('fzra_sleet_2030', { tsra: 'C' }) === '•');
-  check('no glyph map at all still renders a dot', nws.glyph('sct', null) === '•');
+
+  // -- WF7/WF8: the icons ---------------------------------------------------
+  console.log('\nthe icons (WF7, WF8)');
+  {
+    const name = (t, o) => (wxIcon(t, o).getAttribute('class') || '').split('wx-ico-')[1];
+    // Every token the vault's config lists, plus tornado (named by the spec).
+    const HOMES = {
+      clear: ['skc'],
+      partly: ['few', 'sct'],
+      cloud: ['bkn', 'ovc'],
+      wind: ['wind_skc', 'wind_few', 'wind_sct', 'wind_bkn', 'wind_ovc'],
+      rain: ['rain', 'rain_showers', 'rain_showers_hi'],
+      storm: ['tsra', 'tsra_sct', 'tsra_hi', 'hurricane', 'tropical_storm', 'tornado'],
+      snow: ['snow', 'blizzard'],
+      ice: ['rain_snow', 'rain_sleet', 'snow_sleet', 'fzra', 'rain_fzra', 'snow_fzra', 'sleet'],
+      fog: ['fog', 'haze', 'smoke', 'dust'],
+      thermometer: ['hot', 'cold'],
+    };
+    for (const [home, tokens] of Object.entries(HOMES)) {
+      const wrong = tokens.filter((t) => wxIcon(t).tagName !== 'svg' || name(t) !== home || !wxIcon(t).childNodes.length);
+      check(`${tokens.join(', ')} -> ${home}`, wrong.length === 0, wrong.join());
+    }
+    check('an UNKNOWN token is a plain dot, never a guess', wxIcon('fzra_sleet_2030').tagName === 'SPAN' && wxIcon('fzra_sleet_2030').textContent === '•');
+    check('so is a missing one, and an inherited property name', ['', null, undefined, 'constructor'].every((t) => wxIcon(t).textContent === '•'));
+    check('clear and partly have a night form', name('skc', { night: true }) === 'clear-night' && name('sct', { night: true }) === 'partly-night');
+    const paths = (n) => all(n).map((p) => p.getAttribute('d')).join();
+    check('and the night drawing differs from the day one', ['skc', 'sct'].every((t) => paths(wxIcon(t)) !== paths(wxIcon(t, { night: true }))));
+    check('the sun is accented, the moon is not', !!wxIcon('skc').querySelector('.wx-ico-sun') && !wxIcon('skc', { night: true }).querySelector('.wx-ico-sun'));
+    check('rain at night is still rain', name('rain', { night: true }) === 'rain');
+    const svgs = Object.values(HOMES).flat().map((t) => wxIcon(t));
+    check('one grid and one stroke weight', new Set(svgs.map((n) => `${n.getAttribute('viewBox')}|${n.getAttribute('stroke-width')}`)).size === 1);
+    check('size is honoured', wxIcon('skc', { size: 40 }).getAttribute('width') === '40');
+  }
 
   // -- W8: the day/night fold ---------------------------------------------
   console.log('\nthe seven-day fold (W8)');
@@ -334,6 +365,46 @@ const liveState = (over = {}) => ({
     check('no period covers now -> null, not the nearest guess', nws.hourlyNow(later, NOW + 99 * 3600000) === null);
   }
 
+  {
+    // WF8: night, and the blank observation icon.
+    const hour = (over) => ({ ...hourly[0], ...over });
+    check('night comes from the hourly period', nws.nowLine(obs(), hour({ isDaytime: false }), NOW).night === true);
+    check('and beats the icon url when they differ', nws.nowLine(obs({ icon: ICON('night', 'skc') }), hour({ isDaytime: true }), NOW).night === false);
+    check('with no period, it comes from the icon url', nws.nowLine(obs({ icon: ICON('night', 'skc') }), null, NOW).night === true && nws.nowLine(obs(), null, NOW).night === false);
+    check('the forecast line carries it too', nws.nowLine(null, hour({ isDaytime: false }), NOW).night === true);
+    const blank = nws.nowLine(obs({ icon: null }), hourly[0], NOW);
+    check('a blank observation icon takes the hourly token', blank.source === 'obs' && blank.glyph_token === 'tsra', blank.glyph_token);
+    check('an observation with an icon keeps its own', nws.nowLine(obs(), hourly[0], NOW).glyph_token === 'rain');
+  }
+
+  // -- WF4: the hours ------------------------------------------------------
+  console.log('\nthe hour strip (WF4)');
+  // n hourly periods, the first starting at `startISO`.
+  const hoursFrom = (startISO, n, over = () => ({})) =>
+    Array.from({ length: n }, (_, i) => ({
+      startTime: new Date(Date.parse(startISO) + i * 3600000).toISOString(),
+      endTime: new Date(Date.parse(startISO) + (i + 1) * 3600000).toISOString(),
+      temperature: 40 + i,
+      temperatureUnit: 'F',
+      probabilityOfPrecipitation: { value: i * 5 },
+      icon: ICON('day', 'ovc'),
+      isDaytime: true,
+      ...over(i),
+    }));
+  {
+    const list = hoursFrom('2026-09-19T19:00:00-05:00', 24);
+    const at = Date.parse('2026-09-19T21:20:00-05:00');
+    const strip = nws.hourStrip(list, at);
+    check('it starts at the hour covering now, not at periods[0]', strip[0].temp_f === 42, String(strip[0].temp_f));
+    check('Now is first and only first', strip[0].label === 'Now' && strip.filter((h) => h.label === 'Now').length === 1);
+    check('eight at most', strip.length === 8);
+    check('it crosses midnight, :00 dropped', strip.map((h) => h.label).join('|') === 'Now|10 PM|11 PM|12 AM|1 AM|2 AM|3 AM|4 AM', strip.map((h) => h.label).join('|'));
+    check('the chance rides along', strip[1].pop === 15);
+    check('periods out of order come back in time order', nws.hourStrip([...list].reverse(), at).map((h) => h.temp_f).join() === strip.map((h) => h.temp_f).join());
+    check('nothing covering now -> []', nws.hourStrip(list, at + 99 * 3600000).length === 0 && nws.hourStrip(null, at).length === 0);
+    check('a missing temperature stays null', nws.hourStrip(hoursFrom('2026-09-19T21:00:00-05:00', 5, () => ({ temperature: null })), at)[0].temp_f === null);
+  }
+
   // -- W10: the radar cache-buster ----------------------------------------
   console.log('\nthe radar url (W10)');
   const LOOP = 'https://radar.weather.gov/ridge/standard/KTST_loop.gif';
@@ -390,6 +461,25 @@ const liveState = (over = {}) => ({
     await b.runOnce(snap);
     check('the forecast is NOT refetched on the next alert tick', !calls.includes('forecast') && !calls.includes('hourly'));
     check('alerts and the observation are', calls.sort().join() === 'alerts,obs', calls.join());
+  }
+  {
+    // live.hours moves with the clock on cycles that fetch no forecast.
+    let t = Date.parse('2026-09-19T14:10:00Z');
+    let fetched = 0;
+    let last = null;
+    const b = band.createWeatherBand((x) => { last = x; }, {
+      fetchAlerts: async () => [], fetchForecast: async () => [{ date: '2026-09-19' }], fetchObservation: async () => obs(),
+      fetchHourly: async () => { fetched++; return hoursFrom('2026-09-19T14:00:00Z', 24); },
+      now: () => t,
+    });
+    const snap = { schema: 1, tiles: { weather: cfgTile() } };
+    check('before the first cycle there are no hours', b.getState().hours.length === 0);
+    await b.runOnce(snap);
+    const first = last.hours[0].temp_f;
+    t = Date.parse('2026-09-19T15:01:00Z'); // 51 min on, but the clock below holds the forecast
+    snap.tiles.weather.data.clock.forecast_s = 7200;
+    await b.runOnce(snap);
+    check('the hours are rebuilt every cycle from the periods in hand', first === 40 && last.hours[0].temp_f === 41 && last.hours[0].label === 'Now' && fetched === 1, `${first} ${last.hours[0].temp_f} ${fetched}`);
   }
   {
     // Every endpoint down. Nothing empties; the tile is told to fall back.
@@ -592,6 +682,9 @@ const liveState = (over = {}) => ({
     const his = root.querySelectorAll('.wx-day-hi').map((n) => n.textContent);
     check('a tonight-only row prints no high', his[0] === '—', his[0]);
     check('an ordinary row prints both', his[1] === '66°' && root.querySelectorAll('.wx-day-lo')[1].textContent === '52°');
+    check('the hero prints the low alone', textOf(oneOf(root, 'wx-hero-range')) === 'Low 55°', textOf(oneOf(root, 'wx-hero-range')));
+    check('the tonight row wears the night form', !!oneOf(rows[0], 'wx-ico-partly-night'));
+    check('and draws no bar', countOf(rows[0], 'wx-day-bar') === 0 && countOf(rows[1], 'wx-day-bar') === 1);
     const pops = root.querySelectorAll('.wx-day-pop').map((n) => n.textContent);
     check('a pop at or above 15% is printed', pops[0] === '60%', pops[0]);
     check('a pop under 15% is not worth the ink', pops[1] === '', `"${pops[1]}"`);
@@ -605,21 +698,154 @@ const liveState = (over = {}) => ({
       actions: unknownPanel.actions,
       weather: liveState({ days: [{ date: '2026-09-19', label: 'Today', glyph_token: 'fzra_sleet_2030', hi_f: 60, lo_f: 40, pop: 0, short: 'Invented Unknown Sky', detail: 'y' }] }),
     });
-    check('an unknown glyph token renders the dot on the face', oneOf(unknown, 'wx-day-glyph').textContent === '•');
-    oneOf(unknown, 'wx-more').listeners.click[0]({ stopPropagation() {} });
+    check('an unknown token renders the dot on the face', oneOf(oneOf(unknown, 'wx-day'), 'wx-dot').textContent === '•');
+    oneOf(unknown, 'wx').listeners.click[0]({});
     check('and the shortForecast carries the meaning instead', /Invented Unknown Sky/.test(textOf(unknownPanel.last.body)));
   }
   {
     const root = new El('div');
     wx.render(root, cfgTile(), { id: 'weather', actions: {}, weather: liveState() });
-    check('the now-line always says where it came from', /KTST · 9:45 AM/.test(textOf(oneOf(root, 'wx-now'))));
-    check('and carries wind, humidity and dewpoint when it has them', /5 mph N/.test(textOf(root)) && /71%/.test(textOf(root)) && /dew 49/.test(textOf(root)));
+    check('the now-line always says where it came from', /KTST · 9:45 AM/.test(textOf(oneOf(root, 'wx-hero'))));
+    const stats = root.querySelectorAll('.wx-stat').map(textOf);
+    check('the stats are wind, humidity, dew point and sunset', stats.join('|') === 'Wind5 mph N|Humidity71%|Dew point49°|Sunset6:57 PM', stats.join('|'));
   }
   {
     const root = new El('div');
     wx.render(root, cfgTile(), { id: 'weather', actions: {}, weather: liveState({ now: { source: 'forecast', temp_f: null, short: 'x', wind: '', rh: null, dew_f: null } }) });
     check('a missing temperature reads as unknown, never as zero', /—/.test(textOf(oneOf(root, 'wx-now-temp'))));
-    check('and the label says forecast', /forecast/.test(textOf(oneOf(root, 'wx-now'))));
+    check('and the label says forecast', /forecast/.test(textOf(oneOf(root, 'wx-hero'))));
+    const values = root.querySelectorAll('.wx-stat-value').map(textOf);
+    check('missing wind, humidity and dew point are dashes, never zeros', values.slice(0, 3).join() === '—,—,—', values.join());
+  }
+
+  // -- the new face (WF1–WF10) ----------------------------------------------
+  console.log('\nthe new face (WF1–WF10)');
+  const draw = (weather, { tile = cfgTile(), actions = {} } = {}) => {
+    const root = new El('div');
+    wx.render(root, tile, { id: 'weather', actions, weather });
+    return root;
+  };
+  // Eight hours, 50° up by one each; the hero (58°) differs from the first.
+  const HOURS = Array.from({ length: 8 }, (_, i) => ({ label: i ? `${i} PM` : 'Now', temp_f: 50 + i, pop: 0 }));
+  const texts = (root, cls) => root.querySelectorAll('.' + cls).map(textOf);
+  const points = (root) => {
+    const nums = oneOf(root, 'wx-curve-line').getAttribute('d').match(/-?[\d.]+/g).map(Number);
+    return [nums.slice(0, 2), ...Array.from({ length: (nums.length - 2) / 6 }, (_, i) => nums.slice(6 + i * 6, 8 + i * 6))];
+  };
+  {
+    const warn = nws.normalizeAlerts({ features: [alertFeature('Tornado Warning')] }, CFG);
+    const root = draw(liveState({ hours: HOURS, alerts: warn }));
+    const order = oneOf(root, 'wx').childNodes.map((n) => n.getAttribute('class') || n.className);
+    check('the order is alert, hero, stats, curve, radar, week', order.map((c) => c.split(' ')[0]).join() === 'wx-alert,wx-hero,wx-stats,wx-curve,wx-radar,wx-days', order.join(' | '));
+    const foot = root.childNodes[root.childNodes.length - 1];
+    check('then the footer, which no longer repeats the place', foot.className === 'tile-foot' && /^fetched /.test(textOf(foot)) && !/Testville/.test(textOf(foot)), textOf(foot));
+    check('the hero has the place, the range and a 40px icon', textOf(oneOf(root, 'wx-place')) === 'Testville' && textOf(oneOf(root, 'wx-hero-range')) === 'High 72° · Low 55°' && oneOf(oneOf(root, 'wx-hero'), 'wx-ico').getAttribute('width') === '40');
+    check('there is no Full forecast button', root.querySelectorAll('button').length === 0 && countOf(root, 'wx-more') === 0);
+  }
+  check('the hero wears the night form after dark', !!oneOf(oneOf(draw(liveState({ now: { ...liveState().now, night: true } })), 'wx-hero'), 'wx-ico-partly-night'));
+  check('the source label is there with no reading at all', textOf(oneOf(draw(liveState({ now: null })), 'wx-now-src')) === 'forecast');
+  check('and on the offline copy', /KTST/.test(textOf(oneOf(draw({ ok: false }), 'wx-now-src'))));
+  {
+    const root = draw(liveState({ hours: HOURS }));
+    const temps = texts(root, 'wx-curve-temp');
+    check('the first point is the HERO temperature, not the forecast 50°', temps[0] === '58°' && temps[0] === textOf(oneOf(root, 'wx-now-temp')), temps.join());
+    check('the rest are the forecast', temps.slice(1).join() === '51°,52°,53°,54°,55°,56°,57°', temps.join());
+    check('one dot, on the first point', countOf(root, 'wx-curve-now') === 1 && Number(oneOf(root, 'wx-curve-now').getAttribute('cy')) === points(root)[0][1]);
+    check('eight points on the line', points(root).length === 8);
+    check('no chance worth printing takes no room', countOf(root, 'wx-curve-pop') === 0);
+    const wet = draw(liveState({ hours: HOURS.map((h, i) => ({ ...h, pop: i === 2 ? 15 : 14 })) }));
+    check('a chance prints at 15 and hides at 14', texts(wet, 'wx-curve-pop').join() === '15%', texts(wet, 'wx-curve-pop').join());
+    const tall = (r) => Number(oneOf(r, 'wx-curve').getAttribute('viewBox').split(' ')[3]);
+    check('and only then does the drawing grow a line', tall(wet) > tall(root));
+  }
+  {
+    const flat = (t) => HOURS.map((h) => ({ ...h, temp_f: t }));
+    const same = points(draw(liveState({ hours: flat(58) }))).map((p) => p[1]);
+    check('a dead flat day is a level line, not a NaN', new Set(same).size === 1 && Number.isFinite(same[0]), same.join());
+    const spread = (delta) => {
+      const ys = points(draw(liveState({ hours: HOURS.map((h, i) => ({ ...h, temp_f: i % 2 ? 58 + delta : 58 })) }))).map((p) => p[1]);
+      return Math.max(...ys) - Math.min(...ys);
+    };
+    check('the scale spans at least 8°: 2° of change uses a quarter of it', Math.abs(spread(2) / spread(8) - 0.25) < 0.02, String(spread(2) / spread(8)));
+    check('past 8° the day fills the height', Math.abs(spread(30) - spread(8)) < 0.2);
+  }
+  {
+    const steep = draw(liveState({ now: { ...liveState().now, temp_f: 60 }, hours: [60, 61, 38, 36, 58, 20, -10, 102].map((t, i) => ({ ...HOURS[i], temp_f: t })) }));
+    const ys = steep.querySelectorAll('.wx-curve-temp').map((n) => Number(n.getAttribute('y')));
+    check('no temperature is clipped off the top, however steep the day', Math.min(...ys) >= 12, ys.join());
+  }
+  check('three hours in hand draw no curve, four do', countOf(draw(liveState({ hours: HOURS.slice(0, 3) })), 'wx-curve') === 0 && countOf(draw(liveState({ hours: HOURS.slice(0, 4) })), 'wx-curve') === 1);
+  {
+    const root = draw({ ok: false, hours: HOURS });
+    check('the offline copy draws no curve, greyed, with its as of', countOf(root, 'wx-curve') === 0 && countOf(root, 'wx-fallback') === 1 && /as of/.test(textOf(root)));
+  }
+  {
+    const day = (label, lo_f, hi_f) => ({ date: '2026-09-20', label, glyph_token: 'sct', hi_f, lo_f, pop: 0, short: 'x', detail: 'y' });
+    const bars = (days) => draw(liveState({ days })).querySelectorAll('.wx-day-bar').map((n) => n.getAttribute('style').match(/-?[\d.]+(?=%)/g).map(Number));
+    const [a, b, c] = bars([day('Today', 40, 50), day('Sun', 20, 45), day('Mon', 30, 60)]);
+    check('the lowest low starts at 0%', b[0] === 0, String(b));
+    check('the highest high ends at 100%', Math.abs(c[0] + c[1] - 100) < 0.11, String(c));
+    check('and every bar is on that one scale', a[0] === 50 && a[1] === 25, String(a));
+    const flat = bars([day('Today', 40, 40), day('Sun', 40, 40)]);
+    check('a flat week does not divide by zero', flat.flat().every((n) => n === 0), String(flat));
+    const warmNight = bars([day('Today', 48, 40), day('Sun', 30, 50)]);
+    check('a night warmer than its day still draws forwards', warmNight[0][0] === 50 && warmNight[0][1] === 40, String(warmNight[0]));
+    const noLow = draw(liveState({ days: [day('Today', null, 50), day('Sun', 30, 45)] }));
+    check('a row with no low prints a dash there and no bar', texts(noLow, 'wx-day-lo')[0] === '—' && countOf(noLow.querySelectorAll('.wx-day')[0], 'wx-day-bar') === 0);
+    check('a chance on a week row prints at 15 and hides at 14', texts(draw(liveState({ days: [{ ...day('Today', 1, 2), pop: 15 }, { ...day('Sun', 1, 2), pop: 14 }] })), 'wx-day-pop').join('|') === '15%|');
+  }
+  {
+    // A click that bubbles from `path[0]` up, the way the browser runs it.
+    const bubble = (type, path, ev = {}) => {
+      let stopped = false;
+      const e = { ...ev, target: path[0], preventDefault() {}, stopPropagation() { stopped = true; } };
+      for (const n of path) {
+        if (stopped) break;
+        e.currentTarget = n;
+        for (const fn of n.listeners[type] || []) fn(e);
+      }
+    };
+    const panel = fakePanel();
+    const root = draw(liveState({ alerts: nws.normalizeAlerts({ features: [alertFeature('Flood Watch')] }, CFG) }), { actions: panel.actions });
+    const face = oneOf(root, 'wx');
+    check('the face is the control', face.getAttribute('role') === 'button' && face.getAttribute('tabindex') === '0' && !!face.getAttribute('aria-label'));
+    bubble('click', [face]);
+    check('a tap opens the sheet', panel.calls.length === 1);
+    bubble('keydown', [face], { key: 'Enter' });
+    check('Enter opens it', panel.calls.length === 2);
+    bubble('keydown', [face], { key: 'a' });
+    check('another key does not', panel.calls.length === 2);
+    bubble('click', [oneOf(root, 'wx-alert'), face]);
+    check('a tap on the alert row opens it once, not twice', panel.calls.length === 3);
+    bubble('keydown', [oneOf(root, 'wx-alert'), face], { key: 'Enter' });
+    check('Enter on the alert row is left to that button', panel.calls.length === 3);
+
+    const tile = cfgTile();
+    tile.data.radar = { ...tile.data.radar, loop: 'https://radar.weather.gov/ridge/standard/KTAP_loop.gif' };
+    withNavigator({ connection: { saveData: true } }, () => {
+      const r = draw(liveState(), { tile, actions: panel.actions });
+      bubble('click', [oneOf(r, 'wx-radar-tap'), oneOf(r, 'wx-radar'), oneOf(r, 'wx')]);
+      check('the tap-to-load radar loads and opens no sheet', panel.calls.length === 3 && countOf(r, 'wx-radar-img') === 1);
+    });
+    check('with no sheet to open the face is not a control', !oneOf(draw(liveState()), 'wx').getAttribute('role'));
+  }
+  {
+    const panel = fakePanel();
+    const tile = cfgTile({ glyphs: { sct: '⛅', bkn: '🌥️' } });
+    const root = draw(liveState({ hours: HOURS }), { tile, actions: panel.actions });
+    oneOf(root, 'wx').listeners.click[0]({});
+    const emoji = /\p{Extended_Pictographic}/u;
+    check('no emoji on the face or in the sheet', !emoji.test(textOf(root)) && !emoji.test(textOf(panel.last.body)));
+    check('the sheet draws the icons too', countOf(oneOf(panel.last.body, 'wx-sheet-day'), 'wx-ico') === 1 && countOf(oneOf(panel.last.body, 'wx-sun'), 'wx-ico') === 2);
+  }
+  {
+    // WF10: the accent, the curve and the bars stay inside this tile.
+    const css = read('docs', 'style.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] })).filter((r) => /\.wx-/.test(r.sel));
+    const accent = rules.filter((r) => /--brass/.test(r.body) && !/:focus-visible/.test(r.sel));
+    check('every accent rule is scoped to the weather tile', accent.length === 4 && accent.every((r) => r.sel.startsWith('[data-tile="weather"] ')), accent.map((r) => r.sel).join(' | '));
+    check('no gradient, animation or background image', !rules.some((r) => /gradient|animation|url\(/.test(r.body)));
+    check('60px is used once, on the temperature', rules.filter((r) => /font-size: 60px/.test(r.body)).map((r) => r.sel).join() === '.wx-now-temp');
   }
 
   // -- the radar box -------------------------------------------------------
@@ -687,7 +913,7 @@ const liveState = (over = {}) => ({
       actions: panel.actions,
       weather: liveState({ alerts: nws.normalizeAlerts({ features: [alertFeature('Tornado Warning')] }, CFG) }),
     });
-    oneOf(root, 'wx-more').listeners.click[0]({ stopPropagation() {} });
+    oneOf(root, 'wx').listeners.click[0]({});
     check('the sheet is titled with the place', panel.last.title === 'Weather · Testville', panel.last.title);
     const body = panel.last.body;
     check('the radar leads it, full width', countOf(body, 'wx-radar-full') === 1);
@@ -714,6 +940,8 @@ const liveState = (over = {}) => ({
   check('the tile never builds markup from a string', !/insertAdjacentHTML|outerHTML|document\.write/.test(WX_SRC));
   check('the tile never parses a bare YYYY-MM-DD', !/new Date\(\s*[a-zA-Z_$][\w.$]*\.date\b/.test(WX_SRC));
   check('the tile names no api.weather.gov url — that is the band\'s job', !/api\.weather\.gov/.test(WX_SRC));
+  check('the only emoji in the module is the board banner\'s', (WX_SRC.match(/\p{Extended_Pictographic}/gu) || []).join() === '⚠');
+  check('the page no longer reads the glyph map', !/glyphs/.test(WX_SRC) && nws.glyph === undefined);
   check('the tile module does not fetch at all', !/\bfetch\s*\(/.test(WX_SRC));
   check('the tile holds no state between renders but the radar set', (WX_SRC.match(/^const \w+ = new Set\(\)/gm) || []).length <= 1);
   check('nothing here uses localStorage', !/localStorage/.test(WX_SRC) && !/localStorage/.test(NWS_SRC));
@@ -735,7 +963,7 @@ const liveState = (over = {}) => ({
   check('radar is retired from the registry', !/\bradar:/.test(REG));
   check('and its module is gone from the tree', !fs.existsSync(path.join(__dirname, '..', 'docs', 'tiles', 'radar.js')));
   check('the service worker no longer precaches it', !/tiles\/radar\.js/.test(read('docs', 'sw.js')));
-  check('the service worker precaches the new modules', /tiles\/weather\.js/.test(read('docs', 'sw.js')) && /live\/nws\.js/.test(read('docs', 'sw.js')));
+  check('the service worker precaches the new modules', /tiles\/weather\.js/.test(read('docs', 'sw.js')) && /live\/nws\.js/.test(read('docs', 'sw.js')) && /lib\/wx-icons\.js/.test(read('docs', 'sw.js')));
   // This tile shipped in 1.9.0, so the page must be AT LEAST that — the check
   // is here to catch a deploy that forgot the version, not to freeze it. A
   // literal was tripping every later bump and teaching whoever hit it to edit

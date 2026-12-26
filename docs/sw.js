@@ -17,7 +17,7 @@
  * Bump CACHE_VERSION to evict the old shell on deploy.
  */
 
-const CACHE_VERSION = 'helm-v100';
+const CACHE_VERSION = 'helm-v101';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 
@@ -35,6 +35,7 @@ const SHELL = [
   './lib/header.js',
   './lib/spark.js',
   './lib/spoken.js',
+  './lib/wx-icons.js',
   './live/band.js',
   './live/board-filter.js',
   './live/espn.js',

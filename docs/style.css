@@ -97,7 +97,8 @@
 
 /* Type scale (px): 11 · 12 · 13 · 14 · 15 · 16 · 17 · 22 · 28 — literals,
    not tokens. It governs TEXT: nothing a person reads is under 11 or on a
-   half pixel. Set by eye and off the scale on purpose: glyph sizes (emoji,
+   half pixel. One size is off it by ruling: the weather tile's temperature,
+   60 (WF11). Set by eye and off the scale on purpose: glyph sizes (emoji,
    dots, the × and ↻), text inside an SVG, and the two display-face titles
    (the wordmark, Wren). Bars and tracks 2–3px tall keep literal radii — that
    is geometry, not a corner. */
@@ -1112,12 +1113,19 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 /* ---------------------------------------------------------------- weather
 
-   Four stacked pieces on the face: the alert row (when there is one), the
-   now-line, the radar box, the seven-day strip. The radar box holds its
+   The face, top to bottom (WF1): the alert row (when there is one), the hero,
+   the stats, the hourly curve, the radar box, the week. The curve, the bars
+   and the sun wear the accent, inside this tile only (WF10). The radar box holds its
    aspect ratio from the payload's own w/h so ~1 MB landing late never shoves
    the strip down the page. */
 
-.wx { display: flex; flex-direction: column; gap: 10px; }
+.wx { display: flex; flex-direction: column; gap: 14px; }
+.wx-tappable { cursor: pointer; }
+.wx-tappable:focus-visible { outline: 1px solid var(--brass); outline-offset: 3px; border-radius: var(--r-sm); }
+
+.wx-ico { display: block; flex: 0 0 auto; }
+.wx-dot { line-height: 1; text-align: center; color: var(--text-faint); }
+[data-tile="weather"] .wx-ico-sun { stroke: var(--brass); }
 
 /* Rule 8 / W11: the engine's offline copy renders GREYED, never as if it were
    current. The footer beside it carries the `as of`. */
@@ -1157,33 +1165,49 @@ button:active:not(:disabled) { opacity: 0.6; }
   opacity: 0.8;
 }
 
-/* -- the now-line, and the label that says where it came from (W7) -- */
+/* -- the hero (WF2), and the label that says where it came from (W7) -- */
 
-.wx-now { display: flex; align-items: center; gap: 10px; }
-
-.wx-now-glyph { font-size: 26px; line-height: 1; flex: 0 0 auto; }
-
-.wx-now-temp {
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-  flex: 0 0 auto;
-}
-
-.wx-now-text { min-width: 0; flex: 1; }
-.wx-now-short { font-size: 13px; color: var(--text); line-height: 1.25; }
-.wx-now-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin-top: 3px;
-  font-size: 12px;
-  color: var(--text-faint);
-}
+.wx-hero-top { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.wx-place { min-width: 0; color: var(--text-dim); }
 /* Never present a stale observation as "now": the source is always on screen. */
-.wx-now-src { color: var(--text-faint); opacity: 0.85; font-variant-numeric: tabular-nums; }
+.wx-now-src { flex: 0 0 auto; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+
+.wx-hero-main { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 8px; }
+.wx-now-temp {
+  flex: 0 0 auto;
+  font-size: 60px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.wx-hero-sky { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; text-align: right; }
+.wx-now-short { margin-top: 4px; font-size: 15px; line-height: 1.25; color: var(--text); }
+.wx-hero-range { margin-top: 2px; font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+
+/* -- the stats (WF3) -- */
+
+.wx-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+}
+.wx-stat-label { display: block; font-size: 11px; color: var(--text-faint); }
+.wx-stat-value { display: block; margin-top: 2px; font-size: 14px; line-height: 1.25; color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* -- the hourly curve (WF4). The cap keeps its text from ballooning. -- */
+
+.wx-curve { display: block; width: 100%; max-width: 400px; margin: 0 auto; }
+.wx-curve text { font-variant-numeric: tabular-nums; }
+.wx-curve-temp { font-size: 12px; fill: var(--text); }
+.wx-curve-hour { font-size: 10px; fill: var(--text-faint); }
+.wx-curve-pop { font-size: 10px; fill: var(--info); }
+.wx-curve-line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+[data-tile="weather"] .wx-curve-line { stroke: var(--brass); }
+[data-tile="weather"] .wx-curve-now { fill: var(--brass); }
 
 /* -- the radar box (W10) --
    `<img>` only. radar.weather.gov is not CORS-open, so nothing here could read
@@ -1238,35 +1262,30 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 .wx-hide { display: none; }
 
-/* -- the seven-day strip (W8) -- */
+/* -- the week (WF6) -- */
 
 .wx-days { display: flex; flex-direction: column; }
 
 .wx-day {
   display: grid;
-  grid-template-columns: 3.6em 1.6em 1fr 3em;
+  grid-template-columns: 50px 20px 34px 32px minmax(0, 1fr) 32px;
   align-items: center;
   gap: 8px;
-  padding: 4px 0;
-  font-size: 13px;
+  padding: 7px 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
   border-bottom: 1px solid var(--line-soft);
 }
 .wx-day:last-child { border-bottom: 0; }
 
-.wx-day-label { color: var(--text-dim); font-size: 12px; }
-.wx-day-glyph { font-size: 15px; line-height: 1; text-align: center; }
-.wx-day-temp { font-variant-numeric: tabular-nums; }
-.wx-day-hi { color: var(--text); font-weight: 600; }
-.wx-day-sep { color: var(--text-faint); margin: 0 1px; }
-.wx-day-lo { color: var(--text-dim); }
-.wx-day-pop {
-  text-align: right;
-  font-size: 12px;
-  color: var(--info);
-  font-variant-numeric: tabular-nums;
-}
-
-.wx-more { align-self: flex-start; }
+.wx-day-label { color: var(--text); }
+.wx-day-pop { font-size: 12px; color: var(--info); }
+.wx-day-lo { text-align: right; color: var(--text-dim); }
+.wx-day-hi { text-align: right; color: var(--text); }
+.wx-day-track { position: relative; height: 4px; border-radius: 2px; background: var(--bg-chip); }
+/* A day whose high is its low is still a mark, and stays inside the track. */
+.wx-day-bar { position: absolute; top: 0; bottom: 0; left: min(var(--from), 100% - 4px); width: var(--len); min-width: 4px; border-radius: 2px; }
+[data-tile="weather"] .wx-day-bar { background: var(--brass); }
 
 /* -- the sheet (W13) -- */
 
@@ -1315,12 +1334,13 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 .wx-sheet-day { padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
 .wx-sheet-day:last-of-type { border-bottom: 0; }
-.wx-sheet-day-head { display: flex; align-items: baseline; gap: 8px; }
+.wx-sheet-day-head { display: flex; align-items: center; gap: 8px; }
 .wx-sheet-day-label { flex: 1; font-size: 13px; font-weight: 600; color: var(--text); }
 .wx-sheet-day-temp { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-dim); }
 .wx-sheet-day-short { margin-top: 3px; font-size: 13px; color: var(--text-dim); }
 .wx-sheet-day-detail { color: var(--text-faint); }
 
+.wx-sun-at { display: flex; align-items: center; gap: 6px; }
 .wx-sun {
   display: flex;
   gap: 18px;

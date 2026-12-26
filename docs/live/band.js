@@ -54,6 +54,7 @@ import {
   fetchHourly as realFetchHourly,
   fetchObservation as realFetchObservation,
   hourlyNow,
+  hourStrip,
   nowLine,
 } from './nws.js';
 
@@ -476,6 +477,7 @@ export function createWeatherBand(onUpdate, deps = {}) {
     alerts: null,
     now: null,
     days: null,
+    hours: [],
     ok: false,
     partial: false,
     error: null,
@@ -537,6 +539,7 @@ export function createWeatherBand(onUpdate, deps = {}) {
       alerts: Array.isArray(alerts) ? alerts : live.alerts,
       now: line || live.now,
       days: Array.isArray(days) && days.length ? days : live.days,
+      hours: hourStrip(hourly, t),
       fetched_at: new Date(t).toISOString(),
     };
     next.ok = !!(next.alerts || next.now || next.days);

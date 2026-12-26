@@ -4,7 +4,7 @@
  * The sibling of live/espn.js, and it exists for the same reason: the page
  * fetches its own live data so the engine never becomes the freshness
  * bottleneck (Weather spec, W2). The engine publishes CONFIGURATION — which
- * gridpoint, which station, which radar site, which glyphs — plus one offline
+ * gridpoint, which station, which radar site — plus one offline
  * `fallback` copy. Everything on the face when the network is up comes from
  * here.
  *
@@ -108,9 +108,8 @@ export function compass(deg) {
  *   .../icons/land/day/tsra,90/tsra,80?size=...   -> 'tsra'   (dual form)
  *   .../icons/land/night/bkn                      -> 'bkn'
  *
- * The token is mapped through the payload's `glyphs` rather than rendering the
- * 50x50 PNG the URL points at — that PNG would be a third image origin for
- * nothing, and a glyph works offline.
+ * lib/wx-icons.js draws the token; the 50x50 PNG the URL points at would be a
+ * third image origin for nothing, and a drawing works offline.
  */
 export function glyphToken(icon) {
   const s = str(icon).split('?')[0];
@@ -123,19 +122,6 @@ export function glyphToken(icon) {
   const seg = at !== -1 ? parts[at + 1] : '';
   const token = str(seg).split(',')[0].trim().toLowerCase();
   return /^[a-z_]+$/.test(token) ? token : '';
-}
-
-/**
- * token -> the emoji the vault picked, or '•'.
- *
- * An unknown token is not an error: the NWS adds tokens, and W9 says the
- * `shortForecast` text beside the dot carries the meaning until the vault maps
- * it. Nothing here invents a glyph.
- */
-export function glyph(token, glyphs) {
-  const g = obj(glyphs);
-  const t = str(token);
-  return (t && str(g[t])) || '•';
 }
 
 // ------------------------------------------------------------------ alerts
@@ -272,6 +258,27 @@ export function hourlyNow(periods, now = Date.now()) {
 }
 
 /**
+ * The curve's hours (WF4): the period covering `now` and the ones after it, in
+ * time order. [] when nothing covers now — a stale download draws no curve
+ * rather than one that starts in the past.
+ */
+export function hourStrip(periods, now = Date.now(), limit = 8) {
+  const current = hourlyNow(periods, now);
+  if (!current) return [];
+  const from = Date.parse(current.startTime);
+  return arr(periods)
+    .map(obj)
+    .filter((p) => Date.parse(p.startTime) >= from)
+    .sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime))
+    .slice(0, limit)
+    .map((p, i) => ({
+      label: i === 0 ? 'Now' : ctTime(p.startTime).replace(':00', ''),
+      temp_f: toF(p.temperature, p.temperatureUnit === 'C' ? 'degC' : 'degF'),
+      pop: num(obj(p.probabilityOfPrecipitation).value),
+    }));
+}
+
+/**
  * The now-line, and the label that says where it came from (W7).
  *
  * The rule, in one sentence: an observation is only "now" if it is fresher
@@ -279,10 +286,14 @@ export function hourlyNow(periods, now = Date.now()) {
  * takes over and the line says `forecast` rather than quietly presenting an
  * hour-old metric reading with a blank sky as the current conditions.
  *
- * Returns the same shape the engine publishes in `fallback.now`.
+ * Returns the shape the engine publishes in `fallback.now`, plus `night`
+ * (WF8): the hourly period's own flag, or the observation's icon URL when no
+ * period is in hand.
  */
 export function nowLine(obsJson, hourlyPeriod, now = Date.now()) {
   const o = obj(obj(obsJson).properties);
+  const h = obj(hourlyPeriod);
+  const night = typeof h.isDaytime === 'boolean' ? !h.isDaytime : str(o.icon).includes('/night/');
   const text = str(o.textDescription).trim();
   const stamp = Date.parse(o.timestamp);
   const fresh = Number.isFinite(stamp) && now - stamp <= OBS_MAX_AGE_MS && now - stamp > -OBS_MAX_AGE_MS;
@@ -295,7 +306,8 @@ export function nowLine(obsJson, hourlyPeriod, now = Date.now()) {
       source: 'obs',
       temp_f: tempF,
       short: text,
-      glyph_token: glyphToken(o.icon),
+      glyph_token: glyphToken(o.icon) || glyphToken(h.icon),
+      night,
       wind: mph === null ? '' : `${mph} mph${dir ? ` ${dir}` : ''}`,
       rh: num(obj(o.relativeHumidity).value) === null ? null : Math.round(num(obj(o.relativeHumidity).value)),
       dew_f: toF(obj(o.dewpoint).value, obj(o.dewpoint).unitCode),
@@ -303,13 +315,13 @@ export function nowLine(obsJson, hourlyPeriod, now = Date.now()) {
     };
   }
 
-  const h = obj(hourlyPeriod);
   if (!Object.keys(h).length) return null;
   return {
     source: 'forecast',
     temp_f: toF(h.temperature, h.temperatureUnit === 'C' ? 'degC' : 'degF'),
     short: str(h.shortForecast),
     glyph_token: glyphToken(h.icon),
+    night,
     wind: [str(h.windSpeed).trim(), str(h.windDirection).trim()].filter(Boolean).join(' '),
     rh: num(obj(h.relativeHumidity).value),
     dew_f: toF(obj(h.dewpoint).value, obj(h.dewpoint).unitCode),
@@ -413,7 +425,7 @@ export async function fetchForecast(url, opts) {
   return foldDays(obj(obj(json).properties).periods, opts);
 }
 
-/** Raw hourly periods — the now-line's fallback source. */
+/** Raw hourly periods — the now-line's fallback source, and the curve's hours. */
 export async function fetchHourly(url) {
   const json = await getJson(url);
   return arr(obj(obj(json).properties).periods);

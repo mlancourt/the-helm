@@ -4,7 +4,7 @@
  *
  * THE DIVISION OF LABOUR (W2), the same one `today_games` runs on: the engine
  * publishes CONFIGURATION — the gridpoint, the station, the radar site, the
- * glyph map, the alert vocabulary — plus one offline `fallback` copy. Every
+ * alert vocabulary — plus one offline `fallback` copy. Every
  * live number comes from api.weather.gov in the browser, on the weather band's
  * clock. This module never fetches; live/nws.js does that and live/band.js
  * decides when.
@@ -38,9 +38,10 @@
  * out is the NWS's own page for an active alert.
  */
 
-import { el, empty, extLink, pill } from '../lib/dom.js';
+import { el, empty, extLink, pill, svgEl } from '../lib/dom.js';
 import { ctClock, ctTime, prettyDate } from '../lib/fmt.js';
-import { alertTier, glyph, radarSrc, sourceLabel } from '../live/nws.js';
+import { wxIcon } from '../lib/wx-icons.js';
+import { alertTier, radarSrc, sourceLabel } from '../live/nws.js';
 
 const str = (v) => (v === null || v === undefined ? '' : String(v));
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -98,6 +99,7 @@ export function resolve(tile, weather) {
       alerts: dress(w.alerts),
       now: obj(w.now).source ? obj(w.now) : null,
       days: arr(w.days),
+      hours: arr(w.hours),
       as_of: str(w.fetched_at),
     };
   }
@@ -110,6 +112,7 @@ export function resolve(tile, weather) {
       alerts: dress(fb.alerts),
       now: obj(fb.now).source ? obj(fb.now) : null,
       days: arr(fb.days),
+      hours: [], // the engine publishes none, so the offline face has no curve (WF5)
       as_of: str(fb.as_of),
     };
   }
@@ -329,44 +332,149 @@ function radarBox(radar, { full = false } = {}) {
 
 // ---------------------------------------------------------------- the face
 
-function nowBlock(view, data) {
-  const now = obj(view.now);
-  const meta = [];
-  if (str(now.wind)) meta.push(str(now.wind));
-  if (num(now.rh) !== null) meta.push(`${Math.round(num(now.rh))}%`);
-  if (num(now.dew_f) !== null) meta.push(`dew ${deg(now.dew_f)}`);
+/** A chance of rain or snow worth the ink: '40%' at 15 or more, else ''. */
+function chance(v) {
+  const n = num(v);
+  return n !== null && n >= 15 ? `${Math.round(n)}%` : '';
+}
 
-  return el('div', { cls: 'wx-now' }, [
-    el('span', { cls: 'wx-now-glyph', attrs: { 'aria-hidden': 'true' }, text: glyph(now.glyph_token, data.glyphs) }),
-    el('span', { cls: 'wx-now-temp', text: deg(now.temp_f) }),
-    el('div', { cls: 'wx-now-text' }, [
-      el('div', { cls: 'wx-now-short', text: str(now.short) || '—' }),
-      el('div', { cls: 'wx-now-meta' }, [
-        meta.length ? el('span', { text: meta.join(' · ') }) : null,
-        // W7: the line always says where it came from. A stale observation is
-        // never presented as "now" without its stamp beside it.
-        el('span', { cls: 'wx-now-src', text: sourceLabel(now, data.station) }),
+/** After dark for a week row: only the lone night half is one (WF8). */
+const isNight = (day) => str(day.label) === 'Tonight';
+
+/** Place and source, then the temperature against the sky and the day (WF2). */
+function hero(view, data) {
+  const now = obj(view.now);
+  const today = obj(view.days[0]);
+  const range = [];
+  // A night-only first row has no high, and none is invented (W8).
+  if (num(today.hi_f) !== null) range.push(`High ${deg(today.hi_f)}`);
+  if (num(today.lo_f) !== null) range.push(`Low ${deg(today.lo_f)}`);
+
+  return el('div', { cls: 'wx-hero' }, [
+    el('div', { cls: 'wx-hero-top' }, [
+      el('span', { cls: 'wx-place', text: str(data.place) }),
+      // W7: the face always says where the reading came from.
+      el('span', { cls: 'wx-now-src', text: sourceLabel(now, data.station) }),
+    ]),
+    el('div', { cls: 'wx-hero-main' }, [
+      el('span', { cls: 'wx-now-temp', text: deg(now.temp_f) }),
+      el('div', { cls: 'wx-hero-sky' }, [
+        wxIcon(now.glyph_token, { night: now.night === true, size: 40 }),
+        el('div', { cls: 'wx-now-short', text: str(now.short) || '—' }),
+        range.length ? el('div', { cls: 'wx-hero-range', text: range.join(' · ') }) : null,
       ]),
     ]),
   ]);
 }
 
-/** One row of the seven-day strip (W8). pop under 15% is not worth the ink. */
-function dayRow(day, glyphs) {
-  const d = obj(day);
-  const pop = num(d.pop);
-  return el('div', { cls: 'wx-day' }, [
-    el('span', { cls: 'wx-day-label', text: str(d.label) || prettyDate(str(d.date)).split(' ')[0] }),
-    el('span', { cls: 'wx-day-glyph', attrs: { 'aria-hidden': 'true' }, text: glyph(d.glyph_token, glyphs) }),
-    el('span', { cls: 'wx-day-temp' }, [
-      // A night-only first row carries NO high. Inventing one out of the low
-      // would be the tile making something up (W8).
-      el('span', { cls: 'wx-day-hi', text: deg(d.hi_f) }),
-      el('span', { cls: 'wx-day-sep', text: '/' }),
-      el('span', { cls: 'wx-day-lo', text: deg(d.lo_f) }),
-    ]),
-    el('span', { cls: 'wx-day-pop', text: pop !== null && pop >= 15 ? `${Math.round(pop)}%` : '' }),
+/** Four plain facts (WF3). A missing one is a dash, never a zero. */
+function statsRow(view, data) {
+  const now = obj(view.now);
+  const rh = num(now.rh);
+  const stat = (label, value) =>
+    el('div', { cls: 'wx-stat' }, [
+      el('span', { cls: 'wx-stat-label', text: label }),
+      el('span', { cls: 'wx-stat-value', text: value || '—' }),
+    ]);
+  return el('div', { cls: 'wx-stats' }, [
+    stat('Wind', str(now.wind)),
+    stat('Humidity', rh === null ? '' : `${Math.round(rh)}%`),
+    stat('Dew point', deg(now.dew_f)),
+    stat('Sunset', ctClock(str(obj(data.sun).sunset_ct))),
   ]);
+}
+
+// The curve's drawing box. Units are CSS px at the phone's width, near enough.
+const CURVE = { w: 300, pad: 17, top: 22, plot: 42, hour: 20, pop: 14, minSpan: 8, minHours: 4 };
+
+/**
+ * The next hours as one line (WF4), or null under four hours.
+ *
+ * The first point is the HERO's temperature, not the forecast's: an
+ * observation and the hourly forecast can differ by a few degrees, and a curve
+ * that starts somewhere other than the big number is the tile arguing with
+ * itself.
+ */
+function hourCurve(view) {
+  const pts = view.hours
+    .map((h, i) => ({ ...obj(h), temp_f: num(i === 0 ? obj(view.now).temp_f : obj(h).temp_f) }))
+    .filter((h) => h.temp_f !== null);
+  if (pts.length < CURVE.minHours) return null;
+
+  const temps = pts.map((p) => p.temp_f);
+  const mid = (Math.max(...temps) + Math.min(...temps)) / 2;
+  // At least 8° of scale, so a flat day looks flat.
+  const span = Math.max(CURVE.minSpan, Math.max(...temps) - Math.min(...temps));
+  const step = (CURVE.w - CURVE.pad * 2) / (pts.length - 1);
+  const xs = pts.map((_, i) => CURVE.pad + i * step);
+  const ys = temps.map((t) => CURVE.top + CURVE.plot * (0.5 - (t - mid) / span));
+
+  // A smooth line that never overshoots a point: slope 0 at a peak or a dip,
+  // the harmonic mean of its two sides elsewhere.
+  const rise = ys.slice(1).map((y, i) => (y - ys[i]) / step);
+  const slope = ys.map((_, i) => {
+    if (i === 0) return rise[0];
+    if (i === rise.length) return rise[i - 1];
+    const [a, b] = [rise[i - 1], rise[i]];
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  });
+  const f = (n) => n.toFixed(1);
+  const d = xs
+    .map((x, i) =>
+      i === 0
+        ? `M${f(x)} ${f(ys[0])}`
+        : `C${f(xs[i - 1] + step / 3)} ${f(ys[i - 1] + (slope[i - 1] * step) / 3)} ${f(x - step / 3)} ${f(ys[i] - (slope[i] * step) / 3)} ${f(x)} ${f(ys[i])}`
+    )
+    .join('');
+
+  const text = (cls, i, y, words) => svgEl('text', { cls, text: words, attrs: { x: f(xs[i]), y: f(y), 'text-anchor': 'middle' } });
+  const hourY = CURVE.top + CURVE.plot + CURVE.hour;
+  const chances = pts.map((p) => chance(p.pop));
+  const wet = chances.some(Boolean);
+
+  const kids = [svgEl('path', { cls: 'wx-curve-line', attrs: { d } }), svgEl('circle', { cls: 'wx-curve-now', attrs: { cx: f(xs[0]), cy: f(ys[0]), r: 4 } })];
+  pts.forEach((p, i) => {
+    // On a steep stretch the line climbs past its own point's label, so the
+    // label is lifted by what the line gains across half the label's width.
+    const climb = Math.max(0, -(rise[i] ?? 0), rise[i - 1] ?? 0);
+    kids.push(text('wx-curve-temp', i, ys[i] - 8 - climb * 9, deg(p.temp_f)));
+    kids.push(text('wx-curve-hour', i, hourY, str(p.label)));
+    if (chances[i]) kids.push(text('wx-curve-pop', i, hourY + CURVE.pop, chances[i]));
+  });
+  return svgEl('svg', { cls: 'wx-curve', attrs: { viewBox: `0 0 ${CURVE.w} ${hourY + 4 + (wet ? CURVE.pop : 0)}` } }, kids);
+}
+
+/** The week (WF6): every bar on one scale, the lowest low to the highest high. */
+function weekRows(days) {
+  const rows = days.map(obj);
+  const temps = rows.flatMap((d) => [num(d.lo_f), num(d.hi_f)]).filter((t) => t !== null);
+  const floor = Math.min(...temps);
+  const span = Math.max(...temps) - floor || 1; // a flat week still divides
+  const pct = (t) => ((t - floor) / span) * 100;
+
+  return el(
+    'div',
+    { cls: 'wx-days' },
+    rows.map((d) => {
+      const lo = num(d.lo_f);
+      const hi = num(d.hi_f);
+      // The night can be warmer than the day it follows, so the ends are sorted.
+      const [from, to] = [Math.min(lo, hi), Math.max(lo, hi)];
+      return el('div', { cls: 'wx-day' }, [
+        el('span', { cls: 'wx-day-label', text: str(d.label) || prettyDate(str(d.date)).split(' ')[0] }),
+        wxIcon(d.glyph_token, { night: isNight(d), size: 20 }),
+        el('span', { cls: 'wx-day-pop', text: chance(d.pop) }),
+        el('span', { cls: 'wx-day-lo', text: deg(lo) }),
+        // A night-only row has no high: a dash, and no bar (W8).
+        lo === null || hi === null
+          ? el('span')
+          : el('span', { cls: 'wx-day-track' }, [
+              el('span', { cls: 'wx-day-bar', attrs: { style: `--from: ${pct(from).toFixed(1)}%; --len: ${(pct(to) - pct(from)).toFixed(1)}%;` } }),
+            ]),
+        el('span', { cls: 'wx-day-hi', text: deg(hi) }),
+      ]);
+    })
+  );
 }
 
 // --------------------------------------------------------------- the sheet
@@ -397,7 +505,7 @@ function sheetBody(view, data) {
         body.appendChild(
           el('section', { cls: 'wx-sheet-day' }, [
             el('div', { cls: 'wx-sheet-day-head' }, [
-              el('span', { cls: 'wx-day-glyph', attrs: { 'aria-hidden': 'true' }, text: glyph(d.glyph_token, data.glyphs) }),
+              wxIcon(d.glyph_token, { night: isNight(d), size: 20 }),
               // `date` is a Central calendar string: rendered from its parts.
               // The label is only worth printing when it says something the
               // date does not — "Today", "Tonight". A weekday label beside
@@ -416,8 +524,8 @@ function sheetBody(view, data) {
     if (sun.sunrise_ct || sun.sunset_ct) {
       body.appendChild(
         el('div', { cls: 'wx-sun' }, [
-          el('span', { text: `☀️ ${ctClock(str(sun.sunrise_ct)) || '—'}` }),
-          el('span', { text: `🌒 ${ctClock(str(sun.sunset_ct)) || '—'}` }),
+          el('span', { cls: 'wx-sun-at', attrs: { title: 'Sunrise' } }, [wxIcon('skc', { size: 18 }), ctClock(str(sun.sunrise_ct)) || '—']),
+          el('span', { cls: 'wx-sun-at', attrs: { title: 'Sunset' } }, [wxIcon('skc', { night: true, size: 18 }), ctClock(str(sun.sunset_ct)) || '—']),
         ])
       );
     }
@@ -452,30 +560,34 @@ export function render(root, tile, ctx) {
   const row = alertRow(view, open);
   if (row) face.appendChild(row);
 
-  if (view.now) face.appendChild(nowBlock(view, data));
+  face.appendChild(hero(view, data));
+  face.appendChild(statsRow(view, data));
+
+  const curve = hourCurve(view);
+  if (curve) face.appendChild(curve);
 
   face.appendChild(radarBox(data.radar));
 
   if (view.days.length) {
-    face.appendChild(el('div', { cls: 'wx-days' }, view.days.map((d) => dayRow(d, data.glyphs))));
+    face.appendChild(weekRows(view.days));
   } else {
     face.appendChild(empty('No forecast in hand.'));
   }
 
   if (open) {
-    face.appendChild(
-      el('button', {
-        cls: 'wx-more btn btn-small btn-ghost',
-        attrs: { type: 'button' },
-        text: 'Full forecast · radar · alerts',
-        on: {
-          click: (e) => {
-            e.stopPropagation();
-            open();
-          },
-        },
-      })
-    );
+    face.setAttribute('role', 'button');
+    face.setAttribute('tabindex', '0');
+    face.setAttribute('aria-label', 'Open the full forecast');
+    face.addEventListener('click', open);
+    face.addEventListener('keydown', (e) => {
+      // Enter on the alert row or the radar button is that button's own.
+      if (e.target !== e.currentTarget) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        open();
+      }
+    });
+    face.classList.add('wx-tappable');
   }
 
   root.appendChild(face);
@@ -489,7 +601,6 @@ export function render(root, tile, ctx) {
   } else {
     bits.push(stamp ? `offline copy · as of ${stamp}` : 'offline copy');
   }
-  if (str(data.place)) bits.push(str(data.place));
   root.appendChild(el('p', { cls: `tile-foot${view.live ? '' : ' warn-text'}`, text: bits.join(' · ') }));
 
   if (view.partial) {
