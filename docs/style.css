@@ -553,6 +553,55 @@ button:active:not(:disabled) { opacity: 0.6; }
 .game-situation { font-size: 11px; color: var(--text-dim); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .game-lastplay { font-size: 11px; color: var(--text-faint); margin-top: 1px; }
 
+/* B36–B46 (v1.65.0) — the game sheet. Two strengths of the tile's own good and
+   bad: bold (18%, with the swing) on scores and turnovers, faint (8%) on the
+   rest. */
+.bets-tap { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gs-head { margin-bottom: 10px; }
+.gs-score { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gs-note { margin: 0 0 10px; font-size: 12px; color: var(--text-faint); }
+.gs-tickets { flex: none; border-radius: var(--r-md); overflow: hidden; background: var(--bg-sink); }
+.gs-tickets .ticket[aria-pressed="true"] { background: var(--bg-chip); }
+.gs-tickets .ticket-main { flex: 1 1 0; }
+.gs-need { margin: 10px 0 0; font-size: 15px; font-weight: 600; }
+.gs-tempo { margin: 2px 0 0; font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.gs-chart { flex: none; display: block; width: 100%; margin-top: 10px; }
+.gs-line { fill: none; stroke: var(--text-dim); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.gs-line-good { stroke: var(--good); }
+.gs-line-bad { stroke: var(--bad); }
+.gs-line-faint { stroke: var(--text-faint); stroke-width: 1; opacity: 0.5; }
+.gs-even { stroke: var(--text-faint); stroke-width: 1; stroke-dasharray: 1 3; }
+.gs-dot { fill: var(--text-dim); }
+.gs-dot-good { fill: var(--good); }
+.gs-dot-bad { fill: var(--bad); }
+.gs-label { font-size: 11px; fill: var(--text-faint); }
+.gs-tag-good { fill: var(--good); font-weight: 700; }
+.gs-tag-bad { fill: var(--bad); font-weight: 700; }
+.gs-switch { display: flex; gap: 6px; margin: 12px 0 8px; }
+.gs-btn {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg-sink);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 13px;
+}
+.gs-btn[aria-pressed="true"] { background: var(--bg-chip); color: var(--text); font-weight: 600; }
+.gs-feed { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.play { display: flex; align-items: baseline; gap: 6px; padding: 4px 6px; border-radius: var(--r-sm); font-size: 12px; color: var(--text-dim); }
+.play-emoji { flex: 0 0 auto; min-width: 18px; text-align: center; }
+.play-clock { flex: 0 0 auto; min-width: 52px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.play-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.play-score, .play-swing { flex: 0 0 auto; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.play-bold { background: var(--bg-chip); color: var(--text); }
+.play-bold.play-good { background: color-mix(in srgb, var(--good) 18%, var(--bg-raise)); }
+.play-bold.play-bad { background: color-mix(in srgb, var(--bad) 18%, var(--bg-raise)); }
+.play-faint.play-good { background: color-mix(in srgb, var(--good) 8%, var(--bg-raise)); }
+.play-faint.play-bad { background: color-mix(in srgb, var(--bad) 8%, var(--bg-raise)); }
+.play-good .play-swing { color: var(--good); }
+.play-bad .play-swing { color: var(--bad); }
+
 /* B1/B6 — the 7-day form line, under the stats and above the board. The
    Bookie's settled rows only; the page's live leans never reach it. */
 .bets-form {

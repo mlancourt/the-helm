@@ -163,6 +163,8 @@ function parlaySummaries() {
     // trailing). Bell — on the SGP's under — is in no block at all: a player
     // missing from a started box score has recorded none of it.
     [PARLAY_EVT.live]: {
+      header: summaryHeader(PARLAY_EVT.live, ['HRK', 17], ['FDI', 10], 'in', 3, '8:41'),
+      drives: footballDrives(PARLAY_EVT.live),
       scoringPlays: [
         { type: { abbreviation: 'TD', text: 'Rushing Touchdown' }, text: 'Renny Okafor 3 Yd Run (Tad Moss Kick)', period: { number: 1 }, homeScore: 0, awayScore: 7 },
       ],
@@ -198,6 +200,141 @@ function parlaySummaries() {
       },
     },
   };
+}
+
+/**
+ * An invented play-by-play for the live NFL mock game (HRK 17 – 10 FDI, Q3
+ * 8:41), in the summary's `drives` shape. The drive in progress is sent twice,
+ * as the last of `previous` and as `current`, because ESPN does that.
+ *
+ *   [offense, description, [[period, clock, type, yards, text, away, home, flags?]…]]
+ */
+function footballDrives(id) {
+  const D = [
+    ['HRK', '6 plays, 75 yards, 3:12', [
+      [1, '15:00', 'Kickoff', 0, 'I.Dunn kicks 65 yards from FDI 35 to end zone, Touchback.', 0, 0, { by: 'FDI' }],
+      [1, '14:55', 'Rush', 7, 'R.Okafor left tackle for 7 yards.', 0, 0],
+      [1, '14:20', 'Pass Reception', 31, '(Shotgun) S.Lindqvist pass deep right to D.Kowalczyk for 31 yards.', 0, 0],
+      [1, '13:41', 'Penalty', -5, 'PENALTY on HRK, False Start, 5 yards.', 0, 0, { isPenalty: true }],
+      [1, '13:05', 'Pass Reception', 39, 'S.Lindqvist pass short middle to D.Kowalczyk for 39 yards.', 0, 0],
+      [1, '11:48', 'Rushing Touchdown', 3, 'R.Okafor up the middle for 3 yards, TOUCHDOWN. T.Moss extra point is GOOD.', 7, 0, { scoringPlay: true }],
+    ]],
+    ['FDI', '4 plays, 9 yards, 2:01', [
+      [1, '11:40', 'Rush', -2, 'A.Strand right end for -2 yards.', 7, 0],
+      [1, '11:02', 'Pass Reception', 11, 'J.Crane pass short left to P.Ames for 11 yards.', 7, 0],
+      [1, '10:20', 'Sack', -6, 'J.Crane sacked at FDI 28 for -6 yards.', 7, 0],
+      [1, '9:39', 'Pass Interception Return', 14, 'J.Crane pass INTERCEPTED by O.Vale, returned 14 yards.', 7, 0, { isTurnover: true }],
+    ]],
+    ['FDI', '7 plays, 80 yards, 4:33', [
+      [2, '14:10', 'Rush', 18, 'A.Strand left guard for 18 yards.', 7, 0],
+      [2, '13:22', 'Pass Incompletion', 0, 'J.Crane pass incomplete deep left.', 7, 0],
+      [2, '12:50', 'Timeout', 0, 'Timeout #1 by HRK.', 7, 0],
+      [2, '12:44', 'Pass Reception', 44, 'J.Crane pass deep middle to P.Ames for 44 yards.', 7, 0],
+      [2, '11:31', 'Passing Touchdown', 18, 'J.Crane pass short right to P.Ames for 18 yards, TOUCHDOWN. Extra point is GOOD.', 7, 7, { scoringPlay: true }],
+    ]],
+    ['HRK', '5 plays, 41 yards, 2:40', [
+      [2, '8:12', 'Rush', 4, 'R.Okafor right guard for 4 yards.', 7, 7],
+      [2, '7:30', 'Pass Reception', 22, 'S.Lindqvist pass short right to D.Kowalczyk for 22 yards.', 7, 7],
+      [2, '5:58', 'Field Goal Good', 38, 'T.Moss 38 yard field goal is GOOD.', 10, 7, { scoringPlay: true }],
+    ]],
+    ['FDI', '6 plays, 52 yards, 1:50', [
+      [2, '2:00', 'Two-minute warning', 0, 'Two-Minute Warning', 10, 7],
+      [2, '1:41', 'Pass Reception', 27, 'J.Crane pass deep right to P.Ames for 27 yards.', 10, 7],
+      [2, '0:04', 'Field Goal Good', 41, 'I.Dunn 41 yard field goal is GOOD.', 10, 10, { scoringPlay: true }],
+      [2, '0:00', 'End of Half', 0, 'END QUARTER 2', 10, 10],
+    ]],
+    ['HRK', '4 plays, 66 yards, 2:05', [
+      [3, '14:52', 'Rush', 12, 'R.Okafor left end for 12 yards.', 10, 10],
+      [3, '14:01', 'Pass Reception', 33, 'S.Lindqvist pass deep left to D.Kowalczyk for 33 yards.', 10, 10],
+      [3, '12:55', 'Passing Touchdown', 21, 'S.Lindqvist pass short middle to M.Reyes for 21 yards, TOUCHDOWN. T.Moss extra point is GOOD.', 17, 10, { scoringPlay: true }],
+    ]],
+    ['FDI', '3 plays, 2 yards, 1:18', [
+      [3, '12:40', 'Rush', 2, 'A.Strand up the middle for 2 yards.', 17, 10],
+      [3, '11:55', 'Pass Incompletion', 0, 'J.Crane pass incomplete short right.', 17, 10],
+      [3, '11:22', 'Punt', 0, 'I.Dunn punts 45 yards, fair catch.', 17, 10],
+    ]],
+    ['HRK', '4 plays, 38 yards, 2:30', [
+      [3, '11:10', 'Rush', 6, 'R.Okafor right tackle for 6 yards.', 17, 10],
+      [3, '10:28', 'Rush', -1, 'R.Okafor left end for -1 yards.', 17, 10],
+      [3, '9:20', 'Pass Reception', 24, 'S.Lindqvist pass short right to M.Reyes for 24 yards.', 17, 10],
+      [3, '8:41', 'Pass Reception', 9, '(Shotgun) S.Lindqvist pass short right to D.Kowalczyk to FDI 14 for 9 yards.', 17, 10, { down: '2nd & 7 at FDI 14' }],
+    ]],
+  ];
+  let n = 0;
+  const previous = D.map(([team, description, plays], i) => ({
+    id: `${id}-d${i}`,
+    description,
+    team: { id: `${id}-${team === 'HRK' ? 'away' : 'home'}`, abbreviation: team },
+    plays: plays.map(([period, clock, type, statYardage, text, awayScore, homeScore, f = {}]) => ({
+      id: `${id}-p${n++}`,
+      type: { text: type },
+      text,
+      period: { number: period },
+      clock: { displayValue: clock },
+      awayScore,
+      homeScore,
+      scoringPlay: f.scoringPlay === true,
+      isTurnover: f.isTurnover === true,
+      isPenalty: f.isPenalty === true,
+      statYardage,
+      start: { team: { id: `${id}-${(f.by || team) === 'HRK' ? 'away' : 'home'}` } },
+      end: { downDistanceText: f.down || undefined },
+    })),
+  }));
+  return { previous, current: previous[previous.length - 1] };
+}
+
+/**
+ * Invented plays for the live college-basketball mock game (ALD 51 – 47 CPR,
+ * 2nd half 8:14). A fixed pattern walks both teams to exactly those scores.
+ */
+function hoopsPlays(id) {
+  const NAMES = { away: ['Bram Osei', 'Lyle Fenn', 'Ty Marrow'], home: ['Dov Pell', 'Cass Yarrow', 'Emmet Roe'] };
+  const POINTS = { away: [2, 3, 2, 0, 2, 3, 0, 2, 1, 2], home: [3, 0, 2, 2, 2, 0, 3, 2, 1, 0] };
+  const GOAL = { away: 51, home: 47 };
+  const STEP = 28; // seconds a possession
+  const END = 1200 + (1200 - (8 * 60 + 14)); // seconds played at H2 8:14
+  const score = { away: 0, home: 0 };
+  const out = [];
+  const push = (t, side, type, text, value = 0) => {
+    if (value) score[side] += value;
+    const left = 1200 - (t % 1200);
+    out.push({
+      id: `${id}-p${out.length}`,
+      type: { text: type },
+      text,
+      period: { number: t < 1200 ? 1 : 2 },
+      clock: { displayValue: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` },
+      awayScore: score.away,
+      homeScore: score.home,
+      scoringPlay: value > 0,
+      scoreValue: value,
+      team: { id: `${id}-${side}` },
+    });
+  };
+  for (let i = 0, t = STEP; t < END; i++, t += STEP) {
+    const side = i % 2 ? 'home' : 'away';
+    const who = NAMES[side][i % 3];
+    const value = Math.min(POINTS[side][Math.floor(i / 2) % 10], GOAL[side] - score[side]);
+    if (value === 3) push(t, side, 'JumpShot', `${who} makes 24-foot three point jumper`, 3);
+    else if (value === 1) push(t, side, 'MadeFreeThrow', `${who} makes regular free throw`, 1);
+    else if (value === 2) push(t, side, 'LayUpShot', `${who} makes layup`, 2);
+    else if (i % 5 === 0) push(t, side, 'Lost Ball Turnover', `${who} lost ball turnover`);
+    else if (i % 5 === 1) push(t, side, 'PersonalFoul', `Foul on ${who}`);
+    else push(t, side, 'JumpShot', `${who} misses jumper`);
+    if (i % 9 === 4) push(t + 4, side, 'Substitution', `${who} subbing in`);
+    if (i % 20 === 19) push(t + 6, side, 'OfficialTVTimeOut', 'Official TV Timeout');
+  }
+  for (const side of ['away', 'home']) {
+    while (score[side] < GOAL[side]) push(END - 4, side, 'LayUpShot', `${NAMES[side][0]} makes layup`, Math.min(2, GOAL[side] - score[side]));
+  }
+  return out;
+}
+
+/** The part of a summary's header the page reads: who, and the clock. */
+function summaryHeader(id, away, home, state, period, displayClock) {
+  const side = (homeAway, [abbreviation, score]) => ({ id: `${id}-${homeAway}`, homeAway, score: String(score), team: { id: `${id}-${homeAway}`, abbreviation } });
+  return { competitions: [{ status: { type: { state }, period, displayClock }, competitors: [side('home', home), side('away', away)] }] };
 }
 
 /** The three parlay games as scoreboard events, on `todayCt`. */
@@ -690,10 +827,15 @@ function slate(todayCt, nextCt, afterCt) {
       ],
     },
 
-    // Only the parlay games carry summaries. The single mock tickets name
+    // Only the parlay games, the live college basketball game (B36) and one
+    // soccer match carry summaries. The single mock tickets name
     // events this slate does not hold, and "no ESPN event matched" is the
     // honest answer for them.
     summaries: {
+      [COLLEGE_EVT.cbbRank]: {
+        header: summaryHeader(COLLEGE_EVT.cbbRank, ['ALD', 51], ['CPR', 47], 'in', 2, '8:14'),
+        plays: hoopsPlays(COLLEGE_EVT.cbbRank),
+      },
       ...parlaySummaries(),
       // S2: the MLS game in progress — goals and cards, in ESPN's keyEvents
       // shape (verified 10/6 on a finished EPL summary). The substitution and

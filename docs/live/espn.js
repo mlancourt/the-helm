@@ -405,26 +405,108 @@ export function fetchScoreboard(league, dateCompact = ctDateCompact()) {
   return p;
 }
 
+const txt = (v) => (v === null || v === undefined ? '' : String(v).trim());
+const numOf = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+
+/** One ESPN play or key event -> the game sheet's row shape. `over` fills what its sport adds. */
+function playOf(p, over) {
+  return {
+    id: txt(p?.id),
+    period: numOf(p?.period?.number),
+    clock: txt(p?.clock?.displayValue),
+    text: txt(p?.text),
+    type: txt(p?.type?.text),
+    teamId: txt(p?.team?.id) || null,
+    home: numOf(p?.homeScore),
+    away: numOf(p?.awayScore),
+    scoring: p?.scoringPlay === true,
+    turnover: null,
+    penalty: null,
+    yards: null,
+    down: null,
+    value: null, // basketball's scoreValue: a three is told from a two by it (B45)
+    ...over,
+  };
+}
+
 /**
- * Summary for one event — the only place scoring plays live.
+ * Every play a summary carries, oldest first, or [] for a sport whose summary
+ * has not been read in season (baseball, hockey).
  *
- * Call this ONLY when the game is in|post and a ticket actually needs it: it
- * is a much heavier document than the scoreboard.
+ * Football repeats the drive in progress: it is the last of `previous` AND
+ * `current` (seen live 2026-12-26), so a play id already seen is dropped.
+ * Soccer's key events carry no running score; home and away stay null.
+ */
+function playsOf(json, sport) {
+  if (sport === 'football') {
+    const seen = new Set();
+    const out = [];
+    for (const d of [...arr(json?.drives?.previous), json?.drives?.current]) {
+      for (const p of arr(d?.plays)) {
+        const id = txt(p?.id);
+        if (id && seen.has(id)) continue;
+        seen.add(id);
+        out.push(playOf(p, {
+          teamId: txt(p?.start?.team?.id) || null,
+          turnover: p?.isTurnover === true,
+          penalty: p?.isPenalty === true,
+          yards: numOf(p?.statYardage),
+          down: txt(p?.end?.downDistanceText) || null,
+        }));
+      }
+    }
+    return out;
+  }
+  if (sport === 'basketball') {
+    return arr(json?.plays).map((p) => playOf(p, { turnover: /turnover/i.test(txt(p?.type?.text)), value: numOf(p?.scoreValue) }));
+  }
+  if (sport === 'soccer') return arr(json?.keyEvents).map((p) => playOf(p));
+  return [];
+}
+
+/**
+ * A summary document -> what the page reads. Pure, never throws; every key
+ * defaults when ESPN leaves it out.
  *
- * Returns {scoringPlays, keyEvents, players} with all three defaulted to [],
- * because the keys are simply absent pre-game (verified) and soccer has no
- * scoringPlays at all — it carries goals in keyEvents. `players` is
- * `boxscore.players` as ESPN sent it, which the parlay leg graders read by
- * KEY (B18); it is passed through, not interpreted, here.
+ * `scoringPlays`, `keyEvents` and `players` are ESPN's own arrays, defaulted
+ * to [] because the keys are simply absent pre-game (verified) and soccer has
+ * no scoringPlays at all. `players` is `boxscore.players`, which the parlay
+ * leg graders read by KEY (B18). The rest is the game sheet's (B37):
+ * `plays`, `drive` (football, live only), `teams`, `status`, and
+ * `commentary`, soccer's touch-by-touch text for the sheet's All view.
+ */
+export function normalizeSummary(json, league = '') {
+  const sport = String(league).split('/')[0];
+  const comp = arr(json?.header?.competitions)[0];
+  const st = comp?.status;
+  const state = st?.type?.state;
+  const team = (homeAway) => {
+    const c = arr(comp?.competitors).find((x) => x?.homeAway === homeAway);
+    return { id: txt(c?.id), abbr: txt(c?.team?.abbreviation) };
+  };
+  const cur = sport === 'football' && state === 'in' ? json?.drives?.current : null;
+  return {
+    scoringPlays: arr(json?.scoringPlays),
+    keyEvents: arr(json?.keyEvents),
+    players: arr(json?.boxscore?.players),
+    plays: playsOf(json, sport),
+    drive: cur ? { abbr: txt(cur.team?.abbreviation), description: txt(cur.description) } : null,
+    teams: comp ? { home: team('home'), away: team('away') } : null,
+    status: st
+      ? { state: state === 'in' || state === 'post' ? state : 'pre', period: numOf(st.period), clock: txt(st.displayClock) }
+      : null,
+    commentary: sport === 'soccer' ? arr(json?.commentary).map((c) => ({ clock: txt(c?.time?.displayValue), text: txt(c?.text) })) : [],
+  };
+}
+
+/**
+ * Summary for one event — the only place plays live.
+ *
+ * Call this ONLY when the game is in|post and something on screen needs it:
+ * it is a much heavier document than the scoreboard.
  */
 export async function fetchSummary(league, eventId) {
-  const url = `${ESPN_BASE}/${league}/summary?event=${encodeURIComponent(eventId)}`;
-  const json = await getJson(url);
-  return {
-    scoringPlays: Array.isArray(json?.scoringPlays) ? json.scoringPlays : [],
-    keyEvents: Array.isArray(json?.keyEvents) ? json.keyEvents : [],
-    players: Array.isArray(json?.boxscore?.players) ? json.boxscore.players : [],
-  };
+  return normalizeSummary(await getJson(`${ESPN_BASE}/${league}/summary?event=${encodeURIComponent(eventId)}`), league);
 }
 
 /** A compact scoreline for headers: "MIL 3 – 2 PIT". */

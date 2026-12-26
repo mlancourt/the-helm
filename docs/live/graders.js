@@ -168,7 +168,7 @@ function hasWord(hay, word) {
  *   - a ticket carrying only a surname falls back to the surname, which is the
  *     most that can be known from it
  */
-function nameHits(playText, player) {
+export function nameHits(playText, player) {
   // H-15: the surname is folded the way the play text is — "O'Brien" and
   // "Ibáñez" read "obrien" and "ibanez" on both sides, or they never meet.
   const want = norm(surname(player));

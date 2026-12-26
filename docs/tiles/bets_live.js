@@ -95,16 +95,44 @@
  * `T5 · 1 out · 1st, 3rd`. Off the scoreboard's own `situation` — no new
  * fetch — and each missing field hides its own segment.
  *
+ * THE GAME SHEET (B36–B46, v1.65.0, vault spec `Bets-Live-Game-Sheet-Spec.md`).
+ * A game card, or a game chip on a parlay, opens the shell's panel for that
+ * game: its tickets (these same rows, one selected), what the selected one
+ * needs, its chance across the whole game, and the plays coloured by what each
+ * did to it. `live/plays.js` decides all of that; this file draws it. The
+ * summary is fetched on open and every LIVE_MS while the game is on.
+ *
  * RULE 10: labels, team names, the sport emoji and every grader `why` land via
  * textContent. ESPN text is untrusted exactly like snapshot text is.
  */
 
-import { el, svgEl, pill, empty } from '../lib/dom.js';
-// Pure functions only — no fetch, no clock. The tile still never fetches.
+import { el, svgEl, pill, empty, clear } from '../lib/dom.js';
+// Pure functions only — no fetch, no clock.
 import { gameProgress, sportOf, LEG_STAT } from '../live/graders.js';
 // The lean (B25–B34): the one module that prices a ticket's chances.
 import { leanProb, expectedUnits } from '../live/lean.js';
 import { sparkGeometry } from '../lib/spark.js';
+// The game sheet (B36–B46): its one fetch, its clock and its decisions.
+import { fetchSummary as realFetchSummary, scoreLine } from '../live/espn.js';
+import { LIVE_MS } from '../live/band.js';
+import {
+  needLine,
+  paceLine,
+  pricedPlays,
+  replay,
+  swingAt,
+  swingText,
+  withSoccerScores,
+  soccerMinutes,
+  soccerIndex,
+  inFeed,
+  boldTone,
+  namesPlayer,
+  faintTone,
+  playEmoji,
+  periodLabel,
+} from '../live/plays.js';
+import { storyRows } from './today_games.js';
 // The streak chip is shared with `bets_ledger` — see lib/bets.js.
 import { streakChip } from '../lib/bets.js';
 import {
@@ -882,15 +910,18 @@ function legReadout(leg, lg) {
 }
 
 /** One game on a parlay: `DET@CAR` with its state dot, and the kick when pre. */
-function parlayGameChip(meta, game, today) {
+function parlayGameChip(meta, game, today, sheet) {
   const state = !game || game.dead ? 'pre' : game.state;
   const name = `${str(meta.away).trim()}@${str(meta.home).trim()}`;
   const label = name === '@' ? str(meta.game) || 'game' : name;
-  return el('span', { cls: 'parlay-game', attrs: { title: str(meta.game) || null } }, [
+  const chip = el('span', { cls: 'parlay-game', attrs: { title: str(meta.game) || null } }, [
     el('span', { cls: `parlay-dot parlay-dot-${state}`, attrs: { 'aria-label': state === 'in' ? 'live' : state === 'post' ? 'final' : 'not started' } }),
     el('span', { text: label }),
     state === 'pre' && meta.kick_ct ? el('span', { cls: 'parlay-kick', text: kickText(meta, today) }) : null,
   ]);
+  const title = game ? sheetTitle(game) : `${str(meta.away).trim()} @ ${str(meta.home).trim()}`;
+  if (sheet) tappable(chip, () => sheet(title, meta.espn_event_id, meta.league));
+  return chip;
 }
 
 /** One leg: label · found-game abbr · stat · pill, and its own cover bar (B17/B20). */
@@ -927,7 +958,7 @@ function legBar(leg, lg, game) {
  * The parlay's own card (B17). Its legs are the picture; the footer row is
  * the ticket — pill and units figure, the figure lean-now adds up.
  */
-function parlayCard(ticket, grade, flip, games, today) {
+function parlayCard(ticket, grade, flip, games, today, sheet) {
   const metas = parlayGames(ticket);
   const legs = arr(ticket.legs).filter((l) => l && typeof l === 'object');
   const legGrades = grade && Array.isArray(grade.legs) ? grade.legs : [];
@@ -959,7 +990,7 @@ function parlayCard(ticket, grade, flip, games, today) {
         legs.length ? el('span', { cls: 'parlay-legs-chip', text: `${won}/${legs.length - pushed} legs ✓` }) : null,
       ]),
     ]),
-    metas.length ? el('div', { cls: 'parlay-games' }, metas.map((m) => parlayGameChip(m, liveOf(m), today))) : null,
+    metas.length ? el('div', { cls: 'parlay-games' }, metas.map((m) => parlayGameChip(m, liveOf(m), today, sheet))) : null,
   ]);
 
   const rows = legs.length
@@ -1053,6 +1084,305 @@ function sortCards(cards) {
     .map((x) => x.card);
 }
 
+// --------------------------------------------------------------- game sheet
+
+/**
+ * The board as last rendered. The band re-renders this tile on every tick, so
+ * an open sheet repaints its ticket rows from the same grades the card shows.
+ */
+let latest = { tickets: [], grades: null, games: null };
+
+const FEED_ROWS = 40;
+const CHART = { w: 340, h: 110, px: 6, py: 10 };
+
+const sheetTitle = (game) => `${game.away.abbr} @ ${game.home.abbr}`;
+
+/**
+ * Make a node a button to a finger, a keyboard and a screen reader. A role
+ * rather than a <button>: a <button> swallows the shell's long-press-to-Explain,
+ * which every tile owes, and this covers most of the card.
+ */
+function tappable(node, open) {
+  node.classList.add('bets-tap');
+  node.setAttribute('role', 'button');
+  node.setAttribute('tabindex', '0');
+  const go = (e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    open();
+  };
+  node.addEventListener('click', go);
+  node.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.preventDefault) e.preventDefault();
+    go(e);
+  });
+}
+
+/**
+ * B39: what is riding on this game — `[{key, ticket, grade, leg, row}]`. A
+ * parlay gives the legs the grader placed in this game; a one-game parlay's
+ * legs can be in no other, kicked off or not.
+ */
+function sheetItems(id, game) {
+  const { tickets, grades } = latest;
+  const out = [];
+  for (const t of tickets) {
+    const grade = grades ? grades.get(t.id) || null : null;
+    if (t.market !== 'parlay') {
+      if (String(t.espn_event_id) !== id) continue;
+      out.push({ key: String(t.id), ticket: t, grade, leg: false, row: () => ticketRow(t, grade, '', game) });
+      continue;
+    }
+    const metas = parlayGames(t);
+    const only = metas.length === 1 && String(metas[0].espn_event_id) === id;
+    arr(t.legs).forEach((leg, i) => {
+      if (!leg || typeof leg !== 'object') return;
+      const lg = (grade && arr(grade.legs)[i]) || null;
+      if (!only && !(lg && lg.gameId === id)) return;
+      out.push({ key: `${t.id}:${i}`, ticket: leg, grade: lg, leg: true, row: () => legRow(leg, lg, () => game) });
+    });
+  }
+  return out;
+}
+
+/** B38: the score, the period and clock, and live football's drive. */
+function sheetHead(game, league, summary) {
+  const status = summary && summary.status;
+  const state = (status && status.state) || game.state;
+  let when = game.detail || game.clock || 'live';
+  if (state === 'post') when = 'Final';
+  else if (status && /^(football|basketball|soccer)$/.test(sportOf(league))) {
+    when = [periodLabel(league, status.period), status.clock].filter(Boolean).join(' ') || when;
+  }
+  const drive = summary && summary.drive;
+  const newest = drive ? summary.plays[summary.plays.length - 1] : null;
+  const ball = drive ? [drive.abbr ? `${drive.abbr} ball` : '', (newest && newest.down) || ''].filter(Boolean).join(' · ') : '';
+  return el('div', { cls: 'gs-head' }, [
+    el('div', { cls: 'gs-score', text: scoreLine(game) }),
+    el('div', { cls: `game-status game-${state}`, text: when }),
+    ball ? el('div', { cls: 'game-situation', text: ball }) : null,
+    drive && drive.description ? el('div', { cls: 'game-lastplay', text: drive.description }) : null,
+  ]);
+}
+
+/**
+ * B42: every priced ticket's chance across the game on one 0–1 scale — the
+ * selected one in its bar's tone with a dot per scoring play and its largest
+ * swing tagged, the rest faint behind it.
+ */
+function chanceChart(items, chosen, series, points, game) {
+  const lines = items.filter((it) => series.has(it.key));
+  if (!lines.length || !points.length) return null;
+  const at = (vals) => sparkGeometry(vals, CHART, null, false, SWEAT_SPAN);
+  const kids = lines
+    .filter((it) => it !== chosen)
+    .map((it) => svgEl('path', { cls: 'gs-line gs-line-faint', attrs: { d: at(series.get(it.key)).d } }));
+
+  const vals = series.get(chosen.key);
+  if (vals) {
+    const g = at(vals);
+    const tone = coverBar(chosen.ticket, chosen.grade, game).tone;
+    let big = null;
+    vals.forEach((_, i) => {
+      const s = swingAt(vals, i);
+      if (s && (!big || Math.abs(s) > Math.abs(big.s))) big = { i, s };
+    });
+    // The two labels take opposite ends so neither sits on the other.
+    const bigX = big ? g.xAt(big.i) : CHART.w;
+    const right = bigX > CHART.w / 2;
+    const even = g.yAt(vals[0]);
+    // …and the break-even one takes the side of its line the chance is not on.
+    const near = vals.slice(...(right ? [0, Math.ceil(vals.length / 3)] : [-Math.ceil(vals.length / 3)])).filter((v) => v !== null);
+    const under = even < 16 || near.filter((v) => v > vals[0]).length > near.length / 2;
+    kids.push(
+      svgEl('line', { cls: 'gs-even', attrs: { x1: CHART.px, x2: CHART.w - CHART.px, y1: even, y2: even } }),
+      svgEl('path', { cls: `gs-line gs-line-${tone}`, attrs: { d: g.d } }),
+      ...points.map((p, i) =>
+        p.scoring && vals[i + 1] !== null
+          ? svgEl('circle', { cls: `gs-dot gs-dot-${tone}`, attrs: { cx: g.xAt(i + 1).toFixed(1), cy: g.yAt(vals[i + 1]).toFixed(1), r: 1.8 } })
+          : null
+      ),
+      svgEl('text', {
+        cls: 'gs-label',
+        text: `break-even ${Math.round(vals[0] * 100)}%`,
+        attrs: { x: right ? CHART.px : CHART.w - CHART.px, y: under ? even + 12 : even - 4, 'text-anchor': right ? 'start' : 'end' },
+      })
+    );
+    if (big) {
+      kids.push(
+        svgEl('text', {
+          cls: `gs-label gs-tag-${big.s > 0 ? 'good' : 'bad'}`,
+          text: swingText(big.s),
+          attrs: { x: bigX + (right ? -5 : 5), y: Math.max(12, g.yAt(vals[big.i]) - 6), 'text-anchor': right ? 'end' : 'start' },
+        })
+      );
+    }
+  }
+  return svgEl('svg', { cls: 'gs-chart', attrs: { viewBox: `0 0 ${CHART.w} ${CHART.h}`, role: 'img', 'aria-label': 'win chance across the game' } }, kids);
+}
+
+/** B43–B45: one play. Bold and its swing on a score or turnover, faint on the rest. */
+function playRow(play, score, swing, item, teams, league) {
+  const sport = sportOf(league);
+  const star = !!item && namesPlayer(play, item.ticket, item.leg);
+  const big = play.scoring || play.turnover === true;
+  const bold = big ? boldTone(swing) : null;
+  const faint = bold ? null : star ? 'good' : big || !item || item.leg ? null : faintTone(play, item.ticket, teams, sport);
+  const cls = bold ? ` play-bold play-${bold}` : faint ? ` play-faint play-${faint}` : big ? ' play-bold' : '';
+  return el('div', { cls: `play${cls}` }, [
+    el('span', { cls: 'play-emoji', attrs: { 'aria-hidden': 'true' }, text: `${star ? '⭐' : ''}${playEmoji(play, sport)}` }),
+    el('span', { cls: 'play-clock', text: [periodLabel(league, play.period), play.clock].filter(Boolean).join(' ') }),
+    el('span', { cls: 'play-text', text: play.text }),
+    score ? el('span', { cls: 'play-score', text: score }) : null,
+    bold ? el('span', { cls: 'play-swing', text: swingText(swing) }) : null,
+  ]);
+}
+
+/** A button of the feed's own: the two-way switch and Show more. */
+function feedButton(text, onTap, pressed = null) {
+  return el('button', {
+    cls: 'gs-btn',
+    text,
+    attrs: { type: 'button', 'aria-pressed': pressed === null ? null : String(pressed) },
+    on: { click: onTap },
+  });
+}
+
+/** The sheet for one game: a panel builder that returns its teardown (B37). */
+function gameSheet(id, league, fetchSummary) {
+  const sport = sportOf(league);
+  return (body) => {
+    let summary = null;
+    let failed = false;
+    let closed = false;
+    let timer = null;
+    let selected = null; // a ticket's key; the first row until one is tapped
+    let scores = false;
+    let shown = FEED_ROWS;
+    const gameNow = () => (latest.games && latest.games.get(id)) || null;
+
+    const change = (fn) => () => {
+      fn();
+      paint();
+    };
+
+    function feed(item, plays, swingOf) {
+      const teams = summary.teams;
+      let rows;
+      if (sport === 'soccer' && !scores) {
+        rows = summary.commentary.map((c) => () => playRow({ clock: c.clock, text: c.text, type: '' }, '', null, null, teams, league));
+      } else {
+        let was = '0–0';
+        rows = [];
+        for (const p of plays) {
+          const now = p.home === null || p.away === null ? was : `${p.away}–${p.home}`;
+          const score = now === was ? '' : now;
+          was = now;
+          if (inFeed(p, sport, scores)) rows.push(() => playRow(p, score, swingOf(p), item, teams, league));
+        }
+      }
+      body.appendChild(
+        el('div', { cls: 'gs-switch', attrs: { role: 'group', 'aria-label': 'which plays' } }, [
+          feedButton('All', change(() => { scores = false; }), !scores),
+          feedButton('Scores', change(() => { scores = true; }), scores),
+        ])
+      );
+      if (!rows.length) body.appendChild(empty(scores ? 'No scores yet.' : 'No plays yet.'));
+      body.appendChild(el('div', { cls: 'gs-feed' }, rows.reverse().slice(0, shown).map((row) => row())));
+      if (rows.length > shown) body.appendChild(feedButton('Show more', change(() => { shown += FEED_ROWS; })));
+    }
+
+    function paint() {
+      const top = body.scrollTop;
+      clear(body);
+      const game = gameNow();
+      const items = sheetItems(id, game);
+      const item = items.find((it) => it.key === selected) || items[0] || null;
+      const started = !!game && game.state !== 'pre';
+
+      if (started) body.appendChild(sheetHead(game, league, summary));
+      else body.appendChild(el('p', { cls: 'gs-note', text: game ? 'Not started' : 'feed unavailable' }));
+      if (failed) body.appendChild(el('p', { cls: 'gs-note', text: 'feed unavailable' }));
+
+      body.appendChild(
+        el('div', { cls: 'tickets gs-tickets' }, items.map((it) => {
+          const row = it.row();
+          tappable(row, change(() => { selected = it.key; }));
+          row.setAttribute('aria-pressed', String(it === item));
+          return row;
+        }))
+      );
+      if (item) {
+        const need = needLine(item.ticket, game, item.grade);
+        const tempo = paceLine(item.ticket, game, gameProgress(game, league));
+        if (need) body.appendChild(el('p', { cls: 'gs-need', text: need }));
+        if (tempo) body.appendChild(el('p', { cls: 'gs-tempo', text: tempo }));
+      }
+
+      if (started && summary) {
+        if (/^(football|basketball|soccer)$/.test(sport)) {
+          const plays = sport === 'soccer' ? withSoccerScores(summary.plays, summary.teams) : summary.plays;
+          const points = sport === 'soccer' ? soccerMinutes(plays, summary.status) : pricedPlays(plays);
+          const series = new Map();
+          for (const it of items) {
+            const vals = it.leg ? null : replay(it.ticket, game, points);
+            if (vals) series.set(it.key, vals);
+          }
+          const chart = chanceChart(items, item, series, points, game);
+          if (chart) body.appendChild(chart);
+          const index = new Map(points.map((p, i) => [p, i + 1]));
+          const vals = item ? series.get(item.key) : null;
+          feed(item, plays, (p) => swingAt(vals, sport === 'soccer' ? soccerIndex(p) : index.get(p)));
+        } else {
+          // B46: baseball and hockey, until their summaries are read in season.
+          for (const r of storyRows(summary)) {
+            body.appendChild(
+              el('div', { cls: 'tg-play' }, [
+                el('span', { cls: 'tg-play-when', text: r.when }),
+                r.team ? el('span', { cls: 'tg-play-team', text: r.team }) : null,
+                el('span', { cls: 'tg-play-text', text: r.text }),
+                r.score ? el('span', { cls: 'tg-play-score', text: r.score }) : null,
+              ])
+            );
+          }
+        }
+      } else if (started && !failed) {
+        body.appendChild(el('p', { cls: 'gs-note', text: 'Fetching the plays…' }));
+      }
+      body.scrollTop = top;
+    }
+
+    function stop() {
+      if (timer !== null) clearInterval(timer);
+      timer = null;
+    }
+
+    async function load() {
+      try {
+        const next = await fetchSummary(league, id);
+        if (closed) return;
+        summary = next;
+        failed = false;
+      } catch {
+        if (closed) return;
+        failed = true;
+      }
+      const state = (summary && summary.status && summary.status.state) || gameNow()?.state;
+      if (state !== 'in') stop();
+      else if (timer === null) timer = setInterval(load, LIVE_MS);
+      paint();
+    }
+
+    paint();
+    const game = gameNow();
+    if (game && game.state !== 'pre') load();
+    return () => {
+      closed = true;
+      stop();
+    };
+  };
+}
+
 // --------------------------------------------------------------------- tile
 
 export function render(el_, tile, ctx) {
@@ -1063,6 +1393,15 @@ export function render(el_, tile, ctx) {
   const tickets = arr(data.tickets).filter((t) => t && typeof t === 'object');
   const grades = (ctx && ctx.live && ctx.live.grades) || null;
   const games = (ctx && ctx.live && ctx.live.games) || null;
+  latest = { tickets, grades, games };
+
+  // B36: with no panel to open, nothing on the board is a button.
+  const actions = (ctx && ctx.actions) || {};
+  const fetchSummary = typeof actions.fetchSummary === 'function' ? actions.fetchSummary : realFetchSummary;
+  const sheet =
+    typeof actions.openPanel === 'function'
+      ? (title, id, league) => actions.openPanel(title, gameSheet(String(id), str(league), fetchSummary))
+      : null;
 
   el_.appendChild(headerStats(data, grades, games));
   const pulse = pulseStamp(ctx && ctx.live);
@@ -1110,23 +1449,24 @@ export function render(el_, tile, ctx) {
     if (card.parlay) {
       const t = card.parlay;
       const grade = grades ? grades.get(t.id) : null;
-      board.appendChild(parlayCard(t, grade, grade ? flipClass(String(t.id), grade.state) : '', games, today));
+      board.appendChild(parlayCard(t, grade, grade ? flipClass(String(t.id), grade.state) : '', games, today, sheet));
       continue;
     }
-    board.appendChild(
-      el('div', { cls: 'game' }, [
-        gameHeader(card.sample, card.game, today),
-        el(
-          'div',
-          { cls: 'tickets' },
-          // Snapshot order within a card — the Bet-Log's order (B7).
-          card.tickets.map((t) => {
-            const grade = grades ? grades.get(t.id) : null;
-            return ticketRow(t, grade, grade ? flipClass(String(t.id), grade.state) : '', card.game);
-          })
-        ),
-      ])
-    );
+    const node = el('div', { cls: 'game' }, [
+      gameHeader(card.sample, card.game, today),
+      el(
+        'div',
+        { cls: 'tickets' },
+        // Snapshot order within a card — the Bet-Log's order (B7).
+        card.tickets.map((t) => {
+          const grade = grades ? grades.get(t.id) : null;
+          return ticketRow(t, grade, grade ? flipClass(String(t.id), grade.state) : '', card.game);
+        })
+      ),
+    ]);
+    const title = card.game ? sheetTitle(card.game) : str(card.sample.game) || 'game';
+    if (sheet) tappable(node, () => sheet(title, card.key, card.sample.league));
+    board.appendChild(node);
   }
   el_.appendChild(board);
 

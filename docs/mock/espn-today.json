@@ -1,19 +1,19 @@
 {
   "_comment": "INVENTED ESPN SLATE for ?mock=1. Real league slugs and response shapes; every team, score, channel and event id is fake. Regenerate with: node tools/make-mock-data.js --espn > docs/mock/espn-today.json",
-  "date_ct": "2026-12-21",
-  "date_next_ct": "2026-12-22",
+  "date_ct": "2026-12-26",
+  "date_next_ct": "2026-12-27",
   "leagues": {
     "baseball/mlb": [
       {
         "id": "401998201",
         "uid": "s:1~l:1~e:401998201",
-        "date": "2026-12-22T01:10:00.000Z",
+        "date": "2026-12-27T01:10:00.000Z",
         "name": "Lakeshore Loons at Cream City Nine",
         "shortName": "LKL @ CCN",
         "competitions": [
           {
             "id": "401998201",
-            "date": "2026-12-22T01:10:00.000Z",
+            "date": "2026-12-27T01:10:00.000Z",
             "venue": {
               "fullName": "Cream City Yard",
               "address": {
@@ -272,13 +272,13 @@
       {
         "id": "401998202",
         "uid": "s:1~l:1~e:401998202",
-        "date": "2026-12-21T19:10:00.000Z",
+        "date": "2026-12-26T19:10:00.000Z",
         "name": "Harbor Herons at Foundry Ironsides",
         "shortName": "HRN @ FIS",
         "competitions": [
           {
             "id": "401998202",
-            "date": "2026-12-21T19:10:00.000Z",
+            "date": "2026-12-26T19:10:00.000Z",
             "venue": {
               "fullName": "Foundry Field",
               "address": {
@@ -559,13 +559,13 @@
       {
         "id": "401998203",
         "uid": "s:1~l:1~e:401998203",
-        "date": "2026-12-22T03:40:00.000Z",
+        "date": "2026-12-27T03:40:00.000Z",
         "name": "Granite City Foremen at Cedar Valley Drays",
         "shortName": "GCF @ CVD",
         "competitions": [
           {
             "id": "401998203",
-            "date": "2026-12-22T03:40:00.000Z",
+            "date": "2026-12-27T03:40:00.000Z",
             "venue": {
               "fullName": "Drayworks Park",
               "address": {
@@ -752,13 +752,13 @@
       {
         "id": "742118",
         "uid": "s:1~l:1~e:742118",
-        "date": "2026-12-22T01:30:00.000Z",
+        "date": "2026-12-27T01:30:00.000Z",
         "name": "Cross Harbor SC at Riverbend FC",
         "shortName": "CHS @ RVB",
         "competitions": [
           {
             "id": "742118",
-            "date": "2026-12-22T01:30:00.000Z",
+            "date": "2026-12-27T01:30:00.000Z",
             "venue": {
               "fullName": "Riverbend Grounds",
               "address": {
@@ -934,13 +934,13 @@
       {
         "id": "742119",
         "uid": "s:1~l:1~e:742119",
-        "date": "2026-12-22T02:00:00.000Z",
+        "date": "2026-12-27T02:00:00.000Z",
         "name": "North Pike Sentinels at Slack Water United",
         "shortName": "NPS @ SWU",
         "competitions": [
           {
             "id": "742119",
-            "date": "2026-12-22T02:00:00.000Z",
+            "date": "2026-12-27T02:00:00.000Z",
             "venue": {
               "fullName": "Pike Street Stadium",
               "address": {
@@ -1003,13 +1003,13 @@
       {
         "id": "401990501",
         "uid": "s:1~l:1~e:401990501",
-        "date": "2026-12-21T18:00:00.000Z",
+        "date": "2026-12-26T18:00:00.000Z",
         "name": "Harbor Kestrels at Foundry Ironsides",
         "shortName": "HRK @ FDI",
         "competitions": [
           {
             "id": "401990501",
-            "date": "2026-12-21T18:00:00.000Z",
+            "date": "2026-12-26T18:00:00.000Z",
             "venue": {
               "fullName": "Harbor Field",
               "address": {
@@ -1114,13 +1114,13 @@
       {
         "id": "401990502",
         "uid": "s:1~l:1~e:401990502",
-        "date": "2026-12-22T01:20:00.000Z",
+        "date": "2026-12-27T01:20:00.000Z",
         "name": "North Pike Sentinels at Lakeshore Loons",
         "shortName": "NPS @ LKL",
         "competitions": [
           {
             "id": "401990502",
-            "date": "2026-12-22T01:20:00.000Z",
+            "date": "2026-12-27T01:20:00.000Z",
             "venue": {
               "fullName": "Pike Bowl",
               "address": {
@@ -1181,13 +1181,13 @@
       {
         "id": "401990503",
         "uid": "s:1~l:1~e:401990503",
-        "date": "2026-12-21T18:00:00.000Z",
+        "date": "2026-12-26T18:00:00.000Z",
         "name": "Granite City Foremen at Cedar Valley Drays",
         "shortName": "GCF @ CVD",
         "competitions": [
           {
             "id": "401990503",
-            "date": "2026-12-21T18:00:00.000Z",
+            "date": "2026-12-26T18:00:00.000Z",
             "venue": {
               "fullName": "Drayworks Stadium",
               "address": {
@@ -1296,13 +1296,13 @@
       {
         "id": "401999301",
         "uid": "s:1~l:1~e:401999301",
-        "date": "2026-12-21T20:30:00.000Z",
+        "date": "2026-12-26T20:30:00.000Z",
         "name": "Quarry State Masons at Bluffton Ferrymen",
         "shortName": "QRY @ BLF",
         "competitions": [
           {
             "id": "401999301",
-            "date": "2026-12-21T20:30:00.000Z",
+            "date": "2026-12-26T20:30:00.000Z",
             "venue": {
               "fullName": "Quarry Bowl",
               "address": {
@@ -1378,13 +1378,13 @@
       {
         "id": "401999302",
         "uid": "s:1~l:1~e:401999302",
-        "date": "2026-12-21T17:00:00.000Z",
+        "date": "2026-12-26T17:00:00.000Z",
         "name": "Tamarack Tech Owls at Prairie University Bison",
         "shortName": "TMR @ PRU",
         "competitions": [
           {
             "id": "401999302",
-            "date": "2026-12-21T17:00:00.000Z",
+            "date": "2026-12-26T17:00:00.000Z",
             "venue": {
               "fullName": "Prairie Field",
               "address": {
@@ -1499,13 +1499,13 @@
       {
         "id": "401999303",
         "uid": "s:1~l:1~e:401999303",
-        "date": "2026-12-21T19:00:00.000Z",
+        "date": "2026-12-26T19:00:00.000Z",
         "name": "Marshland A&M Herons at Saltgrass State Rams",
         "shortName": "MRS @ SLT",
         "competitions": [
           {
             "id": "401999303",
-            "date": "2026-12-21T19:00:00.000Z",
+            "date": "2026-12-26T19:00:00.000Z",
             "venue": {
               "fullName": "Marsh Stadium",
               "address": {
@@ -1600,13 +1600,13 @@
       {
         "id": "401999401",
         "uid": "s:1~l:1~e:401999401",
-        "date": "2026-12-22T00:00:00.000Z",
+        "date": "2026-12-27T00:00:00.000Z",
         "name": "Alder University Lynx at Copperline Miners",
         "shortName": "ALD @ CPR",
         "competitions": [
           {
             "id": "401999401",
-            "date": "2026-12-22T00:00:00.000Z",
+            "date": "2026-12-27T00:00:00.000Z",
             "venue": {
               "fullName": "Copper Dome",
               "address": {
@@ -1699,13 +1699,13 @@
       {
         "id": "401999402",
         "uid": "s:1~l:1~e:401999402",
-        "date": "2026-12-22T01:30:00.000Z",
+        "date": "2026-12-27T01:30:00.000Z",
         "name": "Yellowbirch College Wrens at Lantern State Keepers",
         "shortName": "YSB @ LNT",
         "competitions": [
           {
             "id": "401999402",
-            "date": "2026-12-22T01:30:00.000Z",
+            "date": "2026-12-27T01:30:00.000Z",
             "venue": {
               "fullName": "Lantern Fieldhouse",
               "address": {
@@ -1774,13 +1774,13 @@
       {
         "id": "401999403",
         "uid": "s:1~l:1~e:401999403",
-        "date": "2026-12-22T00:30:00.000Z",
+        "date": "2026-12-27T00:30:00.000Z",
         "name": "Gully College Coyotes at Fenwater Tech Otters",
         "shortName": "GUL @ FEN",
         "competitions": [
           {
             "id": "401999403",
-            "date": "2026-12-22T00:30:00.000Z",
+            "date": "2026-12-27T00:30:00.000Z",
             "venue": {
               "fullName": "Gully Gym",
               "address": {
@@ -1849,13 +1849,13 @@
       {
         "id": "401999404",
         "uid": "s:1~l:1~e:401999404",
-        "date": "2026-12-21T18:00:00.000Z",
+        "date": "2026-12-26T18:00:00.000Z",
         "name": "Hollow Creek Hawks at Ashfall State Embers",
         "shortName": "HLW @ ASH",
         "competitions": [
           {
             "id": "401999404",
-            "date": "2026-12-21T18:00:00.000Z",
+            "date": "2026-12-26T18:00:00.000Z",
             "venue": {
               "fullName": "Hollow Arena",
               "address": {
@@ -1963,13 +1963,13 @@
       {
         "id": "731447",
         "uid": "s:1~l:1~e:731447",
-        "date": "2026-12-21T20:00:00.000Z",
+        "date": "2026-12-26T20:00:00.000Z",
         "name": "Almendro CF at Val de Mar",
         "shortName": "ALM @ VDM",
         "competitions": [
           {
             "id": "731447",
-            "date": "2026-12-21T20:00:00.000Z",
+            "date": "2026-12-26T20:00:00.000Z",
             "venue": {
               "fullName": "Estadio Inventado",
               "address": {
@@ -2063,13 +2063,13 @@
       {
         "id": "731448",
         "uid": "s:1~l:1~e:731448",
-        "date": "2026-12-21T15:00:00.000Z",
+        "date": "2026-12-26T15:00:00.000Z",
         "name": "Puerto Faro at Montaraz",
         "shortName": "PTF @ MNT",
         "competitions": [
           {
             "id": "731448",
-            "date": "2026-12-21T15:00:00.000Z",
+            "date": "2026-12-26T15:00:00.000Z",
             "venue": {
               "fullName": "Campo del Faro",
               "address": {
@@ -2172,13 +2172,13 @@
       {
         "id": "401998211",
         "uid": "s:1~l:1~e:401998211",
-        "date": "2026-12-23T00:40:00.000Z",
+        "date": "2026-12-28T00:40:00.000Z",
         "name": "Granite City Foremen at Cream City Nine",
         "shortName": "GCF @ CCN",
         "competitions": [
           {
             "id": "401998211",
-            "date": "2026-12-23T00:40:00.000Z",
+            "date": "2026-12-28T00:40:00.000Z",
             "venue": {
               "fullName": "Cream City Yard",
               "address": {
@@ -2363,13 +2363,13 @@
       {
         "id": "401998212",
         "uid": "s:1~l:1~e:401998212",
-        "date": "2026-12-22T19:10:00.000Z",
+        "date": "2026-12-27T19:10:00.000Z",
         "name": "Lakeshore Loons at Foundry Ironsides",
         "shortName": "LKL @ FIS",
         "competitions": [
           {
             "id": "401998212",
-            "date": "2026-12-22T19:10:00.000Z",
+            "date": "2026-12-27T19:10:00.000Z",
             "venue": {
               "fullName": "Foundry Field",
               "address": {
@@ -2449,13 +2449,13 @@
       {
         "id": "401998213",
         "uid": "s:1~l:1~e:401998213",
-        "date": "2026-12-24T01:05:00.000Z",
+        "date": "2026-12-29T01:05:00.000Z",
         "name": "Harbor Herons at Cedar Valley Drays",
         "shortName": "HRN @ CVD",
         "competitions": [
           {
             "id": "401998213",
-            "date": "2026-12-24T01:05:00.000Z",
+            "date": "2026-12-29T01:05:00.000Z",
             "venue": {
               "fullName": "Drayworks Park",
               "address": {
@@ -2537,13 +2537,13 @@
       {
         "id": "742131",
         "uid": "s:1~l:1~e:742131",
-        "date": "2026-12-23T01:30:00.000Z",
+        "date": "2026-12-28T01:30:00.000Z",
         "name": "Riverbend FC at Slack Water United",
         "shortName": "RVB @ SWU",
         "competitions": [
           {
             "id": "742131",
-            "date": "2026-12-23T01:30:00.000Z",
+            "date": "2026-12-28T01:30:00.000Z",
             "venue": {
               "fullName": "Pike Street Stadium",
               "address": {
@@ -2607,13 +2607,13 @@
       {
         "id": "401999411",
         "uid": "s:1~l:1~e:401999411",
-        "date": "2026-12-23T01:00:00.000Z",
+        "date": "2026-12-28T01:00:00.000Z",
         "name": "Fenwater Tech Otters at Copperline Miners",
         "shortName": "FEN @ CPR",
         "competitions": [
           {
             "id": "401999411",
-            "date": "2026-12-23T01:00:00.000Z",
+            "date": "2026-12-28T01:00:00.000Z",
             "venue": {
               "fullName": "Copper Dome",
               "address": {
@@ -2682,13 +2682,13 @@
       {
         "id": "401999412",
         "uid": "s:1~l:1~e:401999412",
-        "date": "2026-12-23T02:00:00.000Z",
+        "date": "2026-12-28T02:00:00.000Z",
         "name": "Hollow Creek Hawks at Gully College Coyotes",
         "shortName": "HLW @ GUL",
         "competitions": [
           {
             "id": "401999412",
-            "date": "2026-12-23T02:00:00.000Z",
+            "date": "2026-12-28T02:00:00.000Z",
             "venue": {
               "fullName": "Gully Gym",
               "address": {
@@ -2759,13 +2759,13 @@
       {
         "id": "731461",
         "uid": "s:1~l:1~e:731461",
-        "date": "2026-12-22T20:00:00.000Z",
+        "date": "2026-12-27T20:00:00.000Z",
         "name": "Montaraz at Almendro CF",
         "shortName": "MNT @ ALM",
         "competitions": [
           {
             "id": "731461",
-            "date": "2026-12-22T20:00:00.000Z",
+            "date": "2026-12-27T20:00:00.000Z",
             "venue": {
               "fullName": "Estadio Inventado",
               "address": {
@@ -2957,6 +2957,1037 @@
       ]
     },
     "401990501": {
+      "header": {
+        "competitions": [
+          {
+            "status": {
+              "type": {
+                "state": "in"
+              },
+              "period": 3,
+              "displayClock": "8:41"
+            },
+            "competitors": [
+              {
+                "id": "401990501-home",
+                "homeAway": "home",
+                "score": "10",
+                "team": {
+                  "id": "401990501-home",
+                  "abbreviation": "FDI"
+                }
+              },
+              {
+                "id": "401990501-away",
+                "homeAway": "away",
+                "score": "17",
+                "team": {
+                  "id": "401990501-away",
+                  "abbreviation": "HRK"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "drives": {
+        "previous": [
+          {
+            "id": "401990501-d0",
+            "description": "6 plays, 75 yards, 3:12",
+            "team": {
+              "id": "401990501-away",
+              "abbreviation": "HRK"
+            },
+            "plays": [
+              {
+                "id": "401990501-p0",
+                "type": {
+                  "text": "Kickoff"
+                },
+                "text": "I.Dunn kicks 65 yards from FDI 35 to end zone, Touchback.",
+                "period": {
+                  "number": 1
+                },
+                "clock": {
+                  "displayValue": "15:00"
+                },
+                "awayScore": 0,
+                "homeScore": 0,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 0,
+                "start": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p1",
+                "type": {
+                  "text": "Rush"
+                },
+                "text": "R.Okafor left tackle for 7 yards.",
+                "period": {
+                  "number": 1
+                },
+                "clock": {
+                  "displayValue": "14:55"
+                },
+                "awayScore": 0,
+                "homeScore": 0,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 7,
+                "start": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p2",
+                "type": {
+                  "text": "Pass Reception"
+                },
+                "text": "(Shotgun) S.Lindqvist pass deep right to D.Kowalczyk for 31 yards.",
+                "period": {
+                  "number": 1
+                },
+                "clock": {
+                  "displayValue": "14:20"
+                },
+                "awayScore": 0,
+                "homeScore": 0,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 31,
+                "start": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p3",
+                "type": {
+                  "text": "Penalty"
+                },
+                "text": "PENALTY on HRK, False Start, 5 yards.",
+                "period": {
+                  "number": 1
+                },
+                "clock": {
+                  "displayValue": "13:41"
+                },
+                "awayScore": 0,
+                "homeScore": 0,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": true,
+                "statYardage": -5,
+                "start": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p4",
+                "type": {
+                  "text": "Pass Reception"
+                },
+                "text": "S.Lindqvist pass short middle to D.Kowalczyk for 39 yards.",
+                "period": {
+                  "number": 1
+                },
+                "clock": {
+                  "displayValue": "13:05"
+                },
+                "awayScore": 0,
+                "homeScore": 0,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 39,
+                "start": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p5",
+                "type": {
+                  "text": "Rushing Touchdown"
+                },
+                "text": "R.Okafor up the middle for 3 yards, TOUCHDOWN. T.Moss extra point is GOOD.",
+                "period": {
+                  "number": 1
+                },
+                "clock": {
+                  "displayValue": "11:48"
+                },
+                "awayScore": 7,
+                "homeScore": 0,
+                "scoringPlay": true,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 3,
+                "start": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                },
+                "end": {}
+              }
+            ]
+          },
+          {
+            "id": "401990501-d1",
+            "description": "4 plays, 9 yards, 2:01",
+            "team": {
+              "id": "401990501-home",
+              "abbreviation": "FDI"
+            },
+            "plays": [
+              {
+                "id": "401990501-p6",
+                "type": {
+                  "text": "Rush"
+                },
+                "text": "A.Strand right end for -2 yards.",
+                "period": {
+                  "number": 1
+                },
+                "clock": {
+                  "displayValue": "11:40"
+                },
+                "awayScore": 7,
+                "homeScore": 0,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": -2,
+                "start": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p7",
+                "type": {
+                  "text": "Pass Reception"
+                },
+                "text": "J.Crane pass short left to P.Ames for 11 yards.",
+                "period": {
+                  "number": 1
+                },
+                "clock": {
+                  "displayValue": "11:02"
+                },
+                "awayScore": 7,
+                "homeScore": 0,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 11,
+                "start": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p8",
+                "type": {
+                  "text": "Sack"
+                },
+                "text": "J.Crane sacked at FDI 28 for -6 yards.",
+                "period": {
+                  "number": 1
+                },
+                "clock": {
+                  "displayValue": "10:20"
+                },
+                "awayScore": 7,
+                "homeScore": 0,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": -6,
+                "start": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p9",
+                "type": {
+                  "text": "Pass Interception Return"
+                },
+                "text": "J.Crane pass INTERCEPTED by O.Vale, returned 14 yards.",
+                "period": {
+                  "number": 1
+                },
+                "clock": {
+                  "displayValue": "9:39"
+                },
+                "awayScore": 7,
+                "homeScore": 0,
+                "scoringPlay": false,
+                "isTurnover": true,
+                "isPenalty": false,
+                "statYardage": 14,
+                "start": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                },
+                "end": {}
+              }
+            ]
+          },
+          {
+            "id": "401990501-d2",
+            "description": "7 plays, 80 yards, 4:33",
+            "team": {
+              "id": "401990501-home",
+              "abbreviation": "FDI"
+            },
+            "plays": [
+              {
+                "id": "401990501-p10",
+                "type": {
+                  "text": "Rush"
+                },
+                "text": "A.Strand left guard for 18 yards.",
+                "period": {
+                  "number": 2
+                },
+                "clock": {
+                  "displayValue": "14:10"
+                },
+                "awayScore": 7,
+                "homeScore": 0,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 18,
+                "start": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p11",
+                "type": {
+                  "text": "Pass Incompletion"
+                },
+                "text": "J.Crane pass incomplete deep left.",
+                "period": {
+                  "number": 2
+                },
+                "clock": {
+                  "displayValue": "13:22"
+                },
+                "awayScore": 7,
+                "homeScore": 0,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 0,
+                "start": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p12",
+                "type": {
+                  "text": "Timeout"
+                },
+                "text": "Timeout #1 by HRK.",
+                "period": {
+                  "number": 2
+                },
+                "clock": {
+                  "displayValue": "12:50"
+                },
+                "awayScore": 7,
+                "homeScore": 0,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 0,
+                "start": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p13",
+                "type": {
+                  "text": "Pass Reception"
+                },
+                "text": "J.Crane pass deep middle to P.Ames for 44 yards.",
+                "period": {
+                  "number": 2
+                },
+                "clock": {
+                  "displayValue": "12:44"
+                },
+                "awayScore": 7,
+                "homeScore": 0,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 44,
+                "start": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p14",
+                "type": {
+                  "text": "Passing Touchdown"
+                },
+                "text": "J.Crane pass short right to P.Ames for 18 yards, TOUCHDOWN. Extra point is GOOD.",
+                "period": {
+                  "number": 2
+                },
+                "clock": {
+                  "displayValue": "11:31"
+                },
+                "awayScore": 7,
+                "homeScore": 7,
+                "scoringPlay": true,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 18,
+                "start": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                },
+                "end": {}
+              }
+            ]
+          },
+          {
+            "id": "401990501-d3",
+            "description": "5 plays, 41 yards, 2:40",
+            "team": {
+              "id": "401990501-away",
+              "abbreviation": "HRK"
+            },
+            "plays": [
+              {
+                "id": "401990501-p15",
+                "type": {
+                  "text": "Rush"
+                },
+                "text": "R.Okafor right guard for 4 yards.",
+                "period": {
+                  "number": 2
+                },
+                "clock": {
+                  "displayValue": "8:12"
+                },
+                "awayScore": 7,
+                "homeScore": 7,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 4,
+                "start": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p16",
+                "type": {
+                  "text": "Pass Reception"
+                },
+                "text": "S.Lindqvist pass short right to D.Kowalczyk for 22 yards.",
+                "period": {
+                  "number": 2
+                },
+                "clock": {
+                  "displayValue": "7:30"
+                },
+                "awayScore": 7,
+                "homeScore": 7,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 22,
+                "start": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p17",
+                "type": {
+                  "text": "Field Goal Good"
+                },
+                "text": "T.Moss 38 yard field goal is GOOD.",
+                "period": {
+                  "number": 2
+                },
+                "clock": {
+                  "displayValue": "5:58"
+                },
+                "awayScore": 10,
+                "homeScore": 7,
+                "scoringPlay": true,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 38,
+                "start": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                },
+                "end": {}
+              }
+            ]
+          },
+          {
+            "id": "401990501-d4",
+            "description": "6 plays, 52 yards, 1:50",
+            "team": {
+              "id": "401990501-home",
+              "abbreviation": "FDI"
+            },
+            "plays": [
+              {
+                "id": "401990501-p18",
+                "type": {
+                  "text": "Two-minute warning"
+                },
+                "text": "Two-Minute Warning",
+                "period": {
+                  "number": 2
+                },
+                "clock": {
+                  "displayValue": "2:00"
+                },
+                "awayScore": 10,
+                "homeScore": 7,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 0,
+                "start": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p19",
+                "type": {
+                  "text": "Pass Reception"
+                },
+                "text": "J.Crane pass deep right to P.Ames for 27 yards.",
+                "period": {
+                  "number": 2
+                },
+                "clock": {
+                  "displayValue": "1:41"
+                },
+                "awayScore": 10,
+                "homeScore": 7,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 27,
+                "start": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p20",
+                "type": {
+                  "text": "Field Goal Good"
+                },
+                "text": "I.Dunn 41 yard field goal is GOOD.",
+                "period": {
+                  "number": 2
+                },
+                "clock": {
+                  "displayValue": "0:04"
+                },
+                "awayScore": 10,
+                "homeScore": 10,
+                "scoringPlay": true,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 41,
+                "start": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p21",
+                "type": {
+                  "text": "End of Half"
+                },
+                "text": "END QUARTER 2",
+                "period": {
+                  "number": 2
+                },
+                "clock": {
+                  "displayValue": "0:00"
+                },
+                "awayScore": 10,
+                "homeScore": 10,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 0,
+                "start": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                },
+                "end": {}
+              }
+            ]
+          },
+          {
+            "id": "401990501-d5",
+            "description": "4 plays, 66 yards, 2:05",
+            "team": {
+              "id": "401990501-away",
+              "abbreviation": "HRK"
+            },
+            "plays": [
+              {
+                "id": "401990501-p22",
+                "type": {
+                  "text": "Rush"
+                },
+                "text": "R.Okafor left end for 12 yards.",
+                "period": {
+                  "number": 3
+                },
+                "clock": {
+                  "displayValue": "14:52"
+                },
+                "awayScore": 10,
+                "homeScore": 10,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 12,
+                "start": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p23",
+                "type": {
+                  "text": "Pass Reception"
+                },
+                "text": "S.Lindqvist pass deep left to D.Kowalczyk for 33 yards.",
+                "period": {
+                  "number": 3
+                },
+                "clock": {
+                  "displayValue": "14:01"
+                },
+                "awayScore": 10,
+                "homeScore": 10,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 33,
+                "start": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p24",
+                "type": {
+                  "text": "Passing Touchdown"
+                },
+                "text": "S.Lindqvist pass short middle to M.Reyes for 21 yards, TOUCHDOWN. T.Moss extra point is GOOD.",
+                "period": {
+                  "number": 3
+                },
+                "clock": {
+                  "displayValue": "12:55"
+                },
+                "awayScore": 17,
+                "homeScore": 10,
+                "scoringPlay": true,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 21,
+                "start": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                },
+                "end": {}
+              }
+            ]
+          },
+          {
+            "id": "401990501-d6",
+            "description": "3 plays, 2 yards, 1:18",
+            "team": {
+              "id": "401990501-home",
+              "abbreviation": "FDI"
+            },
+            "plays": [
+              {
+                "id": "401990501-p25",
+                "type": {
+                  "text": "Rush"
+                },
+                "text": "A.Strand up the middle for 2 yards.",
+                "period": {
+                  "number": 3
+                },
+                "clock": {
+                  "displayValue": "12:40"
+                },
+                "awayScore": 17,
+                "homeScore": 10,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 2,
+                "start": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p26",
+                "type": {
+                  "text": "Pass Incompletion"
+                },
+                "text": "J.Crane pass incomplete short right.",
+                "period": {
+                  "number": 3
+                },
+                "clock": {
+                  "displayValue": "11:55"
+                },
+                "awayScore": 17,
+                "homeScore": 10,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 0,
+                "start": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p27",
+                "type": {
+                  "text": "Punt"
+                },
+                "text": "I.Dunn punts 45 yards, fair catch.",
+                "period": {
+                  "number": 3
+                },
+                "clock": {
+                  "displayValue": "11:22"
+                },
+                "awayScore": 17,
+                "homeScore": 10,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 0,
+                "start": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                },
+                "end": {}
+              }
+            ]
+          },
+          {
+            "id": "401990501-d7",
+            "description": "4 plays, 38 yards, 2:30",
+            "team": {
+              "id": "401990501-away",
+              "abbreviation": "HRK"
+            },
+            "plays": [
+              {
+                "id": "401990501-p28",
+                "type": {
+                  "text": "Rush"
+                },
+                "text": "R.Okafor right tackle for 6 yards.",
+                "period": {
+                  "number": 3
+                },
+                "clock": {
+                  "displayValue": "11:10"
+                },
+                "awayScore": 17,
+                "homeScore": 10,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 6,
+                "start": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p29",
+                "type": {
+                  "text": "Rush"
+                },
+                "text": "R.Okafor left end for -1 yards.",
+                "period": {
+                  "number": 3
+                },
+                "clock": {
+                  "displayValue": "10:28"
+                },
+                "awayScore": 17,
+                "homeScore": 10,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": -1,
+                "start": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p30",
+                "type": {
+                  "text": "Pass Reception"
+                },
+                "text": "S.Lindqvist pass short right to M.Reyes for 24 yards.",
+                "period": {
+                  "number": 3
+                },
+                "clock": {
+                  "displayValue": "9:20"
+                },
+                "awayScore": 17,
+                "homeScore": 10,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 24,
+                "start": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                },
+                "end": {}
+              },
+              {
+                "id": "401990501-p31",
+                "type": {
+                  "text": "Pass Reception"
+                },
+                "text": "(Shotgun) S.Lindqvist pass short right to D.Kowalczyk to FDI 14 for 9 yards.",
+                "period": {
+                  "number": 3
+                },
+                "clock": {
+                  "displayValue": "8:41"
+                },
+                "awayScore": 17,
+                "homeScore": 10,
+                "scoringPlay": false,
+                "isTurnover": false,
+                "isPenalty": false,
+                "statYardage": 9,
+                "start": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                },
+                "end": {
+                  "downDistanceText": "2nd & 7 at FDI 14"
+                }
+              }
+            ]
+          }
+        ],
+        "current": {
+          "id": "401990501-d7",
+          "description": "4 plays, 38 yards, 2:30",
+          "team": {
+            "id": "401990501-away",
+            "abbreviation": "HRK"
+          },
+          "plays": [
+            {
+              "id": "401990501-p28",
+              "type": {
+                "text": "Rush"
+              },
+              "text": "R.Okafor right tackle for 6 yards.",
+              "period": {
+                "number": 3
+              },
+              "clock": {
+                "displayValue": "11:10"
+              },
+              "awayScore": 17,
+              "homeScore": 10,
+              "scoringPlay": false,
+              "isTurnover": false,
+              "isPenalty": false,
+              "statYardage": 6,
+              "start": {
+                "team": {
+                  "id": "401990501-away"
+                }
+              },
+              "end": {}
+            },
+            {
+              "id": "401990501-p29",
+              "type": {
+                "text": "Rush"
+              },
+              "text": "R.Okafor left end for -1 yards.",
+              "period": {
+                "number": 3
+              },
+              "clock": {
+                "displayValue": "10:28"
+              },
+              "awayScore": 17,
+              "homeScore": 10,
+              "scoringPlay": false,
+              "isTurnover": false,
+              "isPenalty": false,
+              "statYardage": -1,
+              "start": {
+                "team": {
+                  "id": "401990501-away"
+                }
+              },
+              "end": {}
+            },
+            {
+              "id": "401990501-p30",
+              "type": {
+                "text": "Pass Reception"
+              },
+              "text": "S.Lindqvist pass short right to M.Reyes for 24 yards.",
+              "period": {
+                "number": 3
+              },
+              "clock": {
+                "displayValue": "9:20"
+              },
+              "awayScore": 17,
+              "homeScore": 10,
+              "scoringPlay": false,
+              "isTurnover": false,
+              "isPenalty": false,
+              "statYardage": 24,
+              "start": {
+                "team": {
+                  "id": "401990501-away"
+                }
+              },
+              "end": {}
+            },
+            {
+              "id": "401990501-p31",
+              "type": {
+                "text": "Pass Reception"
+              },
+              "text": "(Shotgun) S.Lindqvist pass short right to D.Kowalczyk to FDI 14 for 9 yards.",
+              "period": {
+                "number": 3
+              },
+              "clock": {
+                "displayValue": "8:41"
+              },
+              "awayScore": 17,
+              "homeScore": 10,
+              "scoringPlay": false,
+              "isTurnover": false,
+              "isPenalty": false,
+              "statYardage": 9,
+              "start": {
+                "team": {
+                  "id": "401990501-away"
+                }
+              },
+              "end": {
+                "downDistanceText": "2nd & 7 at FDI 14"
+              }
+            }
+          ]
+        }
+      },
       "scoringPlays": [
         {
           "type": {
@@ -3144,6 +4175,1623 @@
           }
         ]
       }
+    },
+    "401999401": {
+      "header": {
+        "competitions": [
+          {
+            "status": {
+              "type": {
+                "state": "in"
+              },
+              "period": 2,
+              "displayClock": "8:14"
+            },
+            "competitors": [
+              {
+                "id": "401999401-home",
+                "homeAway": "home",
+                "score": "47",
+                "team": {
+                  "id": "401999401-home",
+                  "abbreviation": "CPR"
+                }
+              },
+              {
+                "id": "401999401-away",
+                "homeAway": "away",
+                "score": "51",
+                "team": {
+                  "id": "401999401-away",
+                  "abbreviation": "ALD"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "plays": [
+        {
+          "id": "401999401-p0",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Bram Osei makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "19:32"
+          },
+          "awayScore": 2,
+          "homeScore": 0,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p1",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Cass Yarrow makes 24-foot three point jumper",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "19:04"
+          },
+          "awayScore": 2,
+          "homeScore": 3,
+          "scoringPlay": true,
+          "scoreValue": 3,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p2",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Ty Marrow makes 24-foot three point jumper",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "18:36"
+          },
+          "awayScore": 5,
+          "homeScore": 3,
+          "scoringPlay": true,
+          "scoreValue": 3,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p3",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Dov Pell misses jumper",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "18:08"
+          },
+          "awayScore": 5,
+          "homeScore": 3,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p4",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Lyle Fenn makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "17:40"
+          },
+          "awayScore": 7,
+          "homeScore": 3,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p5",
+          "type": {
+            "text": "Substitution"
+          },
+          "text": "Lyle Fenn subbing in",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "17:36"
+          },
+          "awayScore": 7,
+          "homeScore": 3,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p6",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Emmet Roe makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "17:12"
+          },
+          "awayScore": 7,
+          "homeScore": 5,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p7",
+          "type": {
+            "text": "PersonalFoul"
+          },
+          "text": "Foul on Bram Osei",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "16:44"
+          },
+          "awayScore": 7,
+          "homeScore": 5,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p8",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Cass Yarrow makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "16:16"
+          },
+          "awayScore": 7,
+          "homeScore": 7,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p9",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Ty Marrow makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "15:48"
+          },
+          "awayScore": 9,
+          "homeScore": 7,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p10",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Dov Pell makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "15:20"
+          },
+          "awayScore": 9,
+          "homeScore": 9,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p11",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Lyle Fenn makes 24-foot three point jumper",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "14:52"
+          },
+          "awayScore": 12,
+          "homeScore": 9,
+          "scoringPlay": true,
+          "scoreValue": 3,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p12",
+          "type": {
+            "text": "PersonalFoul"
+          },
+          "text": "Foul on Emmet Roe",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "14:24"
+          },
+          "awayScore": 12,
+          "homeScore": 9,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p13",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Bram Osei misses jumper",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "13:56"
+          },
+          "awayScore": 12,
+          "homeScore": 9,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p14",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Cass Yarrow makes 24-foot three point jumper",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "13:28"
+          },
+          "awayScore": 12,
+          "homeScore": 12,
+          "scoringPlay": true,
+          "scoreValue": 3,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p15",
+          "type": {
+            "text": "Substitution"
+          },
+          "text": "Cass Yarrow subbing in",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "13:24"
+          },
+          "awayScore": 12,
+          "homeScore": 12,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p16",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Ty Marrow makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "13:00"
+          },
+          "awayScore": 14,
+          "homeScore": 12,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p17",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Dov Pell makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "12:32"
+          },
+          "awayScore": 14,
+          "homeScore": 14,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p18",
+          "type": {
+            "text": "MadeFreeThrow"
+          },
+          "text": "Lyle Fenn makes regular free throw",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "12:04"
+          },
+          "awayScore": 15,
+          "homeScore": 14,
+          "scoringPlay": true,
+          "scoreValue": 1,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p19",
+          "type": {
+            "text": "MadeFreeThrow"
+          },
+          "text": "Emmet Roe makes regular free throw",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "11:36"
+          },
+          "awayScore": 15,
+          "homeScore": 15,
+          "scoringPlay": true,
+          "scoreValue": 1,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p20",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Bram Osei makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "11:08"
+          },
+          "awayScore": 17,
+          "homeScore": 15,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p21",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Cass Yarrow misses jumper",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "10:40"
+          },
+          "awayScore": 17,
+          "homeScore": 15,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p22",
+          "type": {
+            "text": "OfficialTVTimeOut"
+          },
+          "text": "Official TV Timeout",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "10:34"
+          },
+          "awayScore": 17,
+          "homeScore": 15,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p23",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Ty Marrow makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "10:12"
+          },
+          "awayScore": 19,
+          "homeScore": 15,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p24",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Dov Pell makes 24-foot three point jumper",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "9:44"
+          },
+          "awayScore": 19,
+          "homeScore": 18,
+          "scoringPlay": true,
+          "scoreValue": 3,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p25",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Lyle Fenn makes 24-foot three point jumper",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "9:16"
+          },
+          "awayScore": 22,
+          "homeScore": 18,
+          "scoringPlay": true,
+          "scoreValue": 3,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p26",
+          "type": {
+            "text": "Substitution"
+          },
+          "text": "Lyle Fenn subbing in",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "9:12"
+          },
+          "awayScore": 22,
+          "homeScore": 18,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p27",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Emmet Roe misses jumper",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "8:48"
+          },
+          "awayScore": 22,
+          "homeScore": 18,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p28",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Bram Osei makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "8:20"
+          },
+          "awayScore": 24,
+          "homeScore": 18,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p29",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Cass Yarrow makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "7:52"
+          },
+          "awayScore": 24,
+          "homeScore": 20,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p30",
+          "type": {
+            "text": "PersonalFoul"
+          },
+          "text": "Foul on Ty Marrow",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "7:24"
+          },
+          "awayScore": 24,
+          "homeScore": 20,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p31",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Dov Pell makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "6:56"
+          },
+          "awayScore": 24,
+          "homeScore": 22,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p32",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Lyle Fenn makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "6:28"
+          },
+          "awayScore": 26,
+          "homeScore": 22,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p33",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Emmet Roe makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "6:00"
+          },
+          "awayScore": 26,
+          "homeScore": 24,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p34",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Bram Osei makes 24-foot three point jumper",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "5:32"
+          },
+          "awayScore": 29,
+          "homeScore": 24,
+          "scoringPlay": true,
+          "scoreValue": 3,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p35",
+          "type": {
+            "text": "PersonalFoul"
+          },
+          "text": "Foul on Cass Yarrow",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "5:04"
+          },
+          "awayScore": 29,
+          "homeScore": 24,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p36",
+          "type": {
+            "text": "Substitution"
+          },
+          "text": "Cass Yarrow subbing in",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "5:00"
+          },
+          "awayScore": 29,
+          "homeScore": 24,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p37",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Ty Marrow misses jumper",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "4:36"
+          },
+          "awayScore": 29,
+          "homeScore": 24,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p38",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Dov Pell makes 24-foot three point jumper",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "4:08"
+          },
+          "awayScore": 29,
+          "homeScore": 27,
+          "scoringPlay": true,
+          "scoreValue": 3,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p39",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Lyle Fenn makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "3:40"
+          },
+          "awayScore": 31,
+          "homeScore": 27,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p40",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Emmet Roe makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "3:12"
+          },
+          "awayScore": 31,
+          "homeScore": 29,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p41",
+          "type": {
+            "text": "MadeFreeThrow"
+          },
+          "text": "Bram Osei makes regular free throw",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "2:44"
+          },
+          "awayScore": 32,
+          "homeScore": 29,
+          "scoringPlay": true,
+          "scoreValue": 1,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p42",
+          "type": {
+            "text": "MadeFreeThrow"
+          },
+          "text": "Cass Yarrow makes regular free throw",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "2:16"
+          },
+          "awayScore": 32,
+          "homeScore": 30,
+          "scoringPlay": true,
+          "scoreValue": 1,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p43",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Ty Marrow makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "1:48"
+          },
+          "awayScore": 34,
+          "homeScore": 30,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p44",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Dov Pell misses jumper",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "1:20"
+          },
+          "awayScore": 34,
+          "homeScore": 30,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p45",
+          "type": {
+            "text": "OfficialTVTimeOut"
+          },
+          "text": "Official TV Timeout",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "1:14"
+          },
+          "awayScore": 34,
+          "homeScore": 30,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p46",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Lyle Fenn makes layup",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "0:52"
+          },
+          "awayScore": 36,
+          "homeScore": 30,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p47",
+          "type": {
+            "text": "Substitution"
+          },
+          "text": "Lyle Fenn subbing in",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "0:48"
+          },
+          "awayScore": 36,
+          "homeScore": 30,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p48",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Emmet Roe makes 24-foot three point jumper",
+          "period": {
+            "number": 1
+          },
+          "clock": {
+            "displayValue": "0:24"
+          },
+          "awayScore": 36,
+          "homeScore": 33,
+          "scoringPlay": true,
+          "scoreValue": 3,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p49",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Bram Osei makes 24-foot three point jumper",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "19:56"
+          },
+          "awayScore": 39,
+          "homeScore": 33,
+          "scoringPlay": true,
+          "scoreValue": 3,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p50",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Cass Yarrow misses jumper",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "19:28"
+          },
+          "awayScore": 39,
+          "homeScore": 33,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p51",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Ty Marrow makes layup",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "19:00"
+          },
+          "awayScore": 41,
+          "homeScore": 33,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p52",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Dov Pell makes layup",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "18:32"
+          },
+          "awayScore": 41,
+          "homeScore": 35,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p53",
+          "type": {
+            "text": "PersonalFoul"
+          },
+          "text": "Foul on Lyle Fenn",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "18:04"
+          },
+          "awayScore": 41,
+          "homeScore": 35,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p54",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Emmet Roe makes layup",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "17:36"
+          },
+          "awayScore": 41,
+          "homeScore": 37,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p55",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Bram Osei makes layup",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "17:08"
+          },
+          "awayScore": 43,
+          "homeScore": 37,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p56",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Cass Yarrow makes layup",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "16:40"
+          },
+          "awayScore": 43,
+          "homeScore": 39,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p57",
+          "type": {
+            "text": "Substitution"
+          },
+          "text": "Cass Yarrow subbing in",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "16:36"
+          },
+          "awayScore": 43,
+          "homeScore": 39,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p58",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Ty Marrow makes 24-foot three point jumper",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "16:12"
+          },
+          "awayScore": 46,
+          "homeScore": 39,
+          "scoringPlay": true,
+          "scoreValue": 3,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p59",
+          "type": {
+            "text": "PersonalFoul"
+          },
+          "text": "Foul on Dov Pell",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "15:44"
+          },
+          "awayScore": 46,
+          "homeScore": 39,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p60",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Lyle Fenn misses jumper",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "15:16"
+          },
+          "awayScore": 46,
+          "homeScore": 39,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p61",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Emmet Roe makes 24-foot three point jumper",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "14:48"
+          },
+          "awayScore": 46,
+          "homeScore": 42,
+          "scoringPlay": true,
+          "scoreValue": 3,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p62",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Bram Osei makes layup",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "14:20"
+          },
+          "awayScore": 48,
+          "homeScore": 42,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p63",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Cass Yarrow makes layup",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "13:52"
+          },
+          "awayScore": 48,
+          "homeScore": 44,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p64",
+          "type": {
+            "text": "MadeFreeThrow"
+          },
+          "text": "Ty Marrow makes regular free throw",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "13:24"
+          },
+          "awayScore": 49,
+          "homeScore": 44,
+          "scoringPlay": true,
+          "scoreValue": 1,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p65",
+          "type": {
+            "text": "MadeFreeThrow"
+          },
+          "text": "Dov Pell makes regular free throw",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "12:56"
+          },
+          "awayScore": 49,
+          "homeScore": 45,
+          "scoringPlay": true,
+          "scoreValue": 1,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p66",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Lyle Fenn makes layup",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "12:28"
+          },
+          "awayScore": 51,
+          "homeScore": 45,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p67",
+          "type": {
+            "text": "Substitution"
+          },
+          "text": "Lyle Fenn subbing in",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "12:24"
+          },
+          "awayScore": 51,
+          "homeScore": 45,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p68",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Emmet Roe misses jumper",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "12:00"
+          },
+          "awayScore": 51,
+          "homeScore": 45,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p69",
+          "type": {
+            "text": "OfficialTVTimeOut"
+          },
+          "text": "Official TV Timeout",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "11:54"
+          },
+          "awayScore": 51,
+          "homeScore": 45,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p70",
+          "type": {
+            "text": "Lost Ball Turnover"
+          },
+          "text": "Bram Osei lost ball turnover",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "11:32"
+          },
+          "awayScore": 51,
+          "homeScore": 45,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p71",
+          "type": {
+            "text": "LayUpShot"
+          },
+          "text": "Cass Yarrow makes layup",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "11:04"
+          },
+          "awayScore": 51,
+          "homeScore": 47,
+          "scoringPlay": true,
+          "scoreValue": 2,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p72",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Ty Marrow misses jumper",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "10:36"
+          },
+          "awayScore": 51,
+          "homeScore": 47,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p73",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Dov Pell misses jumper",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "10:08"
+          },
+          "awayScore": 51,
+          "homeScore": 47,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p74",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Lyle Fenn misses jumper",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "9:40"
+          },
+          "awayScore": 51,
+          "homeScore": 47,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p75",
+          "type": {
+            "text": "Lost Ball Turnover"
+          },
+          "text": "Emmet Roe lost ball turnover",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "9:12"
+          },
+          "awayScore": 51,
+          "homeScore": 47,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p76",
+          "type": {
+            "text": "PersonalFoul"
+          },
+          "text": "Foul on Bram Osei",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "8:44"
+          },
+          "awayScore": 51,
+          "homeScore": 47,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-away"
+          }
+        },
+        {
+          "id": "401999401-p77",
+          "type": {
+            "text": "JumpShot"
+          },
+          "text": "Cass Yarrow misses jumper",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "8:16"
+          },
+          "awayScore": 51,
+          "homeScore": 47,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        },
+        {
+          "id": "401999401-p78",
+          "type": {
+            "text": "Substitution"
+          },
+          "text": "Cass Yarrow subbing in",
+          "period": {
+            "number": 2
+          },
+          "clock": {
+            "displayValue": "8:12"
+          },
+          "awayScore": 51,
+          "homeScore": 47,
+          "scoringPlay": false,
+          "scoreValue": 0,
+          "team": {
+            "id": "401999401-home"
+          }
+        }
+      ]
     }
   }
 }

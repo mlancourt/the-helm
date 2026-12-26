@@ -1,0 +1,387 @@
+#!/usr/bin/env node
+/**
+ * The Helm — the bets_live game sheet (vault spec
+ * `Bets-Live-Game-Sheet-Spec.md`, B36–B46). Node, zero deps, on the shared DOM
+ * shim. Every team, player, play and ticket here is invented (rule 1).
+ *
+ *   node tools/test-game-sheet.js
+ *
+ * Under test: the summary reader per sport, the need and pace lines, the
+ * replay against leanProb(), the tint and emoji tables cell by cell, and the
+ * sheet itself — what it fetches, what it keeps across a refetch, its teardown.
+ */
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { El } = require('./dom-shim.js');
+const { slate, COLLEGE_EVT, PARLAY_EVT } = require('./mock-espn.js');
+
+let pass = 0;
+const failures = [];
+function check(name, cond, detail) {
+  if (cond) {
+    pass++;
+    console.log(`  ok   ${name}`);
+  } else {
+    failures.push(name);
+    console.log(`  FAIL ${name}${detail === undefined ? '' : ` — ${detail}`}`);
+  }
+}
+const eq = (name, got, want) => check(name, JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got));
+const read = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8');
+const strip = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+const settle = () => new Promise((r) => setImmediate(r));
+
+const NFL = 'football/nfl';
+const NBA = 'basketball/nba';
+const CBB = 'basketball/mens-college-basketball';
+const EPL = 'soccer/eng.1';
+
+const header = (state = 'in', period = 3, displayClock = '8:00') => ({
+  competitions: [{
+    status: { type: { state }, period, displayClock },
+    competitors: [
+      { id: 'H1', homeAway: 'home', team: { id: 'H1', abbreviation: 'OAK' } },
+      { id: 'A1', homeAway: 'away', team: { id: 'A1', abbreviation: 'ELM' } },
+    ],
+  }],
+});
+const TEAMS = { home: { id: 'H1', abbr: 'OAK' }, away: { id: 'A1', abbr: 'ELM' } };
+const game = (over = {}) => ({
+  id: 'g1', league: NFL, state: 'in', dead: false, detail: '8:00 - 3rd', period: 3, clock: '8:00',
+  home: { abbr: 'OAK', score: 17, linescores: [7, 7, 3] },
+  away: { abbr: 'ELM', score: 20, linescores: [10, 7, 3] },
+  ...over,
+});
+const ticket = (over = {}) => ({
+  id: 't1', league: NFL, espn_event_id: 'g1', game: 'Elm at Oak', kick_ct: '2030-01-06 12:00', market: 'spread', side: 'away',
+  line: -3.5, player: null, label: 'Elm -3.5', stake_u: 1, price: -110, class: 'core', sport: '🏈', to_win_u: 0.91, p0: 0.52, ...over,
+});
+
+(async () => {
+  const E = await import('../docs/live/espn.js');
+  const G = await import('../docs/live/graders.js');
+  const L = await import('../docs/live/lean.js');
+  const P = await import('../docs/live/plays.js');
+  const B = await import('../docs/live/band.js');
+
+  // ------------------------------------------------------------- the reader
+  console.log('\nB37 — the summary reader');
+  {
+    const fp = (id, over = {}) => ({
+      id, type: { text: 'Rush' }, text: `play ${id}`, period: { number: 1 }, clock: { displayValue: '14:00' }, homeScore: 0, awayScore: 0,
+      scoringPlay: false, isTurnover: false, isPenalty: false, statYardage: 4, start: { team: { id: 'A1' } }, end: { downDistanceText: '2nd & 6 at ELM 40' }, ...over,
+    });
+    const cur = { description: '2 plays, 9 yards', team: { abbreviation: 'ELM' }, plays: [fp('2'), fp('3', { statYardage: 5 })] };
+    const f = E.normalizeSummary({ header: header(), scoringPlays: [{ id: 's' }], boxscore: { players: [{ x: 1 }] }, drives: { previous: [{ plays: [fp('1')] }, cur], current: cur } }, NFL);
+    eq('football: a play in previous and current is read once, in order', f.plays.map((p) => p.id), ['1', '2', '3']);
+    eq('  …every field of a play', f.plays[0], { id: '1', period: 1, clock: '14:00', text: 'play 1', type: 'Rush', teamId: 'A1', home: 0, away: 0, scoring: false, turnover: false, penalty: false, yards: 4, down: '2nd & 6 at ELM 40', value: null });
+    eq('  …the drive in progress', f.drive, { abbr: 'ELM', description: '2 plays, 9 yards' });
+    eq('  …teams', f.teams, TEAMS);
+    eq('  …status', f.status, { state: 'in', period: 3, clock: '8:00' });
+    check('  …the three old keys are ESPN’s own', f.scoringPlays[0].id === 's' && f.players[0].x === 1 && f.keyEvents.length === 0);
+    check('  …no drive once it is over', E.normalizeSummary({ header: header('post'), drives: { current: cur } }, NFL).drive === null);
+
+    const b = E.normalizeSummary({ header: header(), plays: [
+      { id: 'b1', type: { text: 'JumpShot' }, text: 'makes three', period: { number: 1 }, clock: { displayValue: '11:00' }, homeScore: 3, awayScore: 0, scoringPlay: true, scoreValue: 3, team: { id: 'H1' } },
+      { id: 'b2', type: { text: 'Bad Pass\nTurnover' }, text: 'bad pass', period: { number: 1 }, clock: { displayValue: '10:40' }, homeScore: 3, awayScore: 0, team: { id: 'A1' } },
+    ] }, NBA);
+    eq('basketball: score, team, value', [b.plays[0].home, b.plays[0].teamId, b.plays[0].value, b.plays[0].scoring], [3, 'H1', 3, true]);
+    eq('  …a turnover by its type; no yards, no drive', [b.plays[0].turnover, b.plays[1].turnover, b.plays[1].yards, b.drive], [false, true, null, null]);
+
+    const s = E.normalizeSummary({ header: header('in', 2, "61'"), keyEvents: [{ id: 'k', type: { text: 'Goal' }, text: 'Goal!', period: { number: 1 }, clock: { displayValue: "23'" }, scoringPlay: true, team: { id: 'H1' } }], commentary: [{ time: { displayValue: "2'" }, text: 'Corner.' }] }, EPL);
+    eq('soccer: key events, no running score', [s.plays.length, s.plays[0].scoring, s.plays[0].home, s.plays[0].teamId], [1, true, null, 'H1']);
+    eq('  …the commentary', s.commentary, [{ clock: "2'", text: 'Corner.' }]);
+    for (const sport of [NFL, NBA, EPL, 'baseball/mlb', 'hockey/nhl', '']) {
+      for (const j of [{}, null, { plays: 7, drives: 'x', header: { competitions: [null] }, keyEvents: null }]) {
+        let r = null;
+        try { r = E.normalizeSummary(j, sport); } catch { /* r stays null */ }
+        check(`${sport || 'no league'}: ${JSON.stringify(j)} → every key defaulted`, r && [r.plays, r.scoringPlays, r.keyEvents, r.players].every((a) => Array.isArray(a) && !a.length) && r.drive === null && r.teams === null && r.status === null);
+      }
+    }
+  }
+
+  // ----------------------------------------------------------- need and pace
+  console.log('\nB40 — the need line, every row');
+  const need = (t, g = game()) => P.needLine(ticket(t), g, G.gradeTicket(ticket(t), g));
+  const at = (away, home, over = {}) => game({ away: { abbr: 'ELM', score: away }, home: { abbr: 'OAK', score: home }, ...over });
+  eq('ml, ahead', need({ market: 'ml', line: null }), 'ELM to win · up 3');
+  eq('ml, behind', need({ market: 'ml', line: null }, at(13, 17)), 'ELM to win · down 4');
+  eq('ml, level', need({ market: 'ml', line: null }, at(17, 17)), 'ELM to win · level');
+  eq('spread −3.5', need({ line: -3.5 }), 'ELM by 4+ · up 3');
+  eq('spread +3.5', need({ line: 3.5 }, at(13, 17)), 'ELM to win, or lose by 3 or fewer · down 4');
+  eq('spread −3, the whole-number push', need({ line: -3 }), 'ELM by 4+ (3 pushes) · up 3');
+  eq('spread off the home side', need({ side: 'home', line: -6.5 }), 'OAK by 7+ · down 3');
+  eq('total_over 44.5', need({ market: 'total_over', side: null, line: 44.5 }), '45+ points · 37 so far, 8 to go');
+  eq('total_under 44.5', need({ market: 'total_under', side: null, line: 44.5 }), '44 or fewer · 37 so far, 7 to spare');
+  eq('total_over 44, the push', need({ market: 'total_over', side: null, line: 44 }), '45+ points (44 pushes) · 37 so far, 8 to go');
+  eq('total_under 44, the push', need({ market: 'total_under', side: null, line: 44 }), '43 or fewer (44 pushes) · 37 so far, 6 to spare');
+  eq('team_total_over: the pick’s score only', need({ market: 'team_total_over', line: 24.5 }), 'ELM 25+ points · 20 so far, 5 to go');
+  eq('team_total_under', need({ market: 'team_total_under', side: 'home', line: 24.5 }), 'OAK 24 or fewer · 17 so far, 7 to spare');
+  eq('soccer says goals', need({ market: 'total_over', side: null, line: 2.5, league: EPL }, at(1, 0, { league: EPL, clock: "60'", period: 2 })), '3+ goals · 1 so far, 2 to go');
+  {
+    const t = ticket({ market: 'total_over', side: null, line: 30.5 });
+    const g = G.gradeTicket(t, game());
+    check('locked → the grader’s why', g.state === 'win' && P.needLine(t, game(), g) === g.why, g.why);
+    const label = ticket({ label: 'nothing to parse 99' });
+    eq('the label is never read', P.needLine(label, game(), G.gradeTicket(label, game())), 'ELM by 4+ · up 3');
+  }
+
+  console.log('\nB41 — the pace line');
+  {
+    const over = ticket({ market: 'total_over', side: null, line: 44.5 });
+    eq('a total at 60%', P.paceLine(over, game(), 0.6), '37 scored · need 44.5 · pace 62');
+    eq('  …at exactly 10%', P.paceLine(over, game(), 0.1), '37 scored · need 44.5 · pace 370');
+    eq('  …before 10%', P.paceLine(over, game(), 0.09), null);
+    eq('  …progress unknown', P.paceLine(over, game(), null), null);
+    eq('  …a team total', P.paceLine(ticket({ market: 'team_total_under', line: 24.5 }), game(), 0.5), '20 scored · need 24.5 · pace 40');
+    eq('  …not a spread', P.paceLine(ticket(), game(), 0.6), null);
+    eq('  …not soccer', P.paceLine({ ...over, league: EPL }, game({ league: EPL }), 0.6), null);
+  }
+
+  // ----------------------------------------------------------------- replay
+  console.log('\nB42 — the replay is leanProb(), play by play');
+  const play = (over = {}) => ({ id: 'p', period: 1, clock: '10:00', text: '', type: 'Rush', teamId: 'A1', home: 0, away: 0, scoring: false, turnover: false, penalty: false, yards: 5, down: null, value: null, ...over });
+  const steps = [play(), play({ away: 7, clock: '9:00', scoring: true }), play({ home: null }), play({ clock: '' }), play({ home: 17, away: 20, period: 3, clock: '8:00' })];
+  for (const over of [{}, { side: 'home', line: 3.5 }, { market: 'ml', line: null }, { market: 'total_over', side: null, line: 44.5 }, { market: 'total_under', side: null, line: 44.5 }, { market: 'team_total_over', line: 24.5 }]) {
+    const t = ticket(over);
+    const vals = P.replay(t, game(), steps);
+    const now = L.leanProb(t, G.gradeTicket(t, game()), game());
+    check(`${t.market} ${t.side}: starts at p0, one per priced play, ends on the live lean`, vals.length === 4 && vals[0] === t.p0 && now && vals[3] === now.p, JSON.stringify(vals));
+  }
+  {
+    const t = ticket({ market: 'ml', line: null, league: NBA });
+    const g = game({ league: NBA });
+    check('basketball too', P.replay(t, g, steps).at(-1) === L.leanProb(t, G.gradeTicket(t, g), g).p);
+    for (const [why, over] of [['no p0', { p0: undefined }], ['p0 of 1', { p0: 1 }], ['anytime_td', { market: 'anytime_td' }], ['btts', { market: 'btts' }], ['parlay', { market: 'parlay' }]]) {
+      eq(`${why} → null`, P.replay(ticket(over), game(), steps), null);
+    }
+    eq('no plays → null', P.replay(ticket(), game(), []), null);
+    eq('hostile plays → null', P.replay(ticket(), game(), null), null);
+    const before = JSON.stringify(game());
+    const g2 = game();
+    P.replay(ticket(), g2, steps);
+    check('the band’s game is not touched', JSON.stringify(g2) === before);
+  }
+  eq('a swing in whole points', [P.swingAt([0.5, 0.594], 1), P.swingAt([0.5, 0.36], 1), P.swingAt([0.5, null, 0.6], 2), P.swingAt(null, 1), P.swingAt([0.5], undefined)], [9, -14, null, null, null]);
+  eq('  …printed', [P.swingText(9), P.swingText(-14)], ['+9', '−14']);
+
+  console.log('\nStep 7 — soccer, one point a minute');
+  {
+    const goal = (clock, teamId, period = 1) => play({ clock, teamId, period, scoring: true, type: 'Goal', home: null, away: null });
+    const scored = P.withSoccerScores([goal("23'", 'H1'), goal("45'+2'", 'A1'), goal("70'", 'H1', 2), goal("104'", 'A1', 3)], TEAMS);
+    eq('the score runs off team.id', scored.map((p) => [p.home, p.away]), [[1, 0], [1, 1], [2, 1], [2, 2]]);
+    const done = P.soccerMinutes(scored, { state: 'post', clock: '' });
+    eq('a finished match is 90 points; extra time is not in it', [done.length, done[21].home, done[22].home, done[44].away, done[89].home, done[89].away], [90, 0, 1, 1, 2, 1]);
+    eq('a live one stops at its minute', P.soccerMinutes(scored, { state: 'in', clock: "61'" }).length, 61);
+    eq('  …and at 90', P.soccerMinutes(scored, { state: 'in', clock: "90'+4'" }).length, 90);
+    const t = ticket({ market: 'ml', side: 'home', line: null, league: EPL });
+    const g = game({ league: EPL, period: 2, clock: "61'", home: { abbr: 'OAK', score: 1 }, away: { abbr: 'ELM', score: 1 } });
+    const vals = P.replay(t, g, P.soccerMinutes(scored, { state: 'in', clock: "61'" }));
+    check('  …its last point is the live lean', vals.at(-1) === L.leanProb(t, G.gradeTicket(t, g), g).p);
+    eq('a goal lands on its minute', P.swingAt(vals, P.soccerIndex(scored[0])) > 0, true);
+  }
+
+  // ------------------------------------------------------------ tint, emoji
+  console.log('\nB44 — the tint table, cell by cell');
+  {
+    // [pick +, pick −, opponent +, opponent −]; the pick is away (A1).
+    const cells = {
+      ml: ['good', 'bad', 'bad', 'good'], spread: ['good', 'bad', 'bad', 'good'], spread_1h: ['good', 'bad', 'bad', 'good'], dc: ['good', 'bad', 'bad', 'good'],
+      total_over: ['good', 'bad', 'good', 'bad'], total_under: ['bad', 'good', 'bad', 'good'],
+      team_total_over: ['good', 'bad', null, null], team_total_under: ['bad', 'good', null, null],
+      anytime_td: [null, null, null, null], draw: [null, null, null, null], btts: [null, null, null, null], mystery: [null, null, null, null],
+    };
+    const four = [play(), play({ yards: -5 }), play({ teamId: 'H1' }), play({ teamId: 'H1', yards: -5 })];
+    for (const [market, want] of Object.entries(cells)) {
+      eq(`football ${market}`, four.map((p) => P.faintTone(p, ticket({ market }), TEAMS, 'football')), want);
+      check(`  …basketball and soccer never`, ['basketball', 'soccer'].every((s) => four.every((p) => P.faintTone(p, ticket({ market }), TEAMS, s) === null)));
+    }
+    eq('the pick is ticket.side', P.faintTone(play(), ticket({ side: 'home' }), TEAMS, 'football'), 'bad');
+    for (const [why, over] of [['zero yards', { yards: 0 }], ['no yards', { yards: null }], ['a penalty', { penalty: true }], ['type Penalty', { type: 'Penalty' }], ['no team', { teamId: null }]]) {
+      eq(`${why} → untinted`, P.faintTone(play(over), ticket(), TEAMS, 'football'), null);
+    }
+    eq('bold: the 2-point line', [2, -2, 1, -1, 0, null].map(P.boldTone), ['good', 'bad', null, null, null, null]);
+    const named = play({ text: 'Rory Vandermeer 4 yard run' });
+    eq('a named player: a scorer bet or a leg, nothing else', [P.namesPlayer(named, ticket({ market: 'anytime_td', player: 'Rory Vandermeer' })), P.namesPlayer(named, { market: 'player_rush_yds', player: 'Rory Vandermeer' }, true), P.namesPlayer(named, ticket({ player: 'Rory Vandermeer' })), P.namesPlayer(named, ticket({ market: 'anytime_td', player: 'Ola Brandt' }))], [true, true, false, false]);
+  }
+
+  console.log('\nB45 — the emoji table, first match wins');
+  for (const [sport, over, want] of [
+    ['football', { type: 'Rushing Touchdown' }, '🏈'], ['football', { type: 'Interception Return Touchdown', turnover: true }, '🏈'],
+    ['football', { type: 'Field Goal Good' }, '🦵'], ['football', { type: 'Pass Interception Return' }, '🔄'], ['football', { type: 'Sack', turnover: true }, '🔄'],
+    ['football', { type: 'Sack' }, '💥'], ['football', { type: 'Rush' }, '🏃'], ['football', { type: 'Rush', penalty: true }, '🏃'], ['football', { type: 'Pass Reception' }, '🎯'],
+    ['football', { type: 'Penalty' }, '🚩'], ['football', { type: 'Punt', penalty: true }, '🚩'], ['football', { type: 'Punt' }, '·'],
+    ['basketball', { type: 'JumpShot', scoring: true, value: 3 }, '3️⃣'], ['basketball', { type: 'LayUpShot', scoring: true, value: 2 }, '🏀'], ['basketball', { type: 'MadeFreeThrow', scoring: true, value: 1 }, '🏀'],
+    ['basketball', { type: 'Lost Ball Turnover' }, '🔄'], ['basketball', { type: 'Offensive Foul Turnover' }, '🔄'], ['basketball', { type: 'PersonalFoul' }, '🚩'], ['basketball', { type: 'JumpShot' }, '·'],
+    ['soccer', { type: 'Goal', scoring: true }, '⚽'], ['soccer', { type: 'Yellow Card' }, '🟨'], ['soccer', { type: 'Red Card' }, '🟥'], ['soccer', { type: 'Substitution' }, '·'],
+  ]) eq(`${sport} ${JSON.stringify(over)}`, P.playEmoji(play({ ...over }), sport), want);
+
+  console.log('\nB43 — what is on the feed');
+  for (const t of ['Timeout', 'Official Timeout', 'Two-minute warning', 'End Period', 'End of Half', 'End of Game']) check(`football drops ${t}`, !P.inFeed(play({ type: t }), 'football', false));
+  for (const t of ['Substitution', 'Full Timeout', 'OfficialTVTimeOut']) check(`basketball drops ${t}`, !P.inFeed(play({ type: t }), 'basketball', false));
+  check('Scores keeps scoring plays only', P.inFeed(play({ scoring: true }), 'football', true) && !P.inFeed(play({ turnover: true }), 'football', true));
+  check('  …and soccer’s cards', P.inFeed(play({ type: 'Red Card' }), 'soccer', true) && !P.inFeed(play({ type: 'Substitution' }), 'soccer', true));
+
+  // -------------------------------------------------------------- the sheet
+  console.log('\nB36–B39 — the sheet');
+  global.document = {
+    createElement: (t) => new El(t),
+    createElementNS: (_, t) => new El(t),
+    createTextNode: (t) => { const n = new El('#text'); n._text = t; return n; },
+    createDocumentFragment: () => new El('#fragment'),
+  };
+  global.Node = El;
+  const timers = new Map();
+  let nextTimer = 1;
+  global.setInterval = (fn, ms) => { timers.set(nextTimer, { fn, ms }); return nextTimer++; };
+  global.clearInterval = (id) => { timers.delete(id); };
+  const T = await import('../docs/tiles/bets_live.js');
+
+  function board({ tickets, games, summary, panel = true, fail = false }) {
+    const grades = new Map(tickets.map((t) => [t.id, t.market === 'parlay' ? G.gradeParlay(t, (id) => games.get(String(id)), () => ({ scoringPlays: [], players: [] })) : G.gradeTicket(t, games.get(String(t.espn_event_id)))]));
+    const calls = [];
+    const opened = [];
+    const state = { summary, fail };
+    const actions = { fetchSummary: async (league, id) => { calls.push([league, id]); if (state.fail) throw new Error('down'); return state.summary; } };
+    if (panel) actions.openPanel = (title, build) => { const body = new El('div'); opened.push({ title, body, teardown: build(body) }); };
+    const root = new El('div');
+    T.render(root, { status: 'ok', data: { tickets, record: '0-0' } }, { live: { grades, games, fetched_at: null }, actions });
+    timers.clear(); // the header's own stamp clock is not under test
+    return { root, calls, opened, state };
+  }
+  const click = (n) => n.listeners.click.forEach((f) => f({ stopPropagation() {}, preventDefault() {} }));
+  const texts = (n, cls) => n.querySelectorAll('.' + cls).map((x) => x.textContent);
+
+  const mock = slate('2030-01-06', '2030-01-07', '2030-01-08');
+  const mockGame = (league, id) => E.normalizeEvent(mock.leagues[league].find((e) => String(e.id) === String(id)), league);
+  const fbGame = mockGame(NFL, PARLAY_EVT.live);
+  const fbSummary = E.normalizeSummary(mock.summaries[PARLAY_EVT.live], NFL);
+  const fb = [
+    ticket({ id: 'a', espn_event_id: PARLAY_EVT.live, label: 'HRK -3.5' }),
+    ticket({ id: 'b', espn_event_id: PARLAY_EVT.live, market: 'total_over', side: null, line: 44.5, label: 'Over 44.5' }),
+  ];
+  const fbGames = new Map([[String(PARLAY_EVT.live), fbGame]]);
+
+  {
+    const b = board({ tickets: fb, games: fbGames, summary: fbSummary });
+    const card = b.root.querySelector('.bets-tap');
+    check('the card is a button', card && card.getAttribute('role') === 'button' && card.getAttribute('tabindex') === '0');
+    check('nothing is fetched until it opens', b.calls.length === 0);
+    click(card);
+    const { title, body, teardown } = b.opened[0];
+    eq('titled AWAY @ HOME', title, 'HRK @ FDI');
+    eq('one summary, for this game', b.calls, [[NFL, String(PARLAY_EVT.live)]]);
+    await settle();
+    eq('the interval is LIVE_MS, and one', [...timers.values()].map((t) => t.ms), [B.LIVE_MS]);
+    eq('the head', [texts(body, 'gs-score'), texts(body, 'game-status')], [['HRK 17 – 10 FDI'], ['Q3 8:41']]);
+    check('the drive line', texts(body, 'game-lastplay')[0] === '4 plays, 38 yards, 2:30');
+    const rows = () => body.querySelectorAll('.gs-tickets')[0].querySelectorAll('.ticket');
+    eq('both tickets, the first selected', rows().map((r) => r.getAttribute('aria-pressed')), ['true', 'false']);
+    eq('its need line', texts(body, 'gs-need'), ['HRK by 4+ · up 7']);
+    check('the chart: one line, one faint behind it', body.querySelectorAll('.gs-line-faint').length === 1 && body.querySelectorAll('.gs-line-good').length === 1);
+    eq('  …a dot per scoring play', body.querySelectorAll('.gs-dot').length, 5);
+    const clocks = texts(body, 'play-clock');
+    eq('newest first', [clocks[0], clocks.at(-1)], ['Q3 8:41', 'Q1 15:00']);
+    check('no bookkeeping on it', !texts(body, 'play-text').some((t) => /timeout|warning|END QUARTER/i.test(t)));
+    check('a score prints on scoring plays only', texts(body, 'play-score').length === 5, texts(body, 'play-score').join());
+    check('a swing prints on green and red bold rows only', body.querySelectorAll('.play').every((r) => !!r.querySelector('.play-swing') === (r.className.includes('play-bold') && /play-(good|bad)/.test(r.className))));
+
+    // Everything the reader chose survives a refetch.
+    click(rows()[1]);
+    click(body.querySelectorAll('.gs-btn')[1]);
+    eq('Scores: the five scoring plays', body.querySelectorAll('.play').length, 5);
+    body.scrollTop = 77;
+    [...timers.values()][0].fn();
+    await settle();
+    eq('a refetch keeps the ticket, the switch and the scroll', [rows()[1].getAttribute('aria-pressed'), body.querySelectorAll('.play').length, body.scrollTop, b.calls.length], ['true', 5, 77, 2]);
+    eq('the over reads its own need and pace', [texts(body, 'gs-need')[0], /^27 scored · need 44\.5 · pace \d+$/.test(texts(body, 'gs-tempo')[0])], ['45+ points · 27 so far, 18 to go', true]);
+    b.state.fail = true;
+    [...timers.values()][0].fn();
+    await settle();
+    check('a failed refetch keeps the plays and says so', body.querySelectorAll('.play').length === 5 && texts(body, 'gs-note').includes('feed unavailable') && timers.size === 1);
+    teardown();
+    check('the teardown clears the interval', timers.size === 0);
+  }
+  {
+    const cg = mockGame(CBB, COLLEGE_EVT.cbbRank);
+    const t = ticket({ id: 'c', league: CBB, espn_event_id: COLLEGE_EVT.cbbRank, market: 'ml', line: null });
+    const b = board({ tickets: [t], games: new Map([[String(COLLEGE_EVT.cbbRank), cg]]), summary: E.normalizeSummary(mock.summaries[COLLEGE_EVT.cbbRank], CBB) });
+    click(b.root.querySelector('.bets-tap'));
+    await settle();
+    const { body, teardown } = b.opened[0];
+    eq('basketball: 40 plays, then Show more', [body.querySelectorAll('.play').length, body.querySelectorAll('.gs-btn').at(-1).textContent], [40, 'Show more']);
+    check('  …no faint tint, no drive line', !body.querySelector('.play-faint') && !body.querySelector('.game-lastplay'));
+    click(body.querySelectorAll('.gs-btn').at(-1));
+    const more = body.querySelectorAll('.play').length;
+    [...timers.values()][0].fn();
+    await settle();
+    check('  …and the count survives a refetch', more > 40 && body.querySelectorAll('.play').length === more, String(more));
+    const plays = E.normalizeSummary(mock.summaries[COLLEGE_EVT.cbbRank], CBB).plays;
+    eq('  …the mock plays end on the mock score', [plays.at(-1).away, plays.at(-1).home], [cg.away.score, cg.home.score]);
+    teardown();
+  }
+  {
+    const pre = game({ state: 'pre', period: 0, clock: '0:00', detail: '', home: { abbr: 'OAK', score: 0 }, away: { abbr: 'ELM', score: 0 } });
+    const b = board({ tickets: [ticket()], games: new Map([['g1', pre]]), summary: fbSummary });
+    click(b.root.querySelector('.bets-tap'));
+    await settle();
+    check('a pre game fetches nothing and runs no clock', b.calls.length === 0 && timers.size === 0);
+    eq('  …and still says what the ticket needs', texts(b.opened[0].body, 'gs-need'), ['ELM by 4+']);
+    b.opened[0].teardown();
+
+    const done = board({ tickets: [ticket()], games: new Map([['g1', game({ state: 'post', detail: 'Final' })]]), summary: { ...fbSummary, status: { state: 'post', period: null, clock: '' } } });
+    click(done.root.querySelector('.bets-tap'));
+    await settle();
+    check('a finished game fetches once, no clock', done.calls.length === 1 && timers.size === 0);
+
+    const late = board({ tickets: [ticket()], games: new Map([['g1', game()]]), summary: fbSummary });
+    click(late.root.querySelector('.bets-tap'));
+    late.opened[0].teardown();
+    await settle();
+    check('closed before the answer lands → no interval is left behind', timers.size === 0);
+
+    const bare = board({ tickets: [ticket()], games: new Map([['g1', game()]]), summary: fbSummary, panel: false });
+    check('no openPanel → no buttons', !bare.root.querySelector('.bets-tap'));
+
+    const mlb = game({ league: 'baseball/mlb', detail: 'Top 5th', period: 5, clock: '0:00' });
+    const ball = board({ tickets: [ticket({ league: 'baseball/mlb', market: 'ml', line: null })], games: new Map([['g1', mlb]]), summary: E.normalizeSummary({ header: header() }, 'baseball/mlb') });
+    click(ball.root.querySelector('.bets-tap'));
+    await settle();
+    check('baseball: head, tickets, need line — no feed, no chart', texts(ball.opened[0].body, 'gs-need')[0] === 'ELM to win · up 3' && !ball.opened[0].body.querySelector('.gs-feed') && !ball.opened[0].body.querySelector('.gs-chart'));
+    ball.opened[0].teardown();
+  }
+  {
+    const hostile = { ...fbSummary, plays: [play({ text: '<img src=x onerror=alert(1)>', id: 'x' })] };
+    const b = board({ tickets: fb, games: fbGames, summary: hostile });
+    click(b.root.querySelector('.bets-tap'));
+    await settle();
+    eq('play text is text', texts(b.opened[0].body, 'play-text'), ['<img src=x onerror=alert(1)>']);
+    b.opened[0].teardown();
+  }
+  {
+    const legs = [{ label: 'Renny Okafor O59.5 rush yds', market: 'player_rush_yds', player: 'Renny Okafor', side: 'over', line: 59.5 }];
+    const par = ticket({ id: 'p', market: 'parlay', side: null, line: null, game: '1-leg parlay', legs, games: [{ game: 'x', league: NFL, espn_event_id: PARLAY_EVT.live, home: 'FDI', away: 'HRK', kick_ct: '2030-01-06 12:00' }] });
+    const b = board({ tickets: [par], games: fbGames, summary: fbSummary });
+    const chip = b.root.querySelector('.bets-tap');
+    check('a parlay card’s game chip opens the sheet', chip && /HRK@FDI/.test(chip.textContent) && !/Okafor/.test(chip.textContent));
+    click(chip);
+    await settle();
+    eq('  …same title, its leg on it, no chart', [b.opened[0].title, b.opened[0].body.querySelectorAll('.parlay-leg').length, !!b.opened[0].body.querySelector('.gs-chart')], ['HRK @ FDI', 1, false]);
+    b.opened[0].teardown();
+  }
+
+  // ----------------------------------------------------------------- source
+  console.log('\nSource');
+  const plays = strip(read('docs/live/plays.js'));
+  const tile = strip(read('docs/tiles/bets_live.js'));
+  for (const [name, src] of [['plays.js', plays], ['bets_live.js', tile]]) {
+    check(`${name}: no innerHTML, no fetch() of its own, no address, no storage`, !/innerHTML|\bfetch\(|https?:\/\/|localStorage|sessionStorage/.test(src));
+    check(`${name}: ESPN’s own win probability is never read`, !/winprobability|homeWinPercentage/i.test(src));
+  }
+  check('plays.js: pure — no DOM, no clock', !/document|new Date|Date\.now|setInterval|setTimeout/.test(plays));
+  check('espn.js still names one origin', new Set(read('docs/live/espn.js').match(/https?:\/\/[a-z.]+/g)).size === 1);
+
+  console.log(`\n${pass} passed, ${failures.length} failed`);
+  if (failures.length) process.exit(1);
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -15,7 +15,7 @@
 import { apiBase, BRAIN_BASE, STALE_AFTER_MS, DATA_REFRESH_MS, APP_VERSION_LABEL } from './config.js';
 import { REGISTRY } from './tiles/_registry.js';
 import { createLiveBand, createWeatherBand } from './live/band.js';
-import { normalizeEvent, fetchScoreboard as realFetchScoreboard, fetchSummary as realFetchSummary, compactCtDate } from './live/espn.js';
+import { normalizeEvent, normalizeSummary, fetchScoreboard as realFetchScoreboard, fetchSummary as realFetchSummary, compactCtDate } from './live/espn.js';
 import { el, clear, empty, genericCard, pill } from './lib/dom.js';
 import { ago, ctTime } from './lib/fmt.js';
 import { subheadText } from './lib/header.js';
@@ -111,14 +111,9 @@ const mockEspn = {
     const raw = Array.isArray(bucket?.[league]) ? bucket[league] : [];
     return raw.map((e) => normalizeEvent(e, league)).filter(Boolean);
   },
-  async fetchSummary(_league, eventId) {
+  async fetchSummary(league, eventId) {
     const slate = await mockSlate();
-    const s = slate.summaries?.[eventId] || {};
-    return {
-      scoringPlays: Array.isArray(s.scoringPlays) ? s.scoringPlays : [],
-      keyEvents: Array.isArray(s.keyEvents) ? s.keyEvents : [],
-      players: Array.isArray(s.boxscore?.players) ? s.boxscore.players : [],
-    };
+    return normalizeSummary(slate.summaries?.[eventId], league);
   },
 };
 

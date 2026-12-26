@@ -40,5 +40,5 @@ export function sparkGeometry(vals, box, base, invert, span = null) {
     pen = true;
     last = i;
   });
-  return { d: d.trim(), last, x: xAt(last), y: yAt(vals[last]), yAt };
+  return { d: d.trim(), last, x: xAt(last), y: yAt(vals[last]), xAt, yAt };
 }
