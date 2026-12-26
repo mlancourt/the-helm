@@ -46,7 +46,7 @@ import {
   compactCtDate,
   onCtDate,
 } from './espn.js';
-import { gradeTicket, gradeParlay, NEEDS_SUMMARY } from './graders.js';
+import { gradeTicket, gradeParlay, hasPlays, sportOf, NEEDS_SUMMARY } from './graders.js';
 import { boardFilter, ticketIds } from './board-filter.js';
 import {
   fetchAlerts as realFetchAlerts,
@@ -234,16 +234,17 @@ export function createLiveBand(onUpdate, deps = {}) {
       ticketGame.set(t.id, games.get(String(t.espn_event_id)) || null);
     }
 
-    // Summaries are heavy, so fetch one only for a ticket's game that is on
-    // (B55: the card and the game sheet read its plays), or a final one whose
-    // market is graded from it. Pre-game summaries carry no scoringPlays key
+    // Summaries are heavy, so fetch one only for a started game whose market
+    // is graded from it, or a live one in a sport whose plays the card and the
+    // game sheet read (B55, B63). Pre-game summaries carry no scoringPlays key
     // at all, so there would be nothing to learn.
     const summaryFor = new Map();
     const failedSummaries = new Set(); // event ids whose summary failed this tick (H-13)
     const wanted = new Map();
     for (const t of req.tickets) {
       const g = ticketGame.get(t.id);
-      if (g && (g.state === 'in' || (g.state === 'post' && NEEDS_SUMMARY.has(t.market)))) wanted.set(g.id, g.league);
+      if (!g || g.state === 'pre') continue;
+      if (NEEDS_SUMMARY.has(t.market) || (g.state === 'in' && hasPlays(sportOf(g.league)))) wanted.set(g.id, g.league);
     }
     // Every started game a parlay names: its legs are found in the box score.
     for (const slots of parlaySlots.values()) {

@@ -245,6 +245,19 @@ const snapshotWith = (tickets, leagues = null, dateCt = null) => {
     calls = stubFetch({ scoreboards: { 'football/nfl': [nflPre] } });
     await createLiveBand((s) => (got = s)).runOnce(snapshotWith([tkt({ espn_event_id: nflPre.id, market: 'spread', line: -3.5 })]));
     check('before the kick it fetches none', summaryCalls(calls) === 0 && got.summaries.size === 0);
+
+    // B63: a summary only where something reads it.
+    const count = async (league, ...tickets) => {
+      const seen = stubFetch({ scoreboards: { [league]: [asLive(nflPost)] } });
+      await createLiveBand(() => {}).runOnce(snapshotWith(tickets.map((t) => tkt({ league, ...t }))));
+      return summaryCalls(seen);
+    };
+    const nhl = 'hockey/nhl';
+    check('B63: a live hockey moneyline fetches none', (await count(nhl, { market: 'ml' })) === 0);
+    check('  …nor a live baseball total', (await count('baseball/mlb', { market: 'total_over', side: null, line: 8.5 })) === 0);
+    check('  …a live hockey scorer bet still does', (await count(nhl, { market: 'anytime_goal', side: null, player: 'Okafor' })) === 1);
+    check('  …and a hockey parlay', (await count(nhl, { market: 'parlay', legs: [{ label: 'x', market: null }], games: [{ league: nhl, espn_event_id: nflPost.id, kick_ct: '' }] })) === 1);
+    check('  …football, basketball and soccer do', (await count('football/nfl', { market: 'spread', line: -3.5 })) + (await count('basketball/nba', { market: 'ml' })) + (await count('soccer/eng.1', { market: 'ml' })) === 3);
   }
   {
     // Two tickets on the same game: one summary, not two.

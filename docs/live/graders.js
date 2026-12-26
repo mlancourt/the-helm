@@ -604,6 +604,9 @@ const TIMED_LEAGUE = {
   'basketball/mens-college-basketball': [2, 20 * 60],
 };
 
+/** The sports whose summary carries plays this page reads (B56, B63). */
+export const hasPlays = (sport) => sport === 'football' || sport === 'basketball' || sport === 'soccer';
+
 /** `football/nfl` -> `football`. */
 export function sportOf(league) {
   return String(league || '').split('/')[0].toLowerCase();

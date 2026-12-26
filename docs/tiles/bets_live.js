@@ -96,8 +96,8 @@
  *
  * THE LIVE CARD (B55–B61, v1.66.0). While a game is on, the band hands over
  * its summary, and the card shows the newest play in the tone it has for the
- * card's first ticket, 🔥 / 🧊 on a ticket that has run, and the swing (with
- * one B8 glow) while the newest play is a big one. All of it comes from the
+ * card's first ticket, 🔥 / 🧊 on a ticket that has run, and the biggest swing
+ * (with one B8 glow) among the plays that came in since the last look (B64). All of it comes from the
  * functions and the summary the game sheet uses.
  *
  * THE GAME SHEET (B36–B46, v1.65.0, vault spec `Bets-Live-Game-Sheet-Spec.md`).
@@ -106,7 +106,8 @@
  * needs, its chance across the whole game, and the plays coloured by what each
  * did to it. `live/plays.js` decides all of that; this file draws it. A live
  * game's summary is the band's, repainted when this tile renders; the sheet
- * fetches only a game the band holds none for (B55).
+ * fetches only a game the band holds none for (B55), and at the final asks
+ * again until ESPN's summary says so too (B65).
  *
  * RULE 10: labels, team names, the sport emoji and every grader `why` land via
  * textContent. ESPN text is untrusted exactly like snapshot text is.
@@ -120,6 +121,7 @@ import { leanProb, expectedUnits } from '../live/lean.js';
 import { sparkGeometry } from '../lib/spark.js';
 // The game sheet (B36–B46): its one fetch and its decisions.
 import { fetchSummary as realFetchSummary, scoreLine } from '../live/espn.js';
+import { LIVE_MS } from '../live/band.js';
 import {
   needLine,
   paceLine,
@@ -202,8 +204,11 @@ const DIRECTION = {
  */
 const lastStates = new Map();
 
-/** ticket id -> the play its row last glowed for (B58). Module memory, as above. */
+/** ticket id -> the newest play when its row last glowed (B58). Module memory, as above. */
 const lastFlash = new Map();
+
+/** event id -> `{play, fresh}`: the newest priced play seen, and how many came in with it (B64). */
+const lastLook = new Map();
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 const str = (v) => (v === null || v === undefined ? '' : String(v));
@@ -738,7 +743,7 @@ function receiptLine(ticket) {
  * `flip` is B8's one-shot glow — a class, not a state: the CSS animation runs
  * once and the class is never removed, because the node itself is replaced on
  * the next render. `vals` is the ticket's replay (B42), for 🔥 / 🧊 and the
- * newest play's swing (B57, B58); they sit beside the percentage or nowhere.
+ * fresh plays' biggest swing (B57, B64); they sit beside the percentage or nowhere.
  */
 function ticketRow(ticket, grade, flip, game, vals = null) {
   const [label, tone] = STATE_PILL[grade && grade.state] || STATE_PILL.pre;
@@ -747,7 +752,7 @@ function ticketRow(ticket, grade, flip, game, vals = null) {
   // B29: the chance, live and unlocked only — never pre, never on a result.
   const lean = liveLean(ticket, grade, game);
   const run = heat(vals);
-  const swing = flash(vals);
+  const swing = flash(vals, freshPlays(ticket));
 
   const bits = [];
   if (ticket.market) bits.push(str(ticket.market).replace(/_/g, ' '));
@@ -803,10 +808,35 @@ function flipClass(id, state) {
   return '';
 }
 
-/** B58: the same glow, once per play, when the newest one flashes. */
-function flashClass(id, vals, play) {
-  const swing = flash(vals);
-  const key = play && (play.id || play.clock);
+/** A priced play's name: ESPN's id, or a soccer minute's clock. */
+const playKey = (play) => play.id || play.clock;
+
+/**
+ * B64: what came in since the last look at each live game. A render that
+ * brings nothing new leaves the count alone, so a flash stays up until a new
+ * play lands; a first look, or a last play ESPN has since taken back, counts one.
+ */
+function lookAt(games, summaries) {
+  for (const [id, summary] of summaries || []) {
+    const game = games && games.get(id);
+    const story = game && game.state === 'in' ? gameStory(summary, sportOf(game.league)) : null;
+    if (!story || !story.points.length) continue;
+    const keys = story.points.map(playKey);
+    const play = keys[keys.length - 1];
+    const prev = lastLook.get(id);
+    if (prev && prev.play === play) continue;
+    const at = prev ? keys.lastIndexOf(prev.play) : -1;
+    lastLook.set(id, { play, fresh: at < 0 ? 1 : keys.length - 1 - at });
+  }
+}
+
+const freshPlays = (ticket) => lastLook.get(String(ticket.espn_event_id))?.fresh ?? 1;
+
+/** B58: the same glow, once per flashed play. A play is fresh in one look only, so the look's newest play names it. */
+function flashClass(ticket, vals) {
+  const id = String(ticket.id);
+  const swing = flash(vals, freshPlays(ticket));
+  const key = lastLook.get(String(ticket.espn_event_id))?.play;
   if (swing === null || lastFlash.get(id) === key) return '';
   lastFlash.set(id, key);
   return swing > 0 ? ' flip-up' : ' flip-down';
@@ -827,6 +857,8 @@ function rememberStates(tickets, grades) {
   for (const memory of [lastStates, lastFlash]) {
     for (const id of [...memory.keys()]) if (!seen.has(id)) memory.delete(id);
   }
+  const events = new Set(tickets.map((t) => String(t.espn_event_id)));
+  for (const id of [...lastLook.keys()]) if (!events.has(id)) lastLook.delete(id);
 }
 
 // -------------------------------------------------------------------- cards
@@ -1317,6 +1349,7 @@ function gameSheet(id, league, fetchSummary) {
     let failed = false;
     let closed = false;
     let seen = null; // the game's state at the last look
+    let asked = 0; // when this sheet last fetched
     let selected = null; // a ticket's key; the first row until one is tapped
     let scores = false;
     let shown = FEED_ROWS;
@@ -1414,6 +1447,7 @@ function gameSheet(id, league, fetchSummary) {
     }
 
     async function load() {
+      asked = Date.now();
       try {
         const next = await fetchSummary(league, id);
         if (closed) return;
@@ -1426,10 +1460,17 @@ function gameSheet(id, league, fetchSummary) {
       paint();
     }
 
-    /** On open and on every render: the band's summary, or one fetch where it holds none (B55). */
+    /**
+     * On open and on every render: the band's summary, or one fetch where it
+     * holds none (B55). At the final ESPN's summary can lag the scoreboard, so
+     * it is asked again until it says `post`, at most every LIVE_MS (B65).
+     */
     function follow() {
       const state = gameNow()?.state || seen;
-      const due = seen === null ? state === 'in' || state === 'post' : state === 'post' && seen !== 'post';
+      const due =
+        state === 'post'
+          ? seen !== 'post' || (summary?.status?.state !== 'post' && Date.now() - asked >= LIVE_MS)
+          : seen === null && state === 'in';
       if (due && !banded()) load();
       seen = state;
       paint();
@@ -1477,6 +1518,7 @@ export function render(el_, tile, ctx) {
 
   // B30: one sample per grade pass, before anything is drawn from it.
   recordSweat(tickets, games, grades, ctx && ctx.live ? ctx.live.fetched_at : null);
+  lookAt(games, summaries);
   if (repaintSheet) repaintSheet();
 
   if (!tickets.length) {
@@ -1528,7 +1570,7 @@ export function render(el_, tile, ctx) {
         card.tickets.map((t, i) => {
           const grade = grades ? grades.get(t.id) : null;
           const flip = grade ? flipClass(String(t.id), grade.state) : '';
-          const glow = liveLean(t, grade, card.game) ? flashClass(String(t.id), series[i], story && story.points[story.points.length - 1]) : '';
+          const glow = liveLean(t, grade, card.game) ? flashClass(t, series[i]) : '';
           return ticketRow(t, grade, flip || glow, card.game, series[i]);
         })
       ),

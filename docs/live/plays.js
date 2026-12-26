@@ -11,13 +11,13 @@
  * Pure: no DOM, no fetch, no clock.
  */
 
-import { gradeTicket, norm, sportOf, surname } from './graders.js';
+import { gradeTicket, hasPlays, norm, sportOf, surname } from './graders.js';
 import { leanProb } from './lean.js';
 
 /** B57: 🔥 / 🧊 at this many points over this many priced plays (soccer prices one a minute). */
 const HEAT_POINTS = 10;
 const HEAT_PLAYS = 10;
-/** B58: the newest play flashes at this many points. */
+/** B58: a play flashes at this many points. */
 const FLASH_POINTS = 8;
 
 /** A finite number, or null. */
@@ -166,10 +166,15 @@ export function heat(vals) {
   return run > 0 ? '🔥' : '🧊';
 }
 
-/** B58: the newest priced play's swing when it is big enough to flash, or null. */
-export function flash(vals) {
-  const swing = vals ? swingAt(vals, vals.length - 1) : null;
-  return swing === null || Math.abs(swing) < FLASH_POINTS ? null : swing;
+/** B58, B64: the largest swing among the newest `fresh` priced plays, or null when none is big enough to flash. */
+export function flash(vals, fresh) {
+  if (!vals) return null;
+  let big = null;
+  for (let i = Math.max(1, vals.length - fresh); i < vals.length; i++) {
+    const swing = swingAt(vals, i);
+    if (swing !== null && Math.abs(swing) >= Math.max(FLASH_POINTS, Math.abs(big ?? 0))) big = swing;
+  }
+  return big;
 }
 
 /** `+9` / `−14`. */
@@ -219,7 +224,7 @@ export function soccerMinutes(scored, status) {
  * its minute). Null for a sport whose plays are not read.
  */
 export function gameStory(summary, sport) {
-  if (!summary || !/^(football|basketball|soccer)$/.test(sport)) return null;
+  if (!summary || !hasPlays(sport)) return null;
   if (sport === 'soccer') {
     const plays = withSoccerScores(summary.plays, summary.teams);
     return { plays, points: soccerMinutes(plays, summary.status), indexOf: (p) => minuteOf(p.clock) };

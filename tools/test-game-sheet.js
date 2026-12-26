@@ -185,9 +185,11 @@ const ticket = (over = {}) => ({
     eq('  …ten back is in it', P.heat([0.3, 0.3, ...Array(10).fill(0.5)].slice(1)), '🔥');
     eq('early on, from the price', P.heat([0.5, 0.55, 0.62]), '🔥');
     eq('no replay, no last point → nothing', [P.heat(null), P.heat([0.5, null])], [null, null]);
-    eq('the flash: eight, not seven', [8, -8, 7, -7].map((p) => P.flash([0.2, 0.5, 0.5 + p / 100])), [8, -8, null, null]);
-    eq('  …the newest play only', P.flash([0.2, 0.5, 0.5]), null);
-    eq('  …and nothing without a replay', P.flash(null), null);
+    eq('the flash: eight, not seven', [8, -8, 7, -7].map((p) => P.flash([0.2, 0.5, 0.5 + p / 100], 1)), [8, -8, null, null]);
+    eq('  …the newest play only', P.flash([0.2, 0.5, 0.5], 1), null);
+    eq('  …B64: a 12 under two quiet plays, all three fresh; on a first look, one', [P.flash([0.5, 0.62, 0.62, 0.62], 3), P.flash([0.5, 0.62, 0.62, 0.62], 1)], [12, null]);
+    eq('  …the largest of them, either way, and none past the start', [P.flash([0.5, 0.6, 0.4, 0.49], 3), P.flash([0.5, 0.6], 9)], [-20, 10]);
+    eq('  …and nothing without a replay', P.flash(null, 3), null);
   }
 
   console.log('\nStep 7 — soccer, one point a minute');
@@ -323,6 +325,7 @@ const ticket = (over = {}) => ({
   const click = (n) => n.listeners.click.forEach((f) => f({ stopPropagation() {}, preventDefault() {} }));
   const texts = (n, cls) => n.querySelectorAll('.' + cls).map((x) => x.textContent);
 
+  const { LIVE_MS } = await import('../docs/live/band.js');
   const mock = slate('2030-01-06', '2030-01-07', '2030-01-08');
   const mockGame = (league, id) => E.normalizeEvent(mock.leagues[league].find((e) => String(e.id) === String(id)), league);
   const fbGame = mockGame(NFL, PARLAY_EVT.live);
@@ -422,6 +425,27 @@ const ticket = (over = {}) => ({
     await settle();
     eq('a live game the band covers: none, then one when it turns post', [before, turn.calls.length, texts(turn.opened[0].body, 'game-status')[0]], [0, 1, 'Final']);
     turn.opened[0].teardown();
+
+    // B65: ESPN's summary still says `in` at the whistle.
+    {
+      const realNow = Date.now;
+      let now = realNow();
+      Date.now = () => now;
+      const over = new Map([['g1', game()]]);
+      const band = new Map([['g1', fbSummary]]);
+      const lag = board({ tickets: [ticket()], games: over, summaries: band, summary: fbSummary });
+      click(lag.root.querySelector('.bets-tap'));
+      over.set('g1', game({ state: 'post', detail: 'Final' }));
+      band.clear();
+      const count = async (ms) => { now += ms; lag.render(); await settle(); return lag.calls.length; };
+      const asks = [await count(0), await count(LIVE_MS - 1), await count(1)];
+      lag.state.summary = { ...fbSummary, status: { state: 'post', period: null, clock: '' } };
+      asks.push(await count(LIVE_MS), await count(LIVE_MS), await count(LIVE_MS));
+      eq('B65: asks again after LIVE_MS and not before, and stops at post', asks, [1, 1, 2, 3, 3, 3]);
+      check('  …with no interval', timers.size === 0);
+      lag.opened[0].teardown();
+      Date.now = realNow;
+    }
 
     const down = board({ tickets: [ticket()], games: new Map([['g1', game()]]), fail: true });
     click(down.root.querySelector('.bets-tap'));
@@ -558,6 +582,28 @@ const ticket = (over = {}) => ({
     eq('a second big play glows again, its own way', [glow(next), texts(next, 'ticket-swing-bad').length], ['flip-down', 1]);
     held.set(id, { ...sum, plays: [...sum.plays, { ...sum.plays.at(-1), id: 'quiet', scoring: false }] });
     eq('a quiet one takes the number down', texts(b.render(), 'ticket-swing').length, 0);
+
+    // B64: a shot, then a rebound and a substitution, all inside one tick.
+    const start = { ...sum, plays: sum.plays.slice(0, -1) };
+    const shot = sum.plays.at(-1);
+    const quiet = ['q1', 'q2'].map((q) => ({ ...shot, id: q, scoring: false }));
+    const burst = { ...sum, plays: [...sum.plays, ...quiet] };
+    const fresh = () => board({ tickets: [{ ...t, id: 'burst' }], games: new Map([[id, cg]]), summaries: held });
+    const swings = (root) => texts(root, 'ticket-swing').length;
+    held.clear();
+    board({ tickets: [ticket({ id: 'other', espn_event_id: 'none' })], games: new Map() }); // forget the game
+    held.set(id, burst);
+    eq('B64: on a first render the shot under two quiet plays does not flash', [swings(fresh().root)], [0]);
+    board({ tickets: [ticket({ id: 'other', espn_event_id: 'none' })], games: new Map() });
+    held.set(id, start);
+    const two = fresh();
+    held.set(id, burst);
+    const [hit, same] = [two.render(), two.render()];
+    eq('  …after a look before it, it does, and glows', [swings(hit), glow(hit)], [1, 'flip-up']);
+    eq('  …nothing new: the number stays, no second glow', [texts(same, 'ticket-swing')[0], glow(same)], [texts(hit, 'ticket-swing')[0], '']);
+    held.set(id, { ...burst, plays: [...burst.plays, { ...shot, id: 'q3', scoring: false }] });
+    const later = two.render();
+    eq('  …the next play takes it down', [swings(later), glow(later)], [0, '']);
   }
 
   // ----------------------------------------------------------------- source
