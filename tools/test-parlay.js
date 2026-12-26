@@ -256,7 +256,6 @@ const game = (id, state, over = {}) => ({
   check('possession team id resolves to its abbr', liveEv.situation && liveEv.situation.possession === 'HRK', JSON.stringify(liveEv.situation));
   check('down & distance carried', liveEv.situation.downDistanceText === '2nd & 7 at FDI 14');
   check('red zone carried', liveEv.situation.isRedZone === true);
-  check('last play trimmed of ESPN\'s leading space', liveEv.situation.lastPlay.startsWith('(Shotgun)'));
   check('no situation key -> null', normalizeEvent(SL.leagues['football/nfl'][1], 'football/nfl').situation === null);
   const mlbRaw = JSON.parse(JSON.stringify(SL.leagues['baseball/mlb'][0]));
   mlbRaw.competitions[0].situation = { outs: 1, onFirst: true, onSecond: false, onThird: true, balls: 2 };
@@ -267,27 +266,22 @@ const game = (id, state, over = {}) => ({
   // ------------------------------------------------------------ situation line
   console.log('\nB21 — the situation line');
   const { situationLines } = bets;
-  const fb = (sit, over = {}) => ({ ...game('f', 'in'), situation: { possession: 'DET', downDistanceText: '2nd & 7 at CAR 31', isRedZone: false, lastPlay: 'J.Gibbs left end for 4 yards.', outs: null, onFirst: null, onSecond: null, onThird: null, ...sit }, ...over });
+  const fb = (sit, over = {}) => ({ ...game('f', 'in'), situation: { possession: 'DET', downDistanceText: '2nd & 7 at CAR 31', isRedZone: false, outs: null, onFirst: null, onSecond: null, onThird: null, ...sit }, ...over });
   let lines = situationLines(fb({}));
   check('football: `{abbr} ball · {down & distance}`', lines[0] === 'DET ball · 2nd & 7 at CAR 31', lines[0]);
-  check('football: last play beneath', lines[1] === 'J.Gibbs left end for 4 yards.');
+  check('football: one line only', lines.length === 1);
   check('🔴 RZ only when isRedZone', situationLines(fb({ isRedZone: true }))[0] === 'DET ball · 2nd & 7 at CAR 31 · 🔴 RZ' && !/RZ/.test(lines[0]));
   check('missing possession hides its segment', situationLines(fb({ possession: null }))[0] === '2nd & 7 at CAR 31');
   check('missing down & distance hides its segment', situationLines(fb({ downDistanceText: '' }))[0] === 'DET ball');
-  const long = 'x'.repeat(69) + ' yyyyyyyyyy';
-  const cut = situationLines(fb({ lastPlay: long }))[1];
-  check('last play truncated to 70 chars with …', cut.endsWith('…') && cut.length <= 71, `${cut.length} ${cut}`);
-  check('a 70-char play is not truncated', situationLines(fb({ lastPlay: 'z'.repeat(70) }))[1] === 'z'.repeat(70));
-  check('no last play -> one line', situationLines(fb({ lastPlay: '' })).length === 1);
   check('no situation -> no line', situationLines({ ...game('f', 'in'), situation: null }).length === 0);
   check('only while in: pre -> nothing', situationLines(fb({}, { state: 'pre' })).length === 0);
   check('only while in: post -> nothing', situationLines(fb({}, { state: 'post' })).length === 0);
-  const bb = (sit, detail = 'Top 5th') => ({ ...game('b', 'in'), league: 'baseball/mlb', detail, period: 5, situation: { possession: null, downDistanceText: '', isRedZone: false, lastPlay: 'ignored', outs: 1, onFirst: true, onSecond: false, onThird: true, ...sit } });
+  const bb = (sit, detail = 'Top 5th') => ({ ...game('b', 'in'), league: 'baseball/mlb', detail, period: 5, situation: { possession: null, downDistanceText: '', isRedZone: false, outs: 1, onFirst: true, onSecond: false, onThird: true, ...sit } });
   check('baseball: `T5 · 1 out · 1st, 3rd`', situationLines(bb({}))[0] === 'T5 · 1 out · 1st, 3rd', situationLines(bb({}))[0]);
   check('baseball: bottom of the inning is B', situationLines(bb({}, 'Bot 7th'))[0].startsWith('B5'));
   check('baseball: bases empty adds nothing', situationLines(bb({ onFirst: false, onThird: false }))[0] === 'T5 · 1 out');
   check('baseball: missing outs hides the segment', situationLines(bb({ outs: null }))[0] === 'T5 · 1st, 3rd');
-  check('baseball: one line only (no last play)', situationLines(bb({})).length === 1);
+  check('baseball: one line only', situationLines(bb({})).length === 1);
   check('baseball: Mid inning drops the half, keeps the rest', situationLines(bb({}, 'Mid 5th'))[0] === '1 out · 1st, 3rd');
   check('other sports: nothing', situationLines({ ...fb({}), league: 'basketball/nba' }).length === 0);
 
@@ -302,13 +296,13 @@ const game = (id, state, over = {}) => ({
   const sRoot = new El('div');
   bets.render(sRoot, tile([single()]), liveCtx([['s1', { state: 'lead', label: 'LEADING', why: 'w', margin: 4 }]], [['ev-s', fb({ isRedZone: true })]]));
   check('a live 🏈 single card renders the situation line', sRoot.querySelector('.game-situation')?.textContent === 'DET ball · 2nd & 7 at CAR 31 · 🔴 RZ');
-  check('…and the last play', sRoot.querySelector('.game-lastplay')?.textContent === 'J.Gibbs left end for 4 yards.');
+  check('…and no play line without a summary (B56)', countOf(sRoot, 'game-play') === 0);
   const sPre = new El('div');
   bets.render(sPre, tile([single()]), liveCtx([['s1', { state: 'pre', label: 'PRE', why: '' }]], [['ev-s', fb({}, { state: 'pre' })]]));
-  check('a pre card has no situation line', countOf(sPre, 'game-situation') === 0 && countOf(sPre, 'game-lastplay') === 0);
+  check('a pre card has no situation line', countOf(sPre, 'game-situation') === 0 && countOf(sPre, 'game-play') === 0);
   const sHostile = new El('div');
-  bets.render(sHostile, tile([single()]), liveCtx([['s1', { state: 'lead', label: 'LEADING', why: '' }]], [['ev-s', fb({ lastPlay: '<img src=x onerror=alert(1)>' })]]));
-  check('ESPN text lands as text (rule 10)', sHostile.querySelector('.game-lastplay').textContent === '<img src=x onerror=alert(1)>' && countOf(sHostile, 'img') === 0);
+  bets.render(sHostile, tile([single()]), liveCtx([['s1', { state: 'lead', label: 'LEADING', why: '' }]], [['ev-s', fb({ downDistanceText: '<img src=x onerror=alert(1)>' })]]));
+  check('ESPN text lands as text (rule 10)', sHostile.querySelector('.game-situation').textContent === 'DET ball · <img src=x onerror=alert(1)>' && countOf(sHostile, 'img') === 0);
 
   // ------------------------------------------------------------ the parlay card
   console.log('\nB17/B20 — the parlay card');

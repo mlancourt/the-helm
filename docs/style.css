@@ -485,7 +485,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .stripe-lean  { border-left-color: var(--info); }
 .stripe-flier { border-left-color: var(--pc-serial); }
 
-.ticket-main { min-width: 0; }
+.ticket-main { flex: 1 1 0; min-width: 0; }   /* the words wrap, never the column beside them */
 .ticket-label { font-size: 13px; font-weight: 560; }
 .ticket-why { font-size: 12px; color: var(--text-faint); margin-top: 1px; }
 .ticket-receipt { font-size: 12px; margin-top: 1px; }   /* RC10: the colour is .warn-text's */
@@ -547,9 +547,12 @@ button:active:not(:disabled) { opacity: 0.6; }
 .parlay-pushed { padding: 6px 10px 6px 15px; font-size: 12px; color: var(--text-faint); border-top: 1px solid var(--line-soft); }
 .game-parlay .ticket-main { flex: 1 1 0; }
 
-/* B21 — the situation line on a live game card. */
+/* B21 — the situation line on a live game card; under it the newest play (B56),
+   in the feed's own tones (.play-bold / .play-faint, below). */
 .game-situation { font-size: 11px; color: var(--text-dim); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .game-lastplay { font-size: 11px; color: var(--text-faint); margin-top: 1px; }
+.game-play { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; padding: 4px 6px; border-radius: var(--r-sm); font-size: 12px; color: var(--text-dim); }
+.game-play-text { min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
 /* B36–B46 (v1.65.0) — the game sheet. Two strengths of the tile's own good and
    bad: bold (18%, with the swing) on scores and turnovers, faint (8%) on the
@@ -557,6 +560,11 @@ button:active:not(:disabled) { opacity: 0.6; }
 .bets-tap { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gs-head { margin-bottom: 10px; }
 .gs-score { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gs-field { display: block; width: 100%; margin: 6px 0 4px; border-radius: var(--r-sm); background: var(--bg-sink); }
+.gs-field-red { fill: var(--bg-chip); }
+.gs-field-from { stroke: var(--text-faint); stroke-width: 2; }
+.gs-field-first { stroke: var(--text-dim); stroke-width: 1; stroke-dasharray: 3 2; }
+.gs-field-ball { fill: var(--text); }
 .gs-note { margin: 0 0 10px; font-size: 12px; color: var(--text-faint); }
 .gs-tickets { flex: none; border-radius: var(--r-md); overflow: hidden; background: var(--bg-sink); }
 .gs-tickets .ticket[aria-pressed="true"] { background: var(--bg-chip); }
@@ -3948,6 +3956,10 @@ button:active:not(:disabled) { opacity: 0.6; }
    0–1 scale, a dotted line at 50%, the last point in the bar's tone. */
 .ticket-odds { display: flex; align-items: center; gap: 6px; }
 .ticket-pct { font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.ticket-heat { font-size: 12px; line-height: 1; }
+.ticket-swing { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ticket-swing-good { color: var(--good); }
+.ticket-swing-bad { color: var(--bad); }
 .bets-sweat { display: block; width: 64px; height: 16px; }
 .bets-sweat-mid { stroke: var(--text-faint); stroke-width: 1; stroke-dasharray: 1 2; }
 .bets-sweat-line { fill: none; stroke: var(--text-faint); stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round; }

@@ -1092,10 +1092,7 @@
               "distance": 7,
               "downDistanceText": "2nd & 7 at FDI 14",
               "isRedZone": true,
-              "possession": "401990501-away",
-              "lastPlay": {
-                "text": " (Shotgun) S.Lindqvist pass short right to D.Kowalczyk to FDI 14 for 9 yards (A.Strand). The longest play-by-play line the feed sends"
-              }
+              "possession": "401990501-away"
             }
           }
         ],
@@ -3023,7 +3020,11 @@
                     "id": "401990501-home"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                }
               },
               {
                 "id": "401990501-p1",
@@ -3048,7 +3049,11 @@
                     "id": "401990501-away"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                }
               },
               {
                 "id": "401990501-p2",
@@ -3073,7 +3078,11 @@
                     "id": "401990501-away"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                }
               },
               {
                 "id": "401990501-p3",
@@ -3098,7 +3107,11 @@
                     "id": "401990501-away"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                }
               },
               {
                 "id": "401990501-p4",
@@ -3123,7 +3136,11 @@
                     "id": "401990501-away"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                }
               },
               {
                 "id": "401990501-p5",
@@ -3148,7 +3165,11 @@
                     "id": "401990501-away"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                }
               }
             ]
           },
@@ -3183,7 +3204,11 @@
                     "id": "401990501-home"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                }
               },
               {
                 "id": "401990501-p7",
@@ -3208,7 +3233,11 @@
                     "id": "401990501-home"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                }
               },
               {
                 "id": "401990501-p8",
@@ -3233,7 +3262,11 @@
                     "id": "401990501-home"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                }
               },
               {
                 "id": "401990501-p9",
@@ -3258,7 +3291,11 @@
                     "id": "401990501-home"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                }
               }
             ]
           },
@@ -3293,7 +3330,11 @@
                     "id": "401990501-home"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                }
               },
               {
                 "id": "401990501-p11",
@@ -3318,7 +3359,11 @@
                     "id": "401990501-home"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                }
               },
               {
                 "id": "401990501-p12",
@@ -3343,7 +3388,11 @@
                     "id": "401990501-home"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                }
               },
               {
                 "id": "401990501-p13",
@@ -3368,7 +3417,11 @@
                     "id": "401990501-home"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                }
               },
               {
                 "id": "401990501-p14",
@@ -3393,7 +3446,11 @@
                     "id": "401990501-home"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                }
               }
             ]
           },
@@ -3428,7 +3485,11 @@
                     "id": "401990501-away"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                }
               },
               {
                 "id": "401990501-p16",
@@ -3453,7 +3514,11 @@
                     "id": "401990501-away"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                }
               },
               {
                 "id": "401990501-p17",
@@ -3478,7 +3543,11 @@
                     "id": "401990501-away"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                }
               }
             ]
           },
@@ -3513,7 +3582,11 @@
                     "id": "401990501-home"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                }
               },
               {
                 "id": "401990501-p19",
@@ -3538,7 +3611,11 @@
                     "id": "401990501-home"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                }
               },
               {
                 "id": "401990501-p20",
@@ -3563,7 +3640,11 @@
                     "id": "401990501-home"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                }
               },
               {
                 "id": "401990501-p21",
@@ -3588,7 +3669,11 @@
                     "id": "401990501-home"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                }
               }
             ]
           },
@@ -3623,7 +3708,11 @@
                     "id": "401990501-away"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                }
               },
               {
                 "id": "401990501-p23",
@@ -3648,7 +3737,11 @@
                     "id": "401990501-away"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                }
               },
               {
                 "id": "401990501-p24",
@@ -3673,7 +3766,11 @@
                     "id": "401990501-away"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-away"
+                  }
+                }
               }
             ]
           },
@@ -3708,7 +3805,11 @@
                     "id": "401990501-home"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                }
               },
               {
                 "id": "401990501-p26",
@@ -3733,7 +3834,11 @@
                     "id": "401990501-home"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                }
               },
               {
                 "id": "401990501-p27",
@@ -3758,7 +3863,11 @@
                     "id": "401990501-home"
                   }
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-home"
+                  }
+                }
               }
             ]
           },
@@ -3791,9 +3900,15 @@
                 "start": {
                   "team": {
                     "id": "401990501-away"
-                  }
+                  },
+                  "yardsToEndzone": 52
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-away"
+                  },
+                  "yardsToEndzone": 46
+                }
               },
               {
                 "id": "401990501-p29",
@@ -3816,9 +3931,15 @@
                 "start": {
                   "team": {
                     "id": "401990501-away"
-                  }
+                  },
+                  "yardsToEndzone": 46
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-away"
+                  },
+                  "yardsToEndzone": 47
+                }
               },
               {
                 "id": "401990501-p30",
@@ -3841,16 +3962,22 @@
                 "start": {
                   "team": {
                     "id": "401990501-away"
-                  }
+                  },
+                  "yardsToEndzone": 47
                 },
-                "end": {}
+                "end": {
+                  "team": {
+                    "id": "401990501-away"
+                  },
+                  "yardsToEndzone": 23
+                }
               },
               {
                 "id": "401990501-p31",
                 "type": {
                   "text": "Pass Reception"
                 },
-                "text": "(Shotgun) S.Lindqvist pass short right to D.Kowalczyk to FDI 14 for 9 yards.",
+                "text": "(Shotgun) S.Lindqvist pass short right to D.Kowalczyk to FDI 14 for 9 yards (tackled by A.Strand). The longest play-by-play line the feed sends, and the card holds it to two lines.",
                 "period": {
                   "number": 3
                 },
@@ -3866,10 +3993,16 @@
                 "start": {
                   "team": {
                     "id": "401990501-away"
-                  }
+                  },
+                  "yardsToEndzone": 23
                 },
                 "end": {
-                  "downDistanceText": "2nd & 7 at FDI 14"
+                  "team": {
+                    "id": "401990501-away"
+                  },
+                  "downDistanceText": "2nd & 7 at FDI 14",
+                  "yardsToEndzone": 14,
+                  "distance": 7
                 }
               }
             ]
@@ -3904,9 +4037,15 @@
               "start": {
                 "team": {
                   "id": "401990501-away"
-                }
+                },
+                "yardsToEndzone": 52
               },
-              "end": {}
+              "end": {
+                "team": {
+                  "id": "401990501-away"
+                },
+                "yardsToEndzone": 46
+              }
             },
             {
               "id": "401990501-p29",
@@ -3929,9 +4068,15 @@
               "start": {
                 "team": {
                   "id": "401990501-away"
-                }
+                },
+                "yardsToEndzone": 46
               },
-              "end": {}
+              "end": {
+                "team": {
+                  "id": "401990501-away"
+                },
+                "yardsToEndzone": 47
+              }
             },
             {
               "id": "401990501-p30",
@@ -3954,16 +4099,22 @@
               "start": {
                 "team": {
                   "id": "401990501-away"
-                }
+                },
+                "yardsToEndzone": 47
               },
-              "end": {}
+              "end": {
+                "team": {
+                  "id": "401990501-away"
+                },
+                "yardsToEndzone": 23
+              }
             },
             {
               "id": "401990501-p31",
               "type": {
                 "text": "Pass Reception"
               },
-              "text": "(Shotgun) S.Lindqvist pass short right to D.Kowalczyk to FDI 14 for 9 yards.",
+              "text": "(Shotgun) S.Lindqvist pass short right to D.Kowalczyk to FDI 14 for 9 yards (tackled by A.Strand). The longest play-by-play line the feed sends, and the card holds it to two lines.",
               "period": {
                 "number": 3
               },
@@ -3979,10 +4130,16 @@
               "start": {
                 "team": {
                   "id": "401990501-away"
-                }
+                },
+                "yardsToEndzone": 23
               },
               "end": {
-                "downDistanceText": "2nd & 7 at FDI 14"
+                "team": {
+                  "id": "401990501-away"
+                },
+                "downDistanceText": "2nd & 7 at FDI 14",
+                "yardsToEndzone": 14,
+                "distance": 7
               }
             }
           ]
@@ -4256,17 +4413,17 @@
           "type": {
             "text": "JumpShot"
           },
-          "text": "Ty Marrow makes 24-foot three point jumper",
+          "text": "Ty Marrow misses jumper",
           "period": {
             "number": 1
           },
           "clock": {
             "displayValue": "18:36"
           },
-          "awayScore": 5,
+          "awayScore": 2,
           "homeScore": 3,
-          "scoringPlay": true,
-          "scoreValue": 3,
+          "scoringPlay": false,
+          "scoreValue": 0,
           "team": {
             "id": "401999401-away"
           }
@@ -4283,7 +4440,7 @@
           "clock": {
             "displayValue": "18:08"
           },
-          "awayScore": 5,
+          "awayScore": 2,
           "homeScore": 3,
           "scoringPlay": false,
           "scoreValue": 0,
@@ -4303,7 +4460,7 @@
           "clock": {
             "displayValue": "17:40"
           },
-          "awayScore": 7,
+          "awayScore": 4,
           "homeScore": 3,
           "scoringPlay": true,
           "scoreValue": 2,
@@ -4323,7 +4480,7 @@
           "clock": {
             "displayValue": "17:36"
           },
-          "awayScore": 7,
+          "awayScore": 4,
           "homeScore": 3,
           "scoringPlay": false,
           "scoreValue": 0,
@@ -4343,7 +4500,7 @@
           "clock": {
             "displayValue": "17:12"
           },
-          "awayScore": 7,
+          "awayScore": 4,
           "homeScore": 5,
           "scoringPlay": true,
           "scoreValue": 2,
@@ -4354,19 +4511,19 @@
         {
           "id": "401999401-p7",
           "type": {
-            "text": "PersonalFoul"
+            "text": "LayUpShot"
           },
-          "text": "Foul on Bram Osei",
+          "text": "Bram Osei makes layup",
           "period": {
             "number": 1
           },
           "clock": {
             "displayValue": "16:44"
           },
-          "awayScore": 7,
+          "awayScore": 6,
           "homeScore": 5,
-          "scoringPlay": false,
-          "scoreValue": 0,
+          "scoringPlay": true,
+          "scoreValue": 2,
           "team": {
             "id": "401999401-away"
           }
@@ -4374,19 +4531,19 @@
         {
           "id": "401999401-p8",
           "type": {
-            "text": "LayUpShot"
+            "text": "JumpShot"
           },
-          "text": "Cass Yarrow makes layup",
+          "text": "Cass Yarrow misses jumper",
           "period": {
             "number": 1
           },
           "clock": {
             "displayValue": "16:16"
           },
-          "awayScore": 7,
-          "homeScore": 7,
-          "scoringPlay": true,
-          "scoreValue": 2,
+          "awayScore": 6,
+          "homeScore": 5,
+          "scoringPlay": false,
+          "scoreValue": 0,
           "team": {
             "id": "401999401-home"
           }
@@ -4394,9 +4551,9 @@
         {
           "id": "401999401-p9",
           "type": {
-            "text": "LayUpShot"
+            "text": "JumpShot"
           },
-          "text": "Ty Marrow makes layup",
+          "text": "Ty Marrow makes 24-foot three point jumper",
           "period": {
             "number": 1
           },
@@ -4404,9 +4561,9 @@
             "displayValue": "15:48"
           },
           "awayScore": 9,
-          "homeScore": 7,
+          "homeScore": 5,
           "scoringPlay": true,
-          "scoreValue": 2,
+          "scoreValue": 3,
           "team": {
             "id": "401999401-away"
           }
@@ -4424,7 +4581,7 @@
             "displayValue": "15:20"
           },
           "awayScore": 9,
-          "homeScore": 9,
+          "homeScore": 7,
           "scoringPlay": true,
           "scoreValue": 2,
           "team": {
@@ -4434,19 +4591,19 @@
         {
           "id": "401999401-p11",
           "type": {
-            "text": "JumpShot"
+            "text": "Lost Ball Turnover"
           },
-          "text": "Lyle Fenn makes 24-foot three point jumper",
+          "text": "Lyle Fenn lost ball turnover",
           "period": {
             "number": 1
           },
           "clock": {
             "displayValue": "14:52"
           },
-          "awayScore": 12,
-          "homeScore": 9,
-          "scoringPlay": true,
-          "scoreValue": 3,
+          "awayScore": 9,
+          "homeScore": 7,
+          "scoringPlay": false,
+          "scoreValue": 0,
           "team": {
             "id": "401999401-away"
           }
@@ -4463,8 +4620,8 @@
           "clock": {
             "displayValue": "14:24"
           },
-          "awayScore": 12,
-          "homeScore": 9,
+          "awayScore": 9,
+          "homeScore": 7,
           "scoringPlay": false,
           "scoreValue": 0,
           "team": {
@@ -4474,19 +4631,19 @@
         {
           "id": "401999401-p13",
           "type": {
-            "text": "JumpShot"
+            "text": "LayUpShot"
           },
-          "text": "Bram Osei misses jumper",
+          "text": "Bram Osei makes layup",
           "period": {
             "number": 1
           },
           "clock": {
             "displayValue": "13:56"
           },
-          "awayScore": 12,
-          "homeScore": 9,
-          "scoringPlay": false,
-          "scoreValue": 0,
+          "awayScore": 11,
+          "homeScore": 7,
+          "scoringPlay": true,
+          "scoreValue": 2,
           "team": {
             "id": "401999401-away"
           }
@@ -4503,8 +4660,8 @@
           "clock": {
             "displayValue": "13:28"
           },
-          "awayScore": 12,
-          "homeScore": 12,
+          "awayScore": 11,
+          "homeScore": 10,
           "scoringPlay": true,
           "scoreValue": 3,
           "team": {
@@ -4523,8 +4680,8 @@
           "clock": {
             "displayValue": "13:24"
           },
-          "awayScore": 12,
-          "homeScore": 12,
+          "awayScore": 11,
+          "homeScore": 10,
           "scoringPlay": false,
           "scoreValue": 0,
           "team": {
@@ -4543,8 +4700,8 @@
           "clock": {
             "displayValue": "13:00"
           },
-          "awayScore": 14,
-          "homeScore": 12,
+          "awayScore": 13,
+          "homeScore": 10,
           "scoringPlay": true,
           "scoreValue": 2,
           "team": {
@@ -4563,8 +4720,8 @@
           "clock": {
             "displayValue": "12:32"
           },
-          "awayScore": 14,
-          "homeScore": 14,
+          "awayScore": 13,
+          "homeScore": 12,
           "scoringPlay": true,
           "scoreValue": 2,
           "team": {
@@ -4583,8 +4740,8 @@
           "clock": {
             "displayValue": "12:04"
           },
-          "awayScore": 15,
-          "homeScore": 14,
+          "awayScore": 14,
+          "homeScore": 12,
           "scoringPlay": true,
           "scoreValue": 1,
           "team": {
@@ -4603,8 +4760,8 @@
           "clock": {
             "displayValue": "11:36"
           },
-          "awayScore": 15,
-          "homeScore": 15,
+          "awayScore": 14,
+          "homeScore": 13,
           "scoringPlay": true,
           "scoreValue": 1,
           "team": {
@@ -4614,19 +4771,19 @@
         {
           "id": "401999401-p20",
           "type": {
-            "text": "LayUpShot"
+            "text": "JumpShot"
           },
-          "text": "Bram Osei makes layup",
+          "text": "Bram Osei misses jumper",
           "period": {
             "number": 1
           },
           "clock": {
             "displayValue": "11:08"
           },
-          "awayScore": 17,
-          "homeScore": 15,
-          "scoringPlay": true,
-          "scoreValue": 2,
+          "awayScore": 14,
+          "homeScore": 13,
+          "scoringPlay": false,
+          "scoreValue": 0,
           "team": {
             "id": "401999401-away"
           }
@@ -4634,19 +4791,19 @@
         {
           "id": "401999401-p21",
           "type": {
-            "text": "JumpShot"
+            "text": "MadeFreeThrow"
           },
-          "text": "Cass Yarrow misses jumper",
+          "text": "Cass Yarrow makes regular free throw",
           "period": {
             "number": 1
           },
           "clock": {
             "displayValue": "10:40"
           },
-          "awayScore": 17,
-          "homeScore": 15,
-          "scoringPlay": false,
-          "scoreValue": 0,
+          "awayScore": 14,
+          "homeScore": 14,
+          "scoringPlay": true,
+          "scoreValue": 1,
           "team": {
             "id": "401999401-home"
           }
@@ -4663,8 +4820,8 @@
           "clock": {
             "displayValue": "10:34"
           },
-          "awayScore": 17,
-          "homeScore": 15,
+          "awayScore": 14,
+          "homeScore": 14,
           "scoringPlay": false,
           "scoreValue": 0,
           "team": {
@@ -4683,8 +4840,8 @@
           "clock": {
             "displayValue": "10:12"
           },
-          "awayScore": 19,
-          "homeScore": 15,
+          "awayScore": 16,
+          "homeScore": 14,
           "scoringPlay": true,
           "scoreValue": 2,
           "team": {
@@ -4703,8 +4860,8 @@
           "clock": {
             "displayValue": "9:44"
           },
-          "awayScore": 19,
-          "homeScore": 18,
+          "awayScore": 16,
+          "homeScore": 17,
           "scoringPlay": true,
           "scoreValue": 3,
           "team": {
@@ -4716,17 +4873,17 @@
           "type": {
             "text": "JumpShot"
           },
-          "text": "Lyle Fenn makes 24-foot three point jumper",
+          "text": "Lyle Fenn misses jumper",
           "period": {
             "number": 1
           },
           "clock": {
             "displayValue": "9:16"
           },
-          "awayScore": 22,
-          "homeScore": 18,
-          "scoringPlay": true,
-          "scoreValue": 3,
+          "awayScore": 16,
+          "homeScore": 17,
+          "scoringPlay": false,
+          "scoreValue": 0,
           "team": {
             "id": "401999401-away"
           }
@@ -4743,8 +4900,8 @@
           "clock": {
             "displayValue": "9:12"
           },
-          "awayScore": 22,
-          "homeScore": 18,
+          "awayScore": 16,
+          "homeScore": 17,
           "scoringPlay": false,
           "scoreValue": 0,
           "team": {
@@ -4763,8 +4920,8 @@
           "clock": {
             "displayValue": "8:48"
           },
-          "awayScore": 22,
-          "homeScore": 18,
+          "awayScore": 16,
+          "homeScore": 17,
           "scoringPlay": false,
           "scoreValue": 0,
           "team": {
@@ -4783,8 +4940,8 @@
           "clock": {
             "displayValue": "8:20"
           },
-          "awayScore": 24,
-          "homeScore": 18,
+          "awayScore": 18,
+          "homeScore": 17,
           "scoringPlay": true,
           "scoreValue": 2,
           "team": {
@@ -4803,8 +4960,8 @@
           "clock": {
             "displayValue": "7:52"
           },
-          "awayScore": 24,
-          "homeScore": 20,
+          "awayScore": 18,
+          "homeScore": 19,
           "scoringPlay": true,
           "scoreValue": 2,
           "team": {
@@ -4814,19 +4971,19 @@
         {
           "id": "401999401-p30",
           "type": {
-            "text": "PersonalFoul"
+            "text": "LayUpShot"
           },
-          "text": "Foul on Ty Marrow",
+          "text": "Ty Marrow makes layup",
           "period": {
             "number": 1
           },
           "clock": {
             "displayValue": "7:24"
           },
-          "awayScore": 24,
-          "homeScore": 20,
-          "scoringPlay": false,
-          "scoreValue": 0,
+          "awayScore": 20,
+          "homeScore": 19,
+          "scoringPlay": true,
+          "scoreValue": 2,
           "team": {
             "id": "401999401-away"
           }
@@ -4834,19 +4991,19 @@
         {
           "id": "401999401-p31",
           "type": {
-            "text": "LayUpShot"
+            "text": "JumpShot"
           },
-          "text": "Dov Pell makes layup",
+          "text": "Dov Pell misses jumper",
           "period": {
             "number": 1
           },
           "clock": {
             "displayValue": "6:56"
           },
-          "awayScore": 24,
-          "homeScore": 22,
-          "scoringPlay": true,
-          "scoreValue": 2,
+          "awayScore": 20,
+          "homeScore": 19,
+          "scoringPlay": false,
+          "scoreValue": 0,
           "team": {
             "id": "401999401-home"
           }
@@ -4854,19 +5011,19 @@
         {
           "id": "401999401-p32",
           "type": {
-            "text": "LayUpShot"
+            "text": "JumpShot"
           },
-          "text": "Lyle Fenn makes layup",
+          "text": "Lyle Fenn makes 24-foot three point jumper",
           "period": {
             "number": 1
           },
           "clock": {
             "displayValue": "6:28"
           },
-          "awayScore": 26,
-          "homeScore": 22,
+          "awayScore": 23,
+          "homeScore": 19,
           "scoringPlay": true,
-          "scoreValue": 2,
+          "scoreValue": 3,
           "team": {
             "id": "401999401-away"
           }
@@ -4883,8 +5040,8 @@
           "clock": {
             "displayValue": "6:00"
           },
-          "awayScore": 26,
-          "homeScore": 24,
+          "awayScore": 23,
+          "homeScore": 21,
           "scoringPlay": true,
           "scoreValue": 2,
           "team": {
@@ -4894,19 +5051,19 @@
         {
           "id": "401999401-p34",
           "type": {
-            "text": "JumpShot"
+            "text": "Lost Ball Turnover"
           },
-          "text": "Bram Osei makes 24-foot three point jumper",
+          "text": "Bram Osei lost ball turnover",
           "period": {
             "number": 1
           },
           "clock": {
             "displayValue": "5:32"
           },
-          "awayScore": 29,
-          "homeScore": 24,
-          "scoringPlay": true,
-          "scoreValue": 3,
+          "awayScore": 23,
+          "homeScore": 21,
+          "scoringPlay": false,
+          "scoreValue": 0,
           "team": {
             "id": "401999401-away"
           }
@@ -4923,8 +5080,8 @@
           "clock": {
             "displayValue": "5:04"
           },
-          "awayScore": 29,
-          "homeScore": 24,
+          "awayScore": 23,
+          "homeScore": 21,
           "scoringPlay": false,
           "scoreValue": 0,
           "team": {
@@ -4943,8 +5100,8 @@
           "clock": {
             "displayValue": "5:00"
           },
-          "awayScore": 29,
-          "homeScore": 24,
+          "awayScore": 23,
+          "homeScore": 21,
           "scoringPlay": false,
           "scoreValue": 0,
           "team": {
@@ -4954,19 +5111,19 @@
         {
           "id": "401999401-p37",
           "type": {
-            "text": "JumpShot"
+            "text": "LayUpShot"
           },
-          "text": "Ty Marrow misses jumper",
+          "text": "Ty Marrow makes layup",
           "period": {
             "number": 1
           },
           "clock": {
             "displayValue": "4:36"
           },
-          "awayScore": 29,
-          "homeScore": 24,
-          "scoringPlay": false,
-          "scoreValue": 0,
+          "awayScore": 25,
+          "homeScore": 21,
+          "scoringPlay": true,
+          "scoreValue": 2,
           "team": {
             "id": "401999401-away"
           }
@@ -4983,8 +5140,8 @@
           "clock": {
             "displayValue": "4:08"
           },
-          "awayScore": 29,
-          "homeScore": 27,
+          "awayScore": 25,
+          "homeScore": 24,
           "scoringPlay": true,
           "scoreValue": 3,
           "team": {
@@ -5003,8 +5160,8 @@
           "clock": {
             "displayValue": "3:40"
           },
-          "awayScore": 31,
-          "homeScore": 27,
+          "awayScore": 27,
+          "homeScore": 24,
           "scoringPlay": true,
           "scoreValue": 2,
           "team": {
@@ -5023,8 +5180,8 @@
           "clock": {
             "displayValue": "3:12"
           },
-          "awayScore": 31,
-          "homeScore": 29,
+          "awayScore": 27,
+          "homeScore": 26,
           "scoringPlay": true,
           "scoreValue": 2,
           "team": {
@@ -5043,8 +5200,8 @@
           "clock": {
             "displayValue": "2:44"
           },
-          "awayScore": 32,
-          "homeScore": 29,
+          "awayScore": 28,
+          "homeScore": 26,
           "scoringPlay": true,
           "scoreValue": 1,
           "team": {
@@ -5063,8 +5220,8 @@
           "clock": {
             "displayValue": "2:16"
           },
-          "awayScore": 32,
-          "homeScore": 30,
+          "awayScore": 28,
+          "homeScore": 27,
           "scoringPlay": true,
           "scoreValue": 1,
           "team": {
@@ -5074,19 +5231,19 @@
         {
           "id": "401999401-p43",
           "type": {
-            "text": "LayUpShot"
+            "text": "JumpShot"
           },
-          "text": "Ty Marrow makes layup",
+          "text": "Ty Marrow misses jumper",
           "period": {
             "number": 1
           },
           "clock": {
             "displayValue": "1:48"
           },
-          "awayScore": 34,
-          "homeScore": 30,
-          "scoringPlay": true,
-          "scoreValue": 2,
+          "awayScore": 28,
+          "homeScore": 27,
+          "scoringPlay": false,
+          "scoreValue": 0,
           "team": {
             "id": "401999401-away"
           }
@@ -5094,19 +5251,19 @@
         {
           "id": "401999401-p44",
           "type": {
-            "text": "JumpShot"
+            "text": "MadeFreeThrow"
           },
-          "text": "Dov Pell misses jumper",
+          "text": "Dov Pell makes regular free throw",
           "period": {
             "number": 1
           },
           "clock": {
             "displayValue": "1:20"
           },
-          "awayScore": 34,
-          "homeScore": 30,
-          "scoringPlay": false,
-          "scoreValue": 0,
+          "awayScore": 28,
+          "homeScore": 28,
+          "scoringPlay": true,
+          "scoreValue": 1,
           "team": {
             "id": "401999401-home"
           }
@@ -5123,8 +5280,8 @@
           "clock": {
             "displayValue": "1:14"
           },
-          "awayScore": 34,
-          "homeScore": 30,
+          "awayScore": 28,
+          "homeScore": 28,
           "scoringPlay": false,
           "scoreValue": 0,
           "team": {
@@ -5143,8 +5300,8 @@
           "clock": {
             "displayValue": "0:52"
           },
-          "awayScore": 36,
-          "homeScore": 30,
+          "awayScore": 30,
+          "homeScore": 28,
           "scoringPlay": true,
           "scoreValue": 2,
           "team": {
@@ -5163,8 +5320,8 @@
           "clock": {
             "displayValue": "0:48"
           },
-          "awayScore": 36,
-          "homeScore": 30,
+          "awayScore": 30,
+          "homeScore": 28,
           "scoringPlay": false,
           "scoreValue": 0,
           "team": {
@@ -5183,8 +5340,8 @@
           "clock": {
             "displayValue": "0:24"
           },
-          "awayScore": 36,
-          "homeScore": 33,
+          "awayScore": 30,
+          "homeScore": 31,
           "scoringPlay": true,
           "scoreValue": 3,
           "team": {
@@ -5196,17 +5353,17 @@
           "type": {
             "text": "JumpShot"
           },
-          "text": "Bram Osei makes 24-foot three point jumper",
+          "text": "Bram Osei misses jumper",
           "period": {
             "number": 2
           },
           "clock": {
             "displayValue": "19:56"
           },
-          "awayScore": 39,
-          "homeScore": 33,
-          "scoringPlay": true,
-          "scoreValue": 3,
+          "awayScore": 30,
+          "homeScore": 31,
+          "scoringPlay": false,
+          "scoreValue": 0,
           "team": {
             "id": "401999401-away"
           }
@@ -5223,8 +5380,8 @@
           "clock": {
             "displayValue": "19:28"
           },
-          "awayScore": 39,
-          "homeScore": 33,
+          "awayScore": 30,
+          "homeScore": 31,
           "scoringPlay": false,
           "scoreValue": 0,
           "team": {
@@ -5243,8 +5400,8 @@
           "clock": {
             "displayValue": "19:00"
           },
-          "awayScore": 41,
-          "homeScore": 33,
+          "awayScore": 32,
+          "homeScore": 31,
           "scoringPlay": true,
           "scoreValue": 2,
           "team": {
@@ -5263,8 +5420,8 @@
           "clock": {
             "displayValue": "18:32"
           },
-          "awayScore": 41,
-          "homeScore": 35,
+          "awayScore": 32,
+          "homeScore": 33,
           "scoringPlay": true,
           "scoreValue": 2,
           "team": {
@@ -5274,19 +5431,19 @@
         {
           "id": "401999401-p53",
           "type": {
-            "text": "PersonalFoul"
+            "text": "LayUpShot"
           },
-          "text": "Foul on Lyle Fenn",
+          "text": "Lyle Fenn makes layup",
           "period": {
             "number": 2
           },
           "clock": {
             "displayValue": "18:04"
           },
-          "awayScore": 41,
-          "homeScore": 35,
-          "scoringPlay": false,
-          "scoreValue": 0,
+          "awayScore": 34,
+          "homeScore": 33,
+          "scoringPlay": true,
+          "scoreValue": 2,
           "team": {
             "id": "401999401-away"
           }
@@ -5294,19 +5451,19 @@
         {
           "id": "401999401-p54",
           "type": {
-            "text": "LayUpShot"
+            "text": "JumpShot"
           },
-          "text": "Emmet Roe makes layup",
+          "text": "Emmet Roe misses jumper",
           "period": {
             "number": 2
           },
           "clock": {
             "displayValue": "17:36"
           },
-          "awayScore": 41,
-          "homeScore": 37,
-          "scoringPlay": true,
-          "scoreValue": 2,
+          "awayScore": 34,
+          "homeScore": 33,
+          "scoringPlay": false,
+          "scoreValue": 0,
           "team": {
             "id": "401999401-home"
           }
@@ -5314,19 +5471,19 @@
         {
           "id": "401999401-p55",
           "type": {
-            "text": "LayUpShot"
+            "text": "JumpShot"
           },
-          "text": "Bram Osei makes layup",
+          "text": "Bram Osei makes 24-foot three point jumper",
           "period": {
             "number": 2
           },
           "clock": {
             "displayValue": "17:08"
           },
-          "awayScore": 43,
-          "homeScore": 37,
+          "awayScore": 37,
+          "homeScore": 33,
           "scoringPlay": true,
-          "scoreValue": 2,
+          "scoreValue": 3,
           "team": {
             "id": "401999401-away"
           }
@@ -5343,8 +5500,8 @@
           "clock": {
             "displayValue": "16:40"
           },
-          "awayScore": 43,
-          "homeScore": 39,
+          "awayScore": 37,
+          "homeScore": 35,
           "scoringPlay": true,
           "scoreValue": 2,
           "team": {
@@ -5363,8 +5520,8 @@
           "clock": {
             "displayValue": "16:36"
           },
-          "awayScore": 43,
-          "homeScore": 39,
+          "awayScore": 37,
+          "homeScore": 35,
           "scoringPlay": false,
           "scoreValue": 0,
           "team": {
@@ -5374,19 +5531,19 @@
         {
           "id": "401999401-p58",
           "type": {
-            "text": "JumpShot"
+            "text": "Lost Ball Turnover"
           },
-          "text": "Ty Marrow makes 24-foot three point jumper",
+          "text": "Ty Marrow lost ball turnover",
           "period": {
             "number": 2
           },
           "clock": {
             "displayValue": "16:12"
           },
-          "awayScore": 46,
-          "homeScore": 39,
-          "scoringPlay": true,
-          "scoreValue": 3,
+          "awayScore": 37,
+          "homeScore": 35,
+          "scoringPlay": false,
+          "scoreValue": 0,
           "team": {
             "id": "401999401-away"
           }
@@ -5403,8 +5560,8 @@
           "clock": {
             "displayValue": "15:44"
           },
-          "awayScore": 46,
-          "homeScore": 39,
+          "awayScore": 37,
+          "homeScore": 35,
           "scoringPlay": false,
           "scoreValue": 0,
           "team": {
@@ -5414,19 +5571,19 @@
         {
           "id": "401999401-p60",
           "type": {
-            "text": "JumpShot"
+            "text": "LayUpShot"
           },
-          "text": "Lyle Fenn misses jumper",
+          "text": "Lyle Fenn makes layup",
           "period": {
             "number": 2
           },
           "clock": {
             "displayValue": "15:16"
           },
-          "awayScore": 46,
-          "homeScore": 39,
-          "scoringPlay": false,
-          "scoreValue": 0,
+          "awayScore": 39,
+          "homeScore": 35,
+          "scoringPlay": true,
+          "scoreValue": 2,
           "team": {
             "id": "401999401-away"
           }
@@ -5443,8 +5600,8 @@
           "clock": {
             "displayValue": "14:48"
           },
-          "awayScore": 46,
-          "homeScore": 42,
+          "awayScore": 39,
+          "homeScore": 38,
           "scoringPlay": true,
           "scoreValue": 3,
           "team": {
@@ -5463,8 +5620,8 @@
           "clock": {
             "displayValue": "14:20"
           },
-          "awayScore": 48,
-          "homeScore": 42,
+          "awayScore": 41,
+          "homeScore": 38,
           "scoringPlay": true,
           "scoreValue": 2,
           "team": {
@@ -5483,8 +5640,8 @@
           "clock": {
             "displayValue": "13:52"
           },
-          "awayScore": 48,
-          "homeScore": 44,
+          "awayScore": 41,
+          "homeScore": 40,
           "scoringPlay": true,
           "scoreValue": 2,
           "team": {
@@ -5503,8 +5660,8 @@
           "clock": {
             "displayValue": "13:24"
           },
-          "awayScore": 49,
-          "homeScore": 44,
+          "awayScore": 42,
+          "homeScore": 40,
           "scoringPlay": true,
           "scoreValue": 1,
           "team": {
@@ -5523,8 +5680,8 @@
           "clock": {
             "displayValue": "12:56"
           },
-          "awayScore": 49,
-          "homeScore": 45,
+          "awayScore": 42,
+          "homeScore": 41,
           "scoringPlay": true,
           "scoreValue": 1,
           "team": {
@@ -5534,19 +5691,19 @@
         {
           "id": "401999401-p66",
           "type": {
-            "text": "LayUpShot"
+            "text": "JumpShot"
           },
-          "text": "Lyle Fenn makes layup",
+          "text": "Lyle Fenn misses jumper",
           "period": {
             "number": 2
           },
           "clock": {
             "displayValue": "12:28"
           },
-          "awayScore": 51,
-          "homeScore": 45,
-          "scoringPlay": true,
-          "scoreValue": 2,
+          "awayScore": 42,
+          "homeScore": 41,
+          "scoringPlay": false,
+          "scoreValue": 0,
           "team": {
             "id": "401999401-away"
           }
@@ -5563,8 +5720,8 @@
           "clock": {
             "displayValue": "12:24"
           },
-          "awayScore": 51,
-          "homeScore": 45,
+          "awayScore": 42,
+          "homeScore": 41,
           "scoringPlay": false,
           "scoreValue": 0,
           "team": {
@@ -5574,19 +5731,19 @@
         {
           "id": "401999401-p68",
           "type": {
-            "text": "JumpShot"
+            "text": "MadeFreeThrow"
           },
-          "text": "Emmet Roe misses jumper",
+          "text": "Emmet Roe makes regular free throw",
           "period": {
             "number": 2
           },
           "clock": {
             "displayValue": "12:00"
           },
-          "awayScore": 51,
-          "homeScore": 45,
-          "scoringPlay": false,
-          "scoreValue": 0,
+          "awayScore": 42,
+          "homeScore": 42,
+          "scoringPlay": true,
+          "scoreValue": 1,
           "team": {
             "id": "401999401-home"
           }
@@ -5603,8 +5760,8 @@
           "clock": {
             "displayValue": "11:54"
           },
-          "awayScore": 51,
-          "homeScore": 45,
+          "awayScore": 42,
+          "homeScore": 42,
           "scoringPlay": false,
           "scoreValue": 0,
           "team": {
@@ -5614,19 +5771,19 @@
         {
           "id": "401999401-p70",
           "type": {
-            "text": "Lost Ball Turnover"
+            "text": "LayUpShot"
           },
-          "text": "Bram Osei lost ball turnover",
+          "text": "Bram Osei makes layup",
           "period": {
             "number": 2
           },
           "clock": {
             "displayValue": "11:32"
           },
-          "awayScore": 51,
-          "homeScore": 45,
-          "scoringPlay": false,
-          "scoreValue": 0,
+          "awayScore": 44,
+          "homeScore": 42,
+          "scoringPlay": true,
+          "scoreValue": 2,
           "team": {
             "id": "401999401-away"
           }
@@ -5634,19 +5791,19 @@
         {
           "id": "401999401-p71",
           "type": {
-            "text": "LayUpShot"
+            "text": "JumpShot"
           },
-          "text": "Cass Yarrow makes layup",
+          "text": "Cass Yarrow makes 24-foot three point jumper",
           "period": {
             "number": 2
           },
           "clock": {
             "displayValue": "11:04"
           },
-          "awayScore": 51,
-          "homeScore": 47,
+          "awayScore": 44,
+          "homeScore": 45,
           "scoringPlay": true,
-          "scoreValue": 2,
+          "scoreValue": 3,
           "team": {
             "id": "401999401-home"
           }
@@ -5663,8 +5820,8 @@
           "clock": {
             "displayValue": "10:36"
           },
-          "awayScore": 51,
-          "homeScore": 47,
+          "awayScore": 44,
+          "homeScore": 45,
           "scoringPlay": false,
           "scoreValue": 0,
           "team": {
@@ -5683,8 +5840,8 @@
           "clock": {
             "displayValue": "10:08"
           },
-          "awayScore": 51,
-          "homeScore": 47,
+          "awayScore": 44,
+          "homeScore": 45,
           "scoringPlay": false,
           "scoreValue": 0,
           "team": {
@@ -5694,19 +5851,19 @@
         {
           "id": "401999401-p74",
           "type": {
-            "text": "JumpShot"
+            "text": "LayUpShot"
           },
-          "text": "Lyle Fenn misses jumper",
+          "text": "Lyle Fenn makes layup",
           "period": {
             "number": 2
           },
           "clock": {
             "displayValue": "9:40"
           },
-          "awayScore": 51,
-          "homeScore": 47,
-          "scoringPlay": false,
-          "scoreValue": 0,
+          "awayScore": 46,
+          "homeScore": 45,
+          "scoringPlay": true,
+          "scoreValue": 2,
           "team": {
             "id": "401999401-away"
           }
@@ -5714,19 +5871,19 @@
         {
           "id": "401999401-p75",
           "type": {
-            "text": "Lost Ball Turnover"
+            "text": "LayUpShot"
           },
-          "text": "Emmet Roe lost ball turnover",
+          "text": "Emmet Roe makes layup",
           "period": {
             "number": 2
           },
           "clock": {
             "displayValue": "9:12"
           },
-          "awayScore": 51,
+          "awayScore": 46,
           "homeScore": 47,
-          "scoringPlay": false,
-          "scoreValue": 0,
+          "scoringPlay": true,
+          "scoreValue": 2,
           "team": {
             "id": "401999401-home"
           }
@@ -5734,19 +5891,19 @@
         {
           "id": "401999401-p76",
           "type": {
-            "text": "PersonalFoul"
+            "text": "LayUpShot"
           },
-          "text": "Foul on Bram Osei",
+          "text": "Bram Osei makes layup",
           "period": {
             "number": 2
           },
           "clock": {
             "displayValue": "8:44"
           },
-          "awayScore": 51,
+          "awayScore": 48,
           "homeScore": 47,
-          "scoringPlay": false,
-          "scoreValue": 0,
+          "scoringPlay": true,
+          "scoreValue": 2,
           "team": {
             "id": "401999401-away"
           }
@@ -5763,7 +5920,7 @@
           "clock": {
             "displayValue": "8:16"
           },
-          "awayScore": 51,
+          "awayScore": 48,
           "homeScore": 47,
           "scoringPlay": false,
           "scoreValue": 0,
@@ -5774,21 +5931,21 @@
         {
           "id": "401999401-p78",
           "type": {
-            "text": "Substitution"
+            "text": "JumpShot"
           },
-          "text": "Cass Yarrow subbing in",
+          "text": "Bram Osei makes 25-foot three point jumper",
           "period": {
             "number": 2
           },
           "clock": {
-            "displayValue": "8:12"
+            "displayValue": "8:14"
           },
           "awayScore": 51,
           "homeScore": 47,
-          "scoringPlay": false,
-          "scoreValue": 0,
+          "scoringPlay": true,
+          "scoreValue": 3,
           "team": {
-            "id": "401999401-home"
+            "id": "401999401-away"
           }
         }
       ]

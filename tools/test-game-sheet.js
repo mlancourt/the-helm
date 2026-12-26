@@ -63,7 +63,6 @@ const ticket = (over = {}) => ({
   const G = await import('../docs/live/graders.js');
   const L = await import('../docs/live/lean.js');
   const P = await import('../docs/live/plays.js');
-  const B = await import('../docs/live/band.js');
 
   // ------------------------------------------------------------- the reader
   console.log('\nB37 — the summary reader');
@@ -76,7 +75,18 @@ const ticket = (over = {}) => ({
     const f = E.normalizeSummary({ header: header(), scoringPlays: [{ id: 's' }], boxscore: { players: [{ x: 1 }] }, drives: { previous: [{ plays: [fp('1')] }, cur], current: cur } }, NFL);
     eq('football: a play in previous and current is read once, in order', f.plays.map((p) => p.id), ['1', '2', '3']);
     eq('  …every field of a play', f.plays[0], { id: '1', period: 1, clock: '14:00', text: 'play 1', type: 'Rush', teamId: 'A1', home: 0, away: 0, scoring: false, turnover: false, penalty: false, yards: 4, down: '2nd & 6 at ELM 40', value: null });
-    eq('  …the drive in progress', f.drive, { abbr: 'ELM', description: '2 plays, 9 yards' });
+    eq('  …the drive in progress; no spots sent, no numbers', f.drive, { abbr: 'ELM', description: '2 plays, 9 yards', toGo: null, distance: null, from: null });
+    {
+      // B59, as ESPN sends it: the kickoff leads the drive, measured for the kicking team.
+      const spot = (id, yardsToEndzone, distance) => ({ team: { id }, yardsToEndzone, distance });
+      const kick = fp('k', { type: { text: 'Kickoff' }, start: spot('H1', 65, 0), end: spot('A1', 75, 10) });
+      const run = fp('r', { start: spot('A1', 75, 10), end: spot('A1', 69, 4) });
+      const punt = fp('u', { type: { text: 'Punt' }, start: spot('A1', 69, 4), end: spot('H1', 80, 10) });
+      const drive = (...plays) => { const d = E.normalizeSummary({ header: header(), drives: { current: { team: { id: 'A1', abbreviation: 'ELM' }, plays } } }, NFL).drive; return [d.toGo, d.distance, d.from]; };
+      eq('  …its three spots, the start off the offense’s own first play', drive(kick, run), [69, 4, 75]);
+      eq('  …a punt ends in the other team’s yards: not read', drive(kick, run, punt), [null, null, 75]);
+      eq('  …no plays at all', drive(), [null, null, null]);
+    }
     eq('  …teams', f.teams, TEAMS);
     eq('  …status', f.status, { state: 'in', period: 3, clock: '8:00' });
     check('  …the three old keys are ESPN’s own', f.scoringPlays[0].id === 's' && f.players[0].x === 1 && f.keyEvents.length === 0);
@@ -166,6 +176,20 @@ const ticket = (over = {}) => ({
   eq('a swing in whole points', [P.swingAt([0.5, 0.594], 1), P.swingAt([0.5, 0.36], 1), P.swingAt([0.5, null, 0.6], 2), P.swingAt(null, 1), P.swingAt([0.5], undefined)], [9, -14, null, null, null]);
   eq('  …printed', [P.swingText(9), P.swingText(-14)], ['+9', '−14']);
 
+  console.log('\nB57, B58 — hot, cold and the flash');
+  {
+    const run = (points, n = 10) => [0.5, ...Array(n - 1).fill(0.5), 0.5 + points / 100];
+    eq('ten points up, down', [10, -10].map((p) => P.heat(run(p))), ['🔥', '🧊']);
+    eq('nine is neither', [9, -9, 0].map((p) => P.heat(run(p))), [null, null, null]);
+    eq('a move eleven plays back is out of the run', P.heat([0.3, 0.5, ...Array(10).fill(0.5)]), null);
+    eq('  …ten back is in it', P.heat([0.3, 0.3, ...Array(10).fill(0.5)].slice(1)), '🔥');
+    eq('early on, from the price', P.heat([0.5, 0.55, 0.62]), '🔥');
+    eq('no replay, no last point → nothing', [P.heat(null), P.heat([0.5, null])], [null, null]);
+    eq('the flash: eight, not seven', [8, -8, 7, -7].map((p) => P.flash([0.2, 0.5, 0.5 + p / 100])), [8, -8, null, null]);
+    eq('  …the newest play only', P.flash([0.2, 0.5, 0.5]), null);
+    eq('  …and nothing without a replay', P.flash(null), null);
+  }
+
   console.log('\nStep 7 — soccer, one point a minute');
   {
     const goal = (clock, teamId, period = 1) => play({ clock, teamId, period, scoring: true, type: 'Goal', home: null, away: null });
@@ -179,7 +203,8 @@ const ticket = (over = {}) => ({
     const g = game({ league: EPL, period: 2, clock: "61'", home: { abbr: 'OAK', score: 1 }, away: { abbr: 'ELM', score: 1 } });
     const vals = P.replay(t, g, P.soccerMinutes(scored, { state: 'in', clock: "61'" }));
     check('  …its last point is the live lean', vals.at(-1) === L.leanProb(t, G.gradeTicket(t, g), g).p);
-    eq('a goal lands on its minute', P.swingAt(vals, P.soccerIndex(scored[0])) > 0, true);
+    const story = P.gameStory({ plays: [goal("23'", 'H1')], teams: TEAMS, status: { state: 'in', clock: "61'" } }, 'soccer');
+    eq('a goal lands on its minute', [P.swingAt(vals, story.indexOf(story.plays[0])) > 0, story.points.length], [true, 61]);
   }
 
   // ------------------------------------------------------------ tint, emoji
@@ -234,6 +259,7 @@ const ticket = (over = {}) => ({
     };
     for (const [market, want] of Object.entries(cells)) eq(market, [mine, theirs].map((p) => P.turnoverTone(p, ticket({ market }), TEAMS)), want);
     eq('no side, no team, no teams → grey', [P.turnoverTone(mine, ticket({ side: null }), TEAMS), P.turnoverTone(play({ turnover: true, teamId: null }), ticket(), TEAMS), P.turnoverTone(mine, ticket(), null)], [null, null, null]);
+    for (const type of ['Muffed Punt Recovery (Opponent)', 'Punt Return', 'Kickoff Return Fumble']) eq(`B60: ${type} is grey`, P.turnoverTone(play({ turnover: true, type }), ticket(), TEAMS), null);
   }
 
   console.log('\nB51 — a finished line ends on the result');
@@ -279,17 +305,20 @@ const ticket = (over = {}) => ({
   global.clearInterval = (id) => { timers.delete(id); };
   const T = await import('../docs/tiles/bets_live.js');
 
-  function board({ tickets, games, summary, panel = true, fail = false }) {
-    const grades = new Map(tickets.map((t) => [t.id, t.market === 'parlay' ? G.gradeParlay(t, (id) => games.get(String(id)), () => ({ scoringPlays: [], players: [] })) : G.gradeTicket(t, games.get(String(t.espn_event_id)))]));
+  function board({ tickets, games, summary, summaries = new Map(), panel = true, fail = false }) {
+    const gradeAll = () => new Map(tickets.map((t) => [t.id, t.market === 'parlay' ? G.gradeParlay(t, (id) => games.get(String(id)), () => ({ scoringPlays: [], players: [] })) : G.gradeTicket(t, games.get(String(t.espn_event_id)))]));
     const calls = [];
     const opened = [];
     const state = { summary, fail };
     const actions = { fetchSummary: async (league, id) => { calls.push([league, id]); if (state.fail) throw new Error('down'); return state.summary; } };
     if (panel) actions.openPanel = (title, build) => { const body = new El('div'); opened.push({ title, body, teardown: build(body) }); };
-    const root = new El('div');
-    T.render(root, { status: 'ok', data: { tickets, record: '0-0' } }, { live: { grades, games, fetched_at: null }, actions });
-    timers.clear(); // the header's own stamp clock is not under test
-    return { root, calls, opened, state };
+    // A band tick: the tile rendered again off whatever the two maps now hold.
+    const render = () => {
+      const root = new El('div');
+      T.render(root, { status: 'ok', data: { tickets, record: '0-0' } }, { live: { grades: gradeAll(), games, summaries, fetched_at: null }, actions });
+      return root;
+    };
+    return { root: render(), render, calls, opened, state };
   }
   const click = (n) => n.listeners.click.forEach((f) => f({ stopPropagation() {}, preventDefault() {} }));
   const texts = (n, cls) => n.querySelectorAll('.' + cls).map((x) => x.textContent);
@@ -305,16 +334,15 @@ const ticket = (over = {}) => ({
   const fbGames = new Map([[String(PARLAY_EVT.live), fbGame]]);
 
   {
-    const b = board({ tickets: fb, games: fbGames, summary: fbSummary });
+    const held = new Map([[String(PARLAY_EVT.live), fbSummary]]);
+    const b = board({ tickets: fb, games: fbGames, summaries: held });
     const card = b.root.querySelector('.bets-tap');
     check('the card is a button', card && card.getAttribute('role') === 'button' && card.getAttribute('tabindex') === '0');
     check('nothing is fetched until it opens', b.calls.length === 0);
     click(card);
     const { title, body, teardown } = b.opened[0];
     eq('titled AWAY @ HOME', title, 'HRK @ FDI');
-    eq('one summary, for this game', b.calls, [[NFL, String(PARLAY_EVT.live)]]);
-    await settle();
-    eq('the interval is LIVE_MS, and one', [...timers.values()].map((t) => t.ms), [B.LIVE_MS]);
+    check('B55: the band holds the summary, so nothing is fetched and no clock runs', b.calls.length === 0 && timers.size === 0);
     eq('the head', [texts(body, 'gs-score'), texts(body, 'game-status')], [['HRK 17 – 10 FDI'], ['Q3 8:41']]);
     check('the drive line', texts(body, 'game-lastplay')[0] === '4 plays, 38 yards, 2:30');
     const rows = () => body.querySelectorAll('.gs-tickets')[0].querySelectorAll('.ticket');
@@ -333,16 +361,17 @@ const ticket = (over = {}) => ({
     click(body.querySelectorAll('.gs-btn')[1]);
     eq('Scores: the five scoring plays', body.querySelectorAll('.play').length, 5);
     body.scrollTop = 77;
-    [...timers.values()][0].fn();
-    await settle();
-    eq('a refetch keeps the ticket, the switch and the scroll', [rows()[1].getAttribute('aria-pressed'), body.querySelectorAll('.play').length, body.scrollTop, b.calls.length], ['true', 5, 77, 2]);
+    held.set(String(PARLAY_EVT.live), { ...fbSummary, plays: [...fbSummary.plays, { ...fbSummary.plays.at(-1), id: 'new', away: 24, scoring: true, type: 'Rushing Touchdown' }] });
+    b.render();
+    eq('a tick repaints it, keeping the ticket, the switch and the scroll', [rows()[1].getAttribute('aria-pressed'), body.querySelectorAll('.play').length, body.scrollTop, b.calls.length], ['true', 6, 77, 0]);
     eq('the over reads its own need and pace', [texts(body, 'gs-need')[0], /^27 scored · need 44\.5 · pace \d+$/.test(texts(body, 'gs-tempo')[0])], ['45+ points · 27 so far, 18 to go', true]);
-    b.state.fail = true;
-    [...timers.values()][0].fn();
-    await settle();
-    check('a failed refetch keeps the plays and says so', body.querySelectorAll('.play').length === 5 && texts(body, 'gs-note').includes('feed unavailable') && timers.size === 1);
+    held.clear();
+    b.render();
+    check('a tick with no summary keeps the plays', body.querySelectorAll('.play').length === 6 && b.calls.length === 0);
     teardown();
-    check('the teardown clears the interval', timers.size === 0);
+    held.set(String(PARLAY_EVT.live), fbSummary);
+    b.render();
+    eq('closed, it is not repainted', body.querySelectorAll('.play').length, 6);
   }
   {
     const cg = mockGame(CBB, COLLEGE_EVT.cbbRank);
@@ -355,9 +384,8 @@ const ticket = (over = {}) => ({
     check('  …no faint tint, no drive line', !body.querySelector('.play-faint') && !body.querySelector('.game-lastplay'));
     click(body.querySelectorAll('.gs-btn').at(-1));
     const more = body.querySelectorAll('.play').length;
-    [...timers.values()][0].fn();
-    await settle();
-    check('  …and the count survives a refetch', more > 40 && body.querySelectorAll('.play').length === more, String(more));
+    b.render();
+    check('  …and the count survives a tick', more > 40 && body.querySelectorAll('.play').length === more, String(more));
     const plays = E.normalizeSummary(mock.summaries[COLLEGE_EVT.cbbRank], CBB).plays;
     eq('  …the mock plays end on the mock score', [plays.at(-1).away, plays.at(-1).home], [cg.away.score, cg.home.score]);
     teardown();
@@ -374,13 +402,38 @@ const ticket = (over = {}) => ({
     const done = board({ tickets: [ticket()], games: new Map([['g1', game({ state: 'post', detail: 'Final' })]]), summary: { ...fbSummary, status: { state: 'post', period: null, clock: '' } } });
     click(done.root.querySelector('.bets-tap'));
     await settle();
+    done.render();
+    await settle();
     check('a finished game fetches once, no clock', done.calls.length === 1 && timers.size === 0);
+    done.opened[0].teardown();
+
+    // Live under the band, then over: one fetch, at the whistle.
+    const games = new Map([['g1', game()]]);
+    const summaries = new Map([['g1', fbSummary]]);
+    const turn = board({ tickets: [ticket()], games, summaries, summary: { ...fbSummary, status: { state: 'post', period: null, clock: '' } } });
+    click(turn.root.querySelector('.bets-tap'));
+    turn.render();
+    await settle();
+    const before = turn.calls.length;
+    games.set('g1', game({ state: 'post', detail: 'Final' }));
+    summaries.clear();
+    turn.render();
+    turn.render();
+    await settle();
+    eq('a live game the band covers: none, then one when it turns post', [before, turn.calls.length, texts(turn.opened[0].body, 'game-status')[0]], [0, 1, 'Final']);
+    turn.opened[0].teardown();
+
+    const down = board({ tickets: [ticket()], games: new Map([['g1', game()]]), fail: true });
+    click(down.root.querySelector('.bets-tap'));
+    await settle();
+    check('a live game the band has nothing for: one fetch on open, and it says so when that fails', down.calls.length === 1 && texts(down.opened[0].body, 'gs-note').includes('feed unavailable'));
+    down.opened[0].teardown();
 
     const late = board({ tickets: [ticket()], games: new Map([['g1', game()]]), summary: fbSummary });
     click(late.root.querySelector('.bets-tap'));
     late.opened[0].teardown();
     await settle();
-    check('closed before the answer lands → no interval is left behind', timers.size === 0);
+    check('closed before the answer lands → nothing is painted', !late.opened[0].body.querySelector('.gs-feed'));
 
     const bare = board({ tickets: [ticket()], games: new Map([['g1', game()]]), summary: fbSummary, panel: false });
     check('no openPanel → no buttons', !bare.root.querySelector('.bets-tap'));
@@ -444,6 +497,69 @@ const ticket = (over = {}) => ({
     b.opened[0].teardown();
   }
 
+  console.log('\nB56–B59 — the live card and the field bar');
+  {
+    const id = String(PARLAY_EVT.live);
+    const b = board({ tickets: fb, games: fbGames, summaries: new Map([[id, fbSummary]]) });
+    const line = b.root.querySelector('.game-play');
+    const newest = fbSummary.plays.at(-1);
+    eq('football: situation line, then the newest play in full', [texts(b.root, 'game-situation')[0], texts(b.root, 'game-play-text')[0]], ['HRK ball · 2nd & 7 at FDI 14 · 🔴 RZ', newest.text]);
+    click(b.root.querySelector('.bets-tap'));
+    const row = b.opened[0].body.querySelectorAll('.play')[0];
+    eq('  …the sheet’s own emoji and tone (B61)', [line.className.replace('game-play', 'play'), line.querySelector('.play-emoji').textContent], [row.className, row.querySelector('.play-emoji').textContent]);
+    check('  …which is green for the card’s first ticket', /play-faint play-good/.test(line.className), line.className);
+    eq('🔥 on the spread, neither on the over', [...b.root.querySelectorAll('.ticket')].map((r) => texts(r, 'ticket-heat').join()), ['🔥', '']);
+    eq('  …and the same in the sheet', texts(b.opened[0].body, 'ticket-heat'), ['🔥']);
+
+    const x = (cls, at) => Number(b.opened[0].body.querySelector(`.${cls}`).getAttribute(at));
+    const px = (left) => 6 + (328 * (100 - left)) / 100;
+    eq('the field bar: ball, first-down line, where it began', [x('gs-field-ball', 'cx'), x('gs-field-first', 'x1'), x('gs-field-from', 'x1'), x('gs-field-red', 'x')], [px(14), px(7), px(52), px(20)]);
+    b.opened[0].teardown();
+    for (const key of ['toGo', 'distance', 'from']) {
+      const s = { ...fbSummary, drive: { ...fbSummary.drive, [key]: null } };
+      const n = board({ tickets: fb, games: fbGames, summaries: new Map([[id, s]]) });
+      click(n.root.querySelector('.bets-tap'));
+      check(`  …no ${key}, no bar; the description stays`, !n.opened[0].body.querySelector('.gs-field') && texts(n.opened[0].body, 'game-lastplay').length === 1);
+      n.opened[0].teardown();
+    }
+    check('  …not on the card', !b.root.querySelector('.gs-field'));
+
+    const book = { ...fbSummary, plays: [...fbSummary.plays, play({ id: 'to', type: 'Timeout', text: 'Timeout #1' })] };
+    eq('a timeout is not the newest play', texts(board({ tickets: fb, games: fbGames, summaries: new Map([[id, book]]) }).root, 'game-play-text'), [newest.text]);
+    const hostile = { ...fbSummary, plays: [play({ text: '<img src=x>' })] };
+    const h = board({ tickets: fb, games: fbGames, summaries: new Map([[id, hostile]]) }).root;
+    check('its text is text', texts(h, 'game-play-text')[0] === '<img src=x>' && !h.querySelector('img'));
+    check('no summary, no play line', !board({ tickets: fb, games: fbGames }).root.querySelector('.game-play'));
+    const ball = game({ league: 'baseball/mlb', detail: 'Top 5th', period: 5, situation: { outs: 1 } });
+    const mlb = board({ tickets: [ticket({ league: 'baseball/mlb', market: 'ml', line: null })], games: new Map([['g1', ball]]), summaries: new Map([['g1', E.normalizeSummary({ header: header() }, 'baseball/mlb')]]) }).root;
+    check('baseball: its situation line and no play line', texts(mlb, 'game-situation')[0] === 'T5 · 1 out' && !mlb.querySelector('.game-play'));
+    const goal = { id: 'k1', type: { text: 'Goal' }, text: 'Goal!', period: { number: 2 }, clock: { displayValue: "61'" }, scoringPlay: true, team: { id: 'A1' } };
+    const soc = board({
+      tickets: [ticket({ league: EPL, market: 'ml', line: null })],
+      games: new Map([['g1', game({ league: EPL, period: 2, clock: "61'", home: { abbr: 'OAK', score: 0 }, away: { abbr: 'ELM', score: 1 } })]]),
+      summaries: new Map([['g1', E.normalizeSummary({ header: header('in', 2, "61'"), keyEvents: [goal] }, EPL)]]),
+    }).root;
+    check('soccer: the goal, bold and green, with its swing on the ticket', /play-bold play-good/.test(soc.querySelector('.game-play').className) && soc.querySelector('.play-emoji').textContent === '⚽' && !!soc.querySelector('.ticket-swing-good') && !!soc.querySelector('.ticket-heat'));
+  }
+  {
+    const id = String(COLLEGE_EVT.cbbRank);
+    const cg = mockGame(CBB, id);
+    const sum = E.normalizeSummary(mock.summaries[id], CBB);
+    const t = ticket({ id: 'flash', league: CBB, espn_event_id: id, market: 'ml', line: null, p0: 0.4545 });
+    const held = new Map([[id, sum]]);
+    const b = board({ tickets: [t], games: new Map([[id, cg]]), summaries: held });
+    const glow = (root) => /flip-(up|down)/.exec(root.querySelector('.ticket').className)?.[0] || '';
+    check('the newest play’s swing is on the row, green', /^\+\d+%$/.test(texts(b.root, 'ticket-swing-good')[0]), texts(b.root, 'ticket-swing-good')[0]);
+    check('  …and the card’s play line is bold and green', /play-bold play-good/.test(b.root.querySelector('.game-play').className));
+    const again = b.render();
+    eq('it glows once across two renders; the number stays', [glow(b.root), glow(again), texts(again, 'ticket-swing').length], ['flip-up', '', 1]);
+    held.set(id, { ...sum, plays: [...sum.plays, { ...sum.plays.at(-1), id: 'next', home: cg.home.score + 3, teamId: 'x' }] });
+    const next = b.render();
+    eq('a second big play glows again, its own way', [glow(next), texts(next, 'ticket-swing-bad').length], ['flip-down', 1]);
+    held.set(id, { ...sum, plays: [...sum.plays, { ...sum.plays.at(-1), id: 'quiet', scoring: false }] });
+    eq('a quiet one takes the number down', texts(b.render(), 'ticket-swing').length, 0);
+  }
+
   // ----------------------------------------------------------------- source
   console.log('\nSource');
   const plays = strip(read('docs/live/plays.js'));
@@ -452,6 +568,7 @@ const ticket = (over = {}) => ({
     check(`${name}: no innerHTML, no fetch() of its own, no address, no storage`, !/innerHTML|\bfetch\(|https?:\/\/|localStorage|sessionStorage/.test(src));
     check(`${name}: ESPN’s own win probability is never read`, !/winprobability|homeWinPercentage/i.test(src));
   }
+  check('nothing on the page reads the scoreboard’s last play (B56)', ['docs/live/espn.js', 'docs/live/plays.js', 'docs/live/band.js', 'docs/tiles/bets_live.js', 'docs/tiles/today_games.js'].every((f) => !/lastPlay|LAST_PLAY/.test(read(...f.split('/')))));
   check('plays.js: pure — no DOM, no clock', !/document|new Date|Date\.now|setInterval|setTimeout/.test(plays));
   check('espn.js still names one origin', new Set(read('docs/live/espn.js').match(/https?:\/\/[a-z.]+/g)).size === 1);
 

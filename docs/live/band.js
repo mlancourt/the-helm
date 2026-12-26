@@ -173,6 +173,7 @@ export function createLiveBand(onUpdate, deps = {}) {
   let live = {
     games: new Map(), // espn_event_id -> normalized game
     grades: new Map(), // ticket.id -> {state,label,why}
+    summaries: new Map(), // espn_event_id -> the summary the card and the game sheet read (B55)
     today: { date_ct: '', leagues: new Map() }, // slug -> {games, ok}
     fetched_at: null,
     error: null,
@@ -233,17 +234,16 @@ export function createLiveBand(onUpdate, deps = {}) {
       ticketGame.set(t.id, games.get(String(t.espn_event_id)) || null);
     }
 
-    // Summaries are heavy, so fetch one only when a ticket's market needs it
-    // AND that game is actually under way. Pre-game summaries carry no
-    // scoringPlays key at all, so there would be nothing to learn.
+    // Summaries are heavy, so fetch one only for a ticket's game that is on
+    // (B55: the card and the game sheet read its plays), or a final one whose
+    // market is graded from it. Pre-game summaries carry no scoringPlays key
+    // at all, so there would be nothing to learn.
     const summaryFor = new Map();
     const failedSummaries = new Set(); // event ids whose summary failed this tick (H-13)
     const wanted = new Map();
     for (const t of req.tickets) {
-      if (!NEEDS_SUMMARY.has(t.market)) continue;
       const g = ticketGame.get(t.id);
-      if (!g || g.state === 'pre') continue;
-      wanted.set(g.id, g.league);
+      if (g && (g.state === 'in' || (g.state === 'post' && NEEDS_SUMMARY.has(t.market)))) wanted.set(g.id, g.league);
     }
     // Every started game a parlay names: its legs are found in the box score.
     for (const slots of parlaySlots.values()) {
@@ -293,7 +293,8 @@ export function createLiveBand(onUpdate, deps = {}) {
       }
       const g = ticketGame.get(t.id);
       const missing = !g && callFailed(String(t.league || ''), t.kick_ct);
-      if (prior && (missing || (g && failedSummaries.has(g.id)))) {
+      const reads = !!g && NEEDS_SUMMARY.has(t.market); // the rest grade off the scoreboard alone
+      if (prior && (missing || (reads && failedSummaries.has(g.id)))) {
         const held = g || lastGame(t.espn_event_id);
         if (held && !games.has(held.id)) games.set(held.id, held);
         ticketGame.set(t.id, held);
@@ -301,7 +302,15 @@ export function createLiveBand(onUpdate, deps = {}) {
         heldAny = true;
         continue;
       }
-      grades.set(t.id, gradeTicket(t, g, g ? summaryFor.get(g.id) : undefined));
+      grades.set(t.id, gradeTicket(t, g, reads ? summaryFor.get(g.id) : undefined));
+    }
+
+    // B55: this tick's summaries, or the last good one while a game is on. A
+    // final nothing asked for has none: the sheet fetches that one itself.
+    const summaries = new Map();
+    for (const g of games.values()) {
+      const s = summaryFor.get(g.id) || (g.state === 'in' || wanted.has(g.id) ? live.summaries.get(g.id) : null);
+      if (s) summaries.set(g.id, s);
     }
 
     // The board, one entry per league it follows. A league whose call failed
@@ -334,6 +343,7 @@ export function createLiveBand(onUpdate, deps = {}) {
     live = {
       games,
       grades,
+      summaries,
       today: { date_ct: req.dateCt, leagues: byLeague },
       fetched_at: new Date().toISOString(),
       error: failures ? 'some feeds unavailable' : null,

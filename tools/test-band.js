@@ -214,6 +214,38 @@ const snapshotWith = (tickets, leagues = null, dateCt = null) => {
     await band.runOnce(snapshotWith([tkt({ market: 'ml' })]));
     check('no summary fetch for a market that does not need one', !calls.some((c) => c.includes('/summary')));
   }
+  console.log('\none poll, shared (B55)');
+  {
+    const spread = [tkt({ market: 'spread', line: -3.5 })];
+    const summaryCalls = (calls) => calls.filter((c) => c.includes('/summary')).length;
+    const id = String(nflPost.id);
+    const summaries = { [id]: { scoringPlays: FIX.nfl_scoring_plays } };
+    let calls = stubFetch({ scoreboards: { 'football/nfl': [asLive(nflPost)] }, summaries });
+    let got = null;
+    const band = createLiveBand((s) => (got = s));
+    await band.runOnce(snapshotWith(spread));
+    const first = got.summaries.get(id);
+    check('a live spread ticket fetches its game’s summary', summaryCalls(calls) === 1);
+    check('  …and it is on the live object by event id', first && first.scoringPlays.length === FIX.nfl_scoring_plays.length);
+    const good = got.grades.get('t1');
+
+    calls = stubFetch({ scoreboards: { 'football/nfl': [asLive(nflPost)] }, failSummary: new Set([id]) });
+    await band.runOnce(snapshotWith(spread));
+    check('a failed summary keeps the last good one', summaryCalls(calls) === 1 && got.summaries.get(id) === first);
+    check('  …and the spread is regraded, not held: it never read one', got.grades.get('t1') !== good && got.grades.get('t1').state === good.state);
+
+    stubFetch({ scoreboards: { 'baseball/mlb': [mlbPost] }, fail: new Set(['football/nfl']) });
+    await band.runOnce(snapshotWith([...spread, tkt({ id: 'b', league: 'baseball/mlb', espn_event_id: mlbPost.id })]));
+    check('a failed scoreboard call keeps it too', got.games.has(id) && got.summaries.get(id) === first);
+
+    calls = stubFetch({ scoreboards: { 'football/nfl': [nflPost] }, summaries });
+    await band.runOnce(snapshotWith(spread));
+    check('at the final a spread fetches none, and the live one is let go', summaryCalls(calls) === 0 && got.summaries.size === 0);
+
+    calls = stubFetch({ scoreboards: { 'football/nfl': [nflPre] } });
+    await createLiveBand((s) => (got = s)).runOnce(snapshotWith([tkt({ espn_event_id: nflPre.id, market: 'spread', line: -3.5 })]));
+    check('before the kick it fetches none', summaryCalls(calls) === 0 && got.summaries.size === 0);
+  }
   {
     // Two tickets on the same game: one summary, not two.
     const calls = stubFetch({

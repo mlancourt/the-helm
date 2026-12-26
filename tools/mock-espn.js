@@ -207,7 +207,7 @@ function parlaySummaries() {
  * 8:41), in the summary's `drives` shape. The drive in progress is sent twice,
  * as the last of `previous` and as `current`, because ESPN does that.
  *
- *   [offense, description, [[period, clock, type, yards, text, away, home, flags?]…]]
+ *   [offense, description, [[period, clock, type, yards, text, away, home, flags?]…], yards to go at its start?]
  */
 function footballDrives(id) {
   const D = [
@@ -257,11 +257,11 @@ function footballDrives(id) {
       [3, '11:10', 'Rush', 6, 'R.Okafor right tackle for 6 yards.', 17, 10],
       [3, '10:28', 'Rush', -1, 'R.Okafor left end for -1 yards.', 17, 10],
       [3, '9:20', 'Pass Reception', 24, 'S.Lindqvist pass short right to M.Reyes for 24 yards.', 17, 10],
-      [3, '8:41', 'Pass Reception', 9, '(Shotgun) S.Lindqvist pass short right to D.Kowalczyk to FDI 14 for 9 yards.', 17, 10, { down: '2nd & 7 at FDI 14' }],
-    ]],
+      [3, '8:41', 'Pass Reception', 9, '(Shotgun) S.Lindqvist pass short right to D.Kowalczyk to FDI 14 for 9 yards (tackled by A.Strand). The longest play-by-play line the feed sends, and the card holds it to two lines.', 17, 10, { down: '2nd & 7 at FDI 14', distance: 7 }],
+    ], 52],
   ];
   let n = 0;
-  const previous = D.map(([team, description, plays], i) => ({
+  const previous = D.map(([team, description, plays, left], i) => ({
     id: `${id}-d${i}`,
     description,
     team: { id: `${id}-${team === 'HRK' ? 'away' : 'home'}`, abbreviation: team },
@@ -277,8 +277,8 @@ function footballDrives(id) {
       isTurnover: f.isTurnover === true,
       isPenalty: f.isPenalty === true,
       statYardage,
-      start: { team: { id: `${id}-${(f.by || team) === 'HRK' ? 'away' : 'home'}` } },
-      end: { downDistanceText: f.down || undefined },
+      start: { team: { id: `${id}-${(f.by || team) === 'HRK' ? 'away' : 'home'}` }, yardsToEndzone: left },
+      end: { team: { id: `${id}-${team === 'HRK' ? 'away' : 'home'}` }, downDistanceText: f.down || undefined, yardsToEndzone: left === undefined ? undefined : (left -= statYardage), distance: f.distance },
     })),
   }));
   return { previous, current: previous[previous.length - 1] };
@@ -286,12 +286,12 @@ function footballDrives(id) {
 
 /**
  * Invented plays for the live college-basketball mock game (ALD 51 – 47 CPR,
- * 2nd half 8:14). A fixed pattern walks both teams to exactly those scores.
+ * 2nd half 8:14). A fixed pattern walks both teams to exactly those scores, and
+ * the newest play is Alder's three: the swing the card flashes (B58).
  */
 function hoopsPlays(id) {
   const NAMES = { away: ['Bram Osei', 'Lyle Fenn', 'Ty Marrow'], home: ['Dov Pell', 'Cass Yarrow', 'Emmet Roe'] };
-  const POINTS = { away: [2, 3, 2, 0, 2, 3, 0, 2, 1, 2], home: [3, 0, 2, 2, 2, 0, 3, 2, 1, 0] };
-  const GOAL = { away: 51, home: 47 };
+  const POINTS = { away: [2, 0, 2, 2, 3, 0, 2, 2, 1, 0], home: [3, 0, 2, 0, 2, 0, 3, 2, 1, 1] };
   const STEP = 28; // seconds a possession
   const END = 1200 + (1200 - (8 * 60 + 14)); // seconds played at H2 8:14
   const score = { away: 0, home: 0 };
@@ -315,19 +315,17 @@ function hoopsPlays(id) {
   for (let i = 0, t = STEP; t < END; i++, t += STEP) {
     const side = i % 2 ? 'home' : 'away';
     const who = NAMES[side][i % 3];
-    const value = Math.min(POINTS[side][Math.floor(i / 2) % 10], GOAL[side] - score[side]);
+    const value = POINTS[side][Math.floor(i / 2) % 10];
     if (value === 3) push(t, side, 'JumpShot', `${who} makes 24-foot three point jumper`, 3);
     else if (value === 1) push(t, side, 'MadeFreeThrow', `${who} makes regular free throw`, 1);
     else if (value === 2) push(t, side, 'LayUpShot', `${who} makes layup`, 2);
     else if (i % 5 === 0) push(t, side, 'Lost Ball Turnover', `${who} lost ball turnover`);
     else if (i % 5 === 1) push(t, side, 'PersonalFoul', `Foul on ${who}`);
     else push(t, side, 'JumpShot', `${who} misses jumper`);
-    if (i % 9 === 4) push(t + 4, side, 'Substitution', `${who} subbing in`);
+    if (i % 9 === 4 && t + 4 < END) push(t + 4, side, 'Substitution', `${who} subbing in`);
     if (i % 20 === 19) push(t + 6, side, 'OfficialTVTimeOut', 'Official TV Timeout');
   }
-  for (const side of ['away', 'home']) {
-    while (score[side] < GOAL[side]) push(END - 4, side, 'LayUpShot', `${NAMES[side][0]} makes layup`, Math.min(2, GOAL[side] - score[side]));
-  }
+  push(END, 'away', 'JumpShot', `${NAMES.away[0]} makes 25-foot three point jumper`, 3);
   return out;
 }
 
@@ -356,7 +354,6 @@ function parlayEvents(at) {
         downDistanceText: '2nd & 7 at FDI 14',
         isRedZone: true,
         possession: `${PARLAY_EVT.live}-away`,
-        lastPlay: { text: ' (Shotgun) S.Lindqvist pass short right to D.Kowalczyk to FDI 14 for 9 yards (A.Strand). The longest play-by-play line the feed sends' },
       },
     }),
     event({

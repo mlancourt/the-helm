@@ -91,16 +91,22 @@
  * chip counts wins over the legs still on the ticket.
  *
  * THE SITUATION LINE (B21). A live 🏈 card adds `{abbr} ball · {down &
- * distance}` (+ `🔴 RZ`) and the last play under it; a live ⚾ card adds
- * `T5 · 1 out · 1st, 3rd`. Off the scoreboard's own `situation` — no new
- * fetch — and each missing field hides its own segment.
+ * distance}` (+ `🔴 RZ`); a live ⚾ card adds `T5 · 1 out · 1st, 3rd`. Off the
+ * scoreboard's own `situation`, and each missing field hides its own segment.
+ *
+ * THE LIVE CARD (B55–B61, v1.66.0). While a game is on, the band hands over
+ * its summary, and the card shows the newest play in the tone it has for the
+ * card's first ticket, 🔥 / 🧊 on a ticket that has run, and the swing (with
+ * one B8 glow) while the newest play is a big one. All of it comes from the
+ * functions and the summary the game sheet uses.
  *
  * THE GAME SHEET (B36–B46, v1.65.0, vault spec `Bets-Live-Game-Sheet-Spec.md`).
  * A game card, or a game chip on a parlay, opens the shell's panel for that
  * game: its tickets (these same rows, one selected), what the selected one
  * needs, its chance across the whole game, and the plays coloured by what each
- * did to it. `live/plays.js` decides all of that; this file draws it. The
- * summary is fetched on open and every LIVE_MS while the game is on.
+ * did to it. `live/plays.js` decides all of that; this file draws it. A live
+ * game's summary is the band's, repainted when this tile renders; the sheet
+ * fetches only a game the band holds none for (B55).
  *
  * RULE 10: labels, team names, the sport emoji and every grader `why` land via
  * textContent. ESPN text is untrusted exactly like snapshot text is.
@@ -112,20 +118,18 @@ import { gameProgress, sportOf, LEG_STAT } from '../live/graders.js';
 // The lean (B25–B34): the one module that prices a ticket's chances.
 import { leanProb, expectedUnits } from '../live/lean.js';
 import { sparkGeometry } from '../lib/spark.js';
-// The game sheet (B36–B46): its one fetch, its clock and its decisions.
+// The game sheet (B36–B46): its one fetch and its decisions.
 import { fetchSummary as realFetchSummary, scoreLine } from '../live/espn.js';
-import { LIVE_MS } from '../live/band.js';
 import {
   needLine,
   paceLine,
-  pricedPlays,
+  gameStory,
   replay,
   endOnResult,
   swingAt,
   swingText,
-  withSoccerScores,
-  soccerMinutes,
-  soccerIndex,
+  heat,
+  flash,
   inFeed,
   boldTone,
   turnoverTone,
@@ -197,6 +201,9 @@ const DIRECTION = {
  * which this tile is not. Nothing here is written to storage.
  */
 const lastStates = new Map();
+
+/** ticket id -> the play its row last glowed for (B58). Module memory, as above. */
+const lastFlash = new Map();
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 const str = (v) => (v === null || v === undefined ? '' : String(v));
@@ -730,14 +737,17 @@ function receiptLine(ticket) {
  *
  * `flip` is B8's one-shot glow — a class, not a state: the CSS animation runs
  * once and the class is never removed, because the node itself is replaced on
- * the next render.
+ * the next render. `vals` is the ticket's replay (B42), for 🔥 / 🧊 and the
+ * newest play's swing (B57, B58); they sit beside the percentage or nowhere.
  */
-function ticketRow(ticket, grade, flip, game) {
+function ticketRow(ticket, grade, flip, game, vals = null) {
   const [label, tone] = STATE_PILL[grade && grade.state] || STATE_PILL.pre;
   const cls = str(ticket.class) || 'core';
   const u = ticketUnits(ticket, grade, game);
   // B29: the chance, live and unlocked only — never pre, never on a result.
   const lean = liveLean(ticket, grade, game);
+  const run = heat(vals);
+  const swing = flash(vals);
 
   const bits = [];
   if (ticket.market) bits.push(str(ticket.market).replace(/_/g, ' '));
@@ -759,6 +769,8 @@ function ticketRow(ticket, grade, flip, game) {
       lean
         ? el('div', { cls: 'ticket-odds' }, [
             el('span', { cls: 'ticket-pct', text: `${Math.round(lean.p * 100)}%` }),
+            run ? el('span', { cls: 'ticket-heat', text: run }) : null,
+            swing === null ? null : el('span', { cls: `ticket-swing ticket-swing-${boldTone(swing)}`, text: `${swingText(swing)}%` }),
             pill((grade && grade.label) || label, tone),
           ])
         : pill((grade && grade.label) || label, tone),
@@ -791,6 +803,15 @@ function flipClass(id, state) {
   return '';
 }
 
+/** B58: the same glow, once per play, when the newest one flashes. */
+function flashClass(id, vals, play) {
+  const swing = flash(vals);
+  const key = play && (play.id || play.clock);
+  if (swing === null || lastFlash.get(id) === key) return '';
+  lastFlash.set(id, key);
+  return swing > 0 ? ' flip-up' : ' flip-down';
+}
+
 /** Remember this pass's states, and forget tickets that have left the board. */
 function rememberStates(tickets, grades) {
   const seen = new Set();
@@ -803,7 +824,9 @@ function rememberStates(tickets, grades) {
     if (g && g.state) lastStates.set(id, g.state);
     else lastStates.delete(id);
   }
-  for (const id of [...lastStates.keys()]) if (!seen.has(id)) lastStates.delete(id);
+  for (const memory of [lastStates, lastFlash]) {
+    for (const id of [...memory.keys()]) if (!seen.has(id)) memory.delete(id);
+  }
 }
 
 // -------------------------------------------------------------------- cards
@@ -821,8 +844,8 @@ function kickText(sample, today) {
   return `${dayLabel(date, today)} ${time}`;
 }
 
-/** Game header: the sport, the matchup, and the score or the kick time. */
-function gameHeader(sample, game, today) {
+/** Game header: the sport, the matchup, the score or the kick time, and the newest play. */
+function gameHeader(sample, game, today, play) {
   const sport = str(sample.sport).trim();
   const title = el('div', { cls: 'game-title' }, [
     // B2: the sport's own emoji, from the Bet-Log's Sport column, before the
@@ -850,19 +873,33 @@ function gameHeader(sample, game, today) {
   return el('div', { cls: 'game-head' }, [
     title,
     el('div', { cls: `game-status game-${statusTone}`, text: statusText }),
-    ...situation.map((text, i) => el('div', { cls: i ? 'game-lastplay' : 'game-situation', text })),
+    ...situation.map((text) => el('div', { cls: 'game-situation', text })),
+    play,
   ]);
 }
 
-const LAST_PLAY_MAX = 70;
+/**
+ * B56: the newest play the feed's All view keeps, as the sheet would draw it
+ * for the card's first ticket. Two lines at most, by the stylesheet.
+ */
+function cardPlay(story, ticket, vals, teams, league) {
+  const sport = sportOf(league);
+  const play = story.plays.filter((p) => inFeed(p, sport, false)).pop();
+  if (!play) return null;
+  const look = playLook(play, swingAt(vals, story.indexOf(play)), { ticket, leg: false }, teams, sport);
+  return el('div', { cls: `game-play${look.cls}` }, [
+    el('span', { cls: 'play-emoji', attrs: { 'aria-hidden': 'true' }, text: look.emoji }),
+    el('span', { cls: 'game-play-text', text: play.text }),
+  ]);
+}
 
 /**
- * The situation line (B21): `[situation, lastPlay?]` as plain strings, or []
- * when there is nothing to say. Only while the game is `in`; every segment
- * hides on its own when ESPN left its field out, and no `situation` at all
- * is no line at all.
+ * The situation line (B21): `[situation]` as a plain string, or [] when there
+ * is nothing to say. Only while the game is `in`; every segment hides on its
+ * own when ESPN left its field out, and no `situation` at all is no line at
+ * all.
  *
- *   🏈  `DET ball · 2nd & 7 at CAR 31 · 🔴 RZ`, then the last play (≤ 70 chars)
+ *   🏈  `DET ball · 2nd & 7 at CAR 31 · 🔴 RZ`
  *   ⚾  `T5 · 1 out · 1st, 3rd`
  */
 export function situationLines(game, league) {
@@ -876,10 +913,6 @@ export function situationLines(game, league) {
     if (str(s.downDistanceText).trim()) segs.push(str(s.downDistanceText).trim());
     if (s.isRedZone === true) segs.push('🔴 RZ');
     if (segs.length) out.push(segs.join(' · '));
-    const play = str(s.lastPlay).trim();
-    if (play) out.push(play.length > LAST_PLAY_MAX ? `${play.slice(0, LAST_PLAY_MAX).trimEnd()}…` : play);
-    // The last play alone, with no down to hang it under, still reads.
-    return out;
   }
   if (sport === 'baseball') {
     const segs = [];
@@ -1089,13 +1122,16 @@ function sortCards(cards) {
 // --------------------------------------------------------------- game sheet
 
 /**
- * The board as last rendered. The band re-renders this tile on every tick, so
- * an open sheet repaints its ticket rows from the same grades the card shows.
+ * The board as last rendered, and the open sheet's repaint. The band
+ * re-renders this tile on every tick, so an open sheet follows from the same
+ * grades and the same summary the card shows (B55).
  */
-let latest = { tickets: [], grades: null, games: null };
+let latest = { tickets: [], grades: null, games: null, summaries: null };
+let repaintSheet = null;
 
 const FEED_ROWS = 40;
 const CHART = { w: 340, h: 110, px: 6, py: 10 };
+const FIELD = { w: 340, h: 20, px: 6, yards: 100 };
 
 const sheetTitle = (game) => `${game.away.abbr} @ ${game.home.abbr}`;
 
@@ -1122,7 +1158,7 @@ function tappable(node, open) {
 /**
  * B39: what is riding on this game — `[{key, ticket, grade, leg, row}]`. A
  * parlay gives the legs the grader placed in this game; a one-game parlay's
- * legs can be in no other, kicked off or not.
+ * legs can be in no other, kicked off or not. `row` takes the replay.
  */
 function sheetItems(id, game) {
   const { tickets, grades } = latest;
@@ -1131,7 +1167,7 @@ function sheetItems(id, game) {
     const grade = grades ? grades.get(t.id) || null : null;
     if (t.market !== 'parlay') {
       if (String(t.espn_event_id) !== id) continue;
-      out.push({ key: String(t.id), ticket: t, grade, leg: false, row: () => ticketRow(t, grade, '', game) });
+      out.push({ key: String(t.id), ticket: t, grade, leg: false, row: (vals) => ticketRow(t, grade, '', game, vals) });
       continue;
     }
     const metas = parlayGames(t);
@@ -1144,6 +1180,23 @@ function sheetItems(id, game) {
     });
   }
   return out;
+}
+
+/**
+ * B59: the drive on a 100-yard strip, the offense always moving left to right:
+ * the last 20 yards shaded, a tick where it began, the first-down marker, the
+ * ball. Any of the three numbers missing, no strip.
+ */
+function fieldBar({ toGo, distance, from }) {
+  if (![toGo, distance, from].every(Number.isFinite)) return null;
+  const x = (left) => FIELD.px + ((FIELD.w - FIELD.px * 2) * (FIELD.yards - left)) / FIELD.yards;
+  const mark = (cls, left, y1) => svgEl('line', { cls, attrs: { x1: x(left), x2: x(left), y1, y2: FIELD.h } });
+  return svgEl('svg', { cls: 'gs-field', attrs: { viewBox: `0 0 ${FIELD.w} ${FIELD.h}`, 'aria-hidden': 'true' } }, [
+    svgEl('rect', { cls: 'gs-field-red', attrs: { x: x(20), y: 0, width: x(0) - x(20), height: FIELD.h } }),
+    mark('gs-field-from', from, FIELD.h / 2),
+    mark('gs-field-first', Math.max(0, toGo - distance), 0),
+    svgEl('circle', { cls: 'gs-field-ball', attrs: { cx: x(toGo), cy: FIELD.h / 2, r: 4 } }),
+  ]);
 }
 
 /** B38: the score, the period and clock, and live football's drive. */
@@ -1162,6 +1215,7 @@ function sheetHead(game, league, summary) {
     el('div', { cls: 'gs-score', text: scoreLine(game) }),
     el('div', { cls: `game-status game-${state}`, text: when }),
     ball ? el('div', { cls: 'game-situation', text: ball }) : null,
+    drive ? fieldBar(drive) : null,
     drive && drive.description ? el('div', { cls: 'game-lastplay', text: drive.description }) : null,
   ]);
 }
@@ -1223,20 +1277,25 @@ function chanceChart(items, chosen, series, points, game) {
   return svgEl('svg', { cls: 'gs-chart', attrs: { viewBox: `0 0 ${CHART.w} ${CHART.h}`, role: 'img', 'aria-label': 'win chance across the game' } }, kids);
 }
 
-/** B43–B45: one play. Bold and its swing on a score or turnover, faint on the rest. */
-function playRow(play, score, swing, item, teams, league) {
-  const sport = sportOf(league);
+/** B44, B45: what a play did to a ticket — `{emoji, cls, number}`. The card and the feed both draw this (B61). */
+function playLook(play, swing, item, teams, sport) {
   const star = !!item && namesPlayer(play, item.ticket, item.leg);
   const big = play.scoring || play.turnover === true;
   const bold = play.scoring ? boldTone(swing) : big && item ? turnoverTone(play, item.ticket, teams) : null;
   const faint = bold ? null : star && (play.scoring || !big) ? 'good' : big || !item || item.leg ? null : faintTone(play, item.ticket, teams, sport);
   const cls = bold ? ` play-bold play-${bold}` : faint ? ` play-faint play-${faint}` : big ? ' play-bold' : '';
-  return el('div', { cls: `play${cls}` }, [
-    el('span', { cls: 'play-emoji', attrs: { 'aria-hidden': 'true' }, text: `${star ? '⭐' : ''}${playEmoji(play, sport)}` }),
+  return { emoji: `${star ? '⭐' : ''}${playEmoji(play, sport)}`, cls, number: !!bold && play.scoring };
+}
+
+/** B43: one play on the feed, its swing printed on a score that moved the ticket. */
+function playRow(play, score, swing, item, teams, league) {
+  const look = playLook(play, swing, item, teams, sportOf(league));
+  return el('div', { cls: `play${look.cls}` }, [
+    el('span', { cls: 'play-emoji', attrs: { 'aria-hidden': 'true' }, text: look.emoji }),
     el('span', { cls: 'play-clock', text: [periodLabel(league, play.period), play.clock].filter(Boolean).join(' ') }),
     el('span', { cls: 'play-text', text: play.text }),
     score ? el('span', { cls: 'play-score', text: score }) : null,
-    bold && play.scoring ? el('span', { cls: 'play-swing', text: swingText(swing) }) : null,
+    look.number ? el('span', { cls: 'play-swing', text: swingText(swing) }) : null,
   ]);
 }
 
@@ -1257,11 +1316,12 @@ function gameSheet(id, league, fetchSummary) {
     let summary = null;
     let failed = false;
     let closed = false;
-    let timer = null;
+    let seen = null; // the game's state at the last look
     let selected = null; // a ticket's key; the first row until one is tapped
     let scores = false;
     let shown = FEED_ROWS;
     const gameNow = () => (latest.games && latest.games.get(id)) || null;
+    const banded = () => (latest.summaries && latest.summaries.get(id)) || null;
 
     const change = (fn) => () => {
       fn();
@@ -1295,20 +1355,27 @@ function gameSheet(id, league, fetchSummary) {
     }
 
     function paint() {
+      summary = banded() || summary;
       const top = body.scrollTop;
       clear(body);
       const game = gameNow();
       const items = sheetItems(id, game);
       const item = items.find((it) => it.key === selected) || items[0] || null;
       const started = !!game && game.state !== 'pre';
+      const story = started ? gameStory(summary, sport) : null;
+      const series = new Map();
+      for (const it of items) {
+        const vals = !story || it.leg ? null : endOnResult(replay(it.ticket, game, story.points), summary.status, it.grade);
+        if (vals) series.set(it.key, vals);
+      }
 
       if (started) body.appendChild(sheetHead(game, league, summary));
       else body.appendChild(el('p', { cls: 'gs-note', text: game ? 'Not started' : 'feed unavailable' }));
-      if (failed) body.appendChild(el('p', { cls: 'gs-note', text: 'feed unavailable' }));
+      if (failed && !banded()) body.appendChild(el('p', { cls: 'gs-note', text: 'feed unavailable' }));
 
       body.appendChild(
         el('div', { cls: 'tickets gs-tickets' }, items.map((it) => {
-          const row = it.row();
+          const row = it.row(series.get(it.key));
           tappable(row, change(() => { selected = it.key; }));
           row.setAttribute('aria-pressed', String(it === item));
           return row;
@@ -1322,19 +1389,11 @@ function gameSheet(id, league, fetchSummary) {
       }
 
       if (started && summary) {
-        if (/^(football|basketball|soccer)$/.test(sport)) {
-          const plays = sport === 'soccer' ? withSoccerScores(summary.plays, summary.teams) : summary.plays;
-          const points = sport === 'soccer' ? soccerMinutes(plays, summary.status) : pricedPlays(plays);
-          const series = new Map();
-          for (const it of items) {
-            const vals = it.leg ? null : endOnResult(replay(it.ticket, game, points), summary.status, it.grade);
-            if (vals) series.set(it.key, vals);
-          }
-          const chart = chanceChart(items, item, series, points, game);
+        if (story) {
+          const chart = chanceChart(items, item, series, story.points, game);
           if (chart) body.appendChild(chart);
-          const index = new Map(points.map((p, i) => [p, i + 1]));
           const vals = item ? series.get(item.key) : null;
-          feed(item, plays, (p) => swingAt(vals, sport === 'soccer' ? soccerIndex(p) : index.get(p)));
+          feed(item, story.plays, (p) => swingAt(vals, story.indexOf(p)));
         } else {
           // B46: baseball and hockey, until their summaries are read in season.
           for (const r of storyRows(summary)) {
@@ -1354,11 +1413,6 @@ function gameSheet(id, league, fetchSummary) {
       body.scrollTop = top;
     }
 
-    function stop() {
-      if (timer !== null) clearInterval(timer);
-      timer = null;
-    }
-
     async function load() {
       try {
         const next = await fetchSummary(league, id);
@@ -1369,18 +1423,23 @@ function gameSheet(id, league, fetchSummary) {
         if (closed) return;
         failed = true;
       }
-      const state = (summary && summary.status && summary.status.state) || gameNow()?.state;
-      if (state !== 'in') stop();
-      else if (timer === null) timer = setInterval(load, LIVE_MS);
       paint();
     }
 
-    paint();
-    const game = gameNow();
-    if (game && game.state !== 'pre') load();
+    /** On open and on every render: the band's summary, or one fetch where it holds none (B55). */
+    function follow() {
+      const state = gameNow()?.state || seen;
+      const due = seen === null ? state === 'in' || state === 'post' : state === 'post' && seen !== 'post';
+      if (due && !banded()) load();
+      seen = state;
+      paint();
+    }
+
+    follow();
+    repaintSheet = follow;
     return () => {
       closed = true;
-      stop();
+      if (repaintSheet === follow) repaintSheet = null;
     };
   };
 }
@@ -1395,7 +1454,8 @@ export function render(el_, tile, ctx) {
   const tickets = arr(data.tickets).filter((t) => t && typeof t === 'object');
   const grades = (ctx && ctx.live && ctx.live.grades) || null;
   const games = (ctx && ctx.live && ctx.live.games) || null;
-  latest = { tickets, grades, games };
+  const summaries = (ctx && ctx.live && ctx.live.summaries) || null;
+  latest = { tickets, grades, games, summaries };
 
   // B36: with no panel to open, nothing on the board is a button.
   const actions = (ctx && ctx.actions) || {};
@@ -1417,6 +1477,7 @@ export function render(el_, tile, ctx) {
 
   // B30: one sample per grade pass, before anything is drawn from it.
   recordSweat(tickets, games, grades, ctx && ctx.live ? ctx.live.fetched_at : null);
+  if (repaintSheet) repaintSheet();
 
   if (!tickets.length) {
     el_.appendChild(empty('No open tickets.'));
@@ -1454,15 +1515,21 @@ export function render(el_, tile, ctx) {
       board.appendChild(parlayCard(t, grade, grade ? flipClass(String(t.id), grade.state) : '', games, today, sheet));
       continue;
     }
+    const live = !!card.game && card.game.state === 'in';
+    const summary = (live && summaries && summaries.get(card.key)) || null;
+    const story = gameStory(summary, sportOf(card.sample.league));
+    const series = card.tickets.map((t) => (story ? replay(t, card.game, story.points) : null));
     const node = el('div', { cls: 'game' }, [
-      gameHeader(card.sample, card.game, today),
+      gameHeader(card.sample, card.game, today, story ? cardPlay(story, card.sample, series[0], summary.teams, card.sample.league) : null),
       el(
         'div',
         { cls: 'tickets' },
         // Snapshot order within a card — the Bet-Log's order (B7).
-        card.tickets.map((t) => {
+        card.tickets.map((t, i) => {
           const grade = grades ? grades.get(t.id) : null;
-          return ticketRow(t, grade, grade ? flipClass(String(t.id), grade.state) : '', card.game);
+          const flip = grade ? flipClass(String(t.id), grade.state) : '';
+          const glow = liveLean(t, grade, card.game) ? flashClass(String(t.id), series[i], story && story.points[story.points.length - 1]) : '';
+          return ticketRow(t, grade, flip || glow, card.game, series[i]);
         })
       ),
     ]);

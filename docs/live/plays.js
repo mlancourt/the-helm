@@ -14,6 +14,12 @@
 import { gradeTicket, norm, sportOf, surname } from './graders.js';
 import { leanProb } from './lean.js';
 
+/** B57: 🔥 / 🧊 at this many points over this many priced plays (soccer prices one a minute). */
+const HEAT_POINTS = 10;
+const HEAT_PLAYS = 10;
+/** B58: the newest play flashes at this many points. */
+const FLASH_POINTS = 8;
+
 /** A finite number, or null. */
 function num(v) {
   if (v === null || v === undefined || v === '') return null;
@@ -139,10 +145,31 @@ export function endOnResult(vals, status, grade) {
   return vals;
 }
 
+/** Whole points between two entries of a replay, or null. */
+function moved(vals, from, to) {
+  const a = vals ? vals[from] ?? null : null;
+  const b = vals ? vals[to] ?? null : null;
+  return a === null || b === null ? null : Math.round((b - a) * 100);
+}
+
 /** What entry i of a replay moved the ticket by, in whole points, or null. */
 export function swingAt(vals, i) {
-  if (!vals || !(i > 0) || vals[i] === null || vals[i] === undefined || vals[i - 1] === null) return null;
-  return Math.round((vals[i] - vals[i - 1]) * 100);
+  return moved(vals, i - 1, i);
+}
+
+/** B57: '🔥', '🧊' or null. Early in a game the run is measured from the price. */
+export function heat(vals) {
+  if (!vals) return null;
+  const last = vals.length - 1;
+  const run = moved(vals, Math.max(0, last - HEAT_PLAYS), last);
+  if (run === null || Math.abs(run) < HEAT_POINTS) return null;
+  return run > 0 ? '🔥' : '🧊';
+}
+
+/** B58: the newest priced play's swing when it is big enough to flash, or null. */
+export function flash(vals) {
+  const swing = vals ? swingAt(vals, vals.length - 1) : null;
+  return swing === null || Math.abs(swing) < FLASH_POINTS ? null : swing;
 }
 
 /** `+9` / `−14`. */
@@ -186,9 +213,20 @@ export function soccerMinutes(scored, status) {
   return out;
 }
 
-/** Which replay entry a soccer goal landed on: its minute. */
-export function soccerIndex(play) {
-  return minuteOf(play.clock);
+/**
+ * A summary as the card and the sheet both read it (B61): the plays, the
+ * points a replay prices, and which replay entry a play is (a soccer goal's is
+ * its minute). Null for a sport whose plays are not read.
+ */
+export function gameStory(summary, sport) {
+  if (!summary || !/^(football|basketball|soccer)$/.test(sport)) return null;
+  if (sport === 'soccer') {
+    const plays = withSoccerScores(summary.plays, summary.teams);
+    return { plays, points: soccerMinutes(plays, summary.status), indexOf: (p) => minuteOf(p.clock) };
+  }
+  const points = pricedPlays(summary.plays);
+  const index = new Map(points.map((p, i) => [p, i + 1]));
+  return { plays: summary.plays, points, indexOf: (p) => index.get(p) };
 }
 
 // -------------------------------------------------------------------- feed
@@ -234,11 +272,12 @@ const flip = (tone) => (tone === 'good' ? 'bad' : 'good');
 
 /**
  * B50: a turnover that did not score, by whose it is — the lean has no field
- * position, so its swing says nothing. `teamId` is the side that lost the ball.
+ * position, so its swing says nothing. `teamId` is the side that lost the ball,
+ * except on a kick or a punt, where ESPN names the kicking team: no tone (B60).
  */
 export function turnoverTone(play, ticket, teams) {
   const pick = ticket.side === 'home' || ticket.side === 'away' ? teams?.[ticket.side].id : null;
-  if (!pick || !play.teamId) return null;
+  if (!pick || !play.teamId || /Kickoff|Punt/.test(play.type)) return null;
   const mine = play.teamId === pick;
   switch (ticket.market) {
     case 'ml':

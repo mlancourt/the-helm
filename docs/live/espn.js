@@ -335,7 +335,7 @@ function oddsOf(comp) {
  * one null when ESPN left it out, so the line can hide a segment rather than
  * print "undefined". Verified on the 10/4 NFL and MLB scoreboards:
  * `possession` is a TEAM ID, resolved here to its abbreviation through
- * `competitors[].id`; `lastPlay.text` arrives with a leading space.
+ * `competitors[].id`.
  *
  * Facts only — nothing here decides what is worth showing.
  */
@@ -349,12 +349,10 @@ function situationOf(comp) {
     const c = arr(comp.competitors).find((x) => String(x?.id ?? x?.team?.id) === String(s.possession));
     possession = c?.team?.abbreviation || null;
   }
-  const lastPlay = typeof s.lastPlay?.text === 'string' ? s.lastPlay.text.trim() : '';
   return {
     possession,
     downDistanceText: typeof s.downDistanceText === 'string' ? s.downDistanceText.trim() : '',
     isRedZone: s.isRedZone === true,
-    lastPlay,
     outs: numOrNull(s.outs),
     onFirst: bool(s.onFirst),
     onSecond: bool(s.onSecond),
@@ -465,6 +463,26 @@ function playsOf(json, sport) {
 }
 
 /**
+ * The drive in progress (B38, B59). `toGo`, `distance` and `from` are yards
+ * as the drive's own offense sees them. ESPN lists the kickoff as a drive's
+ * first play, measured for the kicking team, and gives the yards after a punt
+ * or a turnover to the other team (seen live 2026-12-26), so a spot that
+ * belongs to the other side is not read.
+ */
+function driveOf(cur) {
+  const plays = arr(cur.plays);
+  const own = (spot) => !!spot && txt(spot.team?.id) === txt(cur.team?.id);
+  const end = plays[plays.length - 1]?.end;
+  return {
+    abbr: txt(cur.team?.abbreviation),
+    description: txt(cur.description),
+    toGo: own(end) ? numOf(end.yardsToEndzone) : null,
+    distance: own(end) ? numOf(end.distance) : null,
+    from: numOf(plays.find((p) => own(p?.start))?.start.yardsToEndzone),
+  };
+}
+
+/**
  * A summary document -> what the page reads. Pure, never throws; every key
  * defaults when ESPN leaves it out.
  *
@@ -490,7 +508,7 @@ export function normalizeSummary(json, league = '') {
     keyEvents: arr(json?.keyEvents),
     players: arr(json?.boxscore?.players),
     plays: playsOf(json, sport),
-    drive: cur ? { abbr: txt(cur.team?.abbreviation), description: txt(cur.description) } : null,
+    drive: cur ? driveOf(cur) : null,
     teams: comp ? { home: team('home'), away: team('away') } : null,
     status: st
       ? { state: state === 'in' || state === 'post' ? state : 'pre', period: numOf(st.period), clock: txt(st.displayClock) }
