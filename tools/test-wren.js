@@ -551,12 +551,12 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
       uses.length >= 6 && stray.length === 0,
       stray.map((r) => r.sel).join(' | ') || `${uses.length} uses`
     );
-    // HS14: the lighter frame — a plain line, two brackets, no glow.
+    // HS14: the lighter frame — a plain line, brackets, no glow.
     const hers = rules.filter((r) => r.sel.includes('.card[data-tile="yeoman"]'));
     const frame = hers.find((r) => /border: 1px solid/.test(r.body));
     check('her card is framed in the plain --line, not her lamp', !!frame && /border: 1px solid var\(--line\)/.test(frame.body));
-    const clip = hers.find((r) => r.sel === '.card[data-tile="yeoman"]::before');
-    check('two brackets: her cut keeps the top corners and none below', !!clip && /clip-path: polygon\(/.test(clip.body) && /calc\(100% - 12px\) 0/.test(clip.body) && !/100% 100%|0 100%|calc\(100% - 12px\) calc/.test(clip.body));
+    // v1.67.1: all four brackets, the shared rule; no cut of her own.
+    check('four brackets: no ::before rule of her own overrides the shared frame', !rules.some((r) => r.sel === '.card[data-tile="yeoman"]::before'));
     check('no glow rule on her card', hers.length > 4 && !hers.some((r) => /box-shadow|text-shadow|drop-shadow|gradient/.test(r.body)));
     const base = rules.find((r) => r.sel === '.card-title');
     // v1.46: the nameplate's leading dash is gone (the title is plain system
