@@ -12,7 +12,7 @@ build brief and the hard rules.
 Status: **M1 + M2 + M3 + M4 complete** — Worker, KV, token auth, events, admin
 publish/drain; page shell, tile registry, all v1 render modules, PWA; LIVE band
 with in-browser ESPN fetch and bet graders; `/ask` v1 answering from the
-snapshot behind a daily spend cap, with long-press Explain on every tile.
+snapshot behind a daily spend cap, with Explain on every tile (the `?` button or right-click).
 
 ---
 
@@ -1158,8 +1158,7 @@ in memory only — never localStorage, never an event, never the snapshot — so
 closing the sheet keeps it and reloading drops it. Answers are placed with
 `textContent` like any other untrusted string (rule 10).
 
-Every tile carries **Explain**: long-press, right-click, or the `?` in its
-header. That opens the sheet with the tile pinned and "Explain this tile."
+Every tile carries **Explain**: the `?` in its header, or right-click. That opens the sheet with the tile pinned and "Explain this tile."
 already typed. The pin chip shows what is attached and unpins with one tap.
 
 A message starting with `add a tile`, `build`, or `I want a tile` offers **File

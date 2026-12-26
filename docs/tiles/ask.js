@@ -134,7 +134,7 @@ export function render(root, tile, ctx) {
       // the first question, and a two-line hint opens a sheet twice as tall as
       // it needs to be.
       transcript.appendChild(
-        el('p', { cls: 'empty ask-hint', text: 'Ask about the board, or long-press a tile.' })
+        el('p', { cls: 'empty ask-hint', text: 'Ask about the board, or tap the ? on a tile.' })
       );
     }
     for (const m of history) {

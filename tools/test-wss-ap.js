@@ -96,7 +96,7 @@ const has = (n, c) => !!n && n.classList.contains(c);
   const N = normal.data;
   const { root, opened, sheet } = render(normal);
   const face = root.querySelector('.ap-face');
-  check('one face, a role=button div (not a <button> — long-press still reaches the shell)',
+  check('one face, a role=button div (not a <button>)',
     face && face.tagName === 'DIV' && face.getAttribute('role') === 'button' && face.getAttribute('tabindex') === '0');
   check('no <button> or <input> anywhere on the face', root.querySelectorAll('button').length === 0 && root.querySelectorAll('input').length === 0);
   check('AP2: the headline wears last_day\'s label and count', text(root.querySelector('.ap-head-label')) === `${N.last_day.label} · 3 bills`, text(root.querySelector('.ap-head-label')));

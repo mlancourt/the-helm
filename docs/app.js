@@ -469,7 +469,7 @@ async function loadData() {
 
 // ------------------------------------------------------------------ render
 
-/** Long-press / right-click -> Explain, on every card. */
+/** Right-click -> Explain, on every card. */
 function attachExplain(card, tileId, data) {
   const open = () => actions.openAsk(tileId, data);
 
@@ -477,25 +477,6 @@ function attachExplain(card, tileId, data) {
     e.preventDefault();
     open();
   });
-
-  let timer = null;
-  const cancel = () => {
-    clearTimeout(timer);
-    timer = null;
-  };
-  card.addEventListener(
-    'touchstart',
-    (e) => {
-      // Don't hijack a long press that started on a control.
-      if (e.target.closest('button, a, textarea, input')) return;
-      cancel();
-      timer = setTimeout(open, 500);
-    },
-    { passive: true }
-  );
-  card.addEventListener('touchmove', cancel, { passive: true });
-  card.addEventListener('touchend', cancel);
-  card.addEventListener('touchcancel', cancel);
 }
 
 /**

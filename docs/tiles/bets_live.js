@@ -1095,18 +1095,13 @@ function sortCards(cards) {
 let latest = { tickets: [], grades: null, games: null };
 
 const FEED_ROWS = 40;
-const LONG_PRESS_MS = 500; // the shell's, app.js
 const CHART = { w: 340, h: 110, px: 6, py: 10 };
 
 const sheetTitle = (game) => `${game.away.abbr} @ ${game.home.abbr}`;
 
 /**
  * Make a node a button to a finger, a keyboard and a screen reader. A role
- * rather than a <button>: a <button> swallows the shell's long-press-to-Explain,
- * which every tile owes, and this covers most of the card.
- *
- * B53: a touch held as long as the shell's long press has opened Explain, so
- * the click that ends it is ignored. A new press of any kind starts clean.
+ * rather than a <button>: this covers most of the card.
  */
 function tappable(node, open) {
   node.classList.add('bets-tap');
@@ -1116,18 +1111,7 @@ function tappable(node, open) {
     if (e && e.stopPropagation) e.stopPropagation();
     open();
   };
-  let since = 0;
-  let held = false;
-  node.addEventListener('pointerdown', () => { held = false; });
-  node.addEventListener('touchstart', (e) => { since = e.timeStamp; held = false; }, { passive: true });
-  node.addEventListener('touchend', (e) => { held = e.timeStamp - since >= LONG_PRESS_MS; });
-  node.addEventListener('click', (e) => {
-    if (held) {
-      held = false;
-      return;
-    }
-    go(e);
-  });
+  node.addEventListener('click', go);
   node.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     if (e.preventDefault) e.preventDefault();

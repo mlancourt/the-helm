@@ -144,7 +144,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   const N = normal.data;
   const { root, opened, calls, sheet } = render(normal);
   const face = root.querySelector('.inv-face');
-  check('one face, a role=button div (not a <button> — long-press still reaches the shell)',
+  check('one face, a role=button div (not a <button>)',
     face && face.tagName === 'DIV' && face.getAttribute('role') === 'button' && face.getAttribute('tabindex') === '0');
   check('no <button> or <input> anywhere on the face', root.querySelectorAll('button').length === 0 && root.querySelectorAll('input').length === 0);
   const num = root.querySelector('.inv-head-num');

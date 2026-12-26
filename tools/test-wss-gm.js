@@ -110,7 +110,7 @@ function all(n, out = []) {
   const F = full.data;
   const { root, opened, sheet } = render(full);
   const face = root.querySelector('.gm-face');
-  check('one face, a role=button div (not a <button> — long-press still reaches the shell)',
+  check('one face, a role=button div (not a <button>)',
     face && face.tagName === 'DIV' && face.getAttribute('role') === 'button' && face.getAttribute('tabindex') === '0');
   check('no button / input / textarea / select on the face', ['button', 'input', 'textarea', 'select'].every((t) => root.querySelectorAll(t).length === 0));
   check('head: as_of_label verbatim', text(root.querySelector('.gm-asof')) === F.as_of_label);

@@ -95,7 +95,7 @@ const has = (n, c) => !!n && n.classList.contains(c);
   const N = normal.data;
   const { root, opened, sheet } = render(normal);
   const face = root.querySelector('.oi-face');
-  check('one face, a role=button div (not a <button> — long-press still reaches the shell)',
+  check('one face, a role=button div (not a <button>)',
     face && face.tagName === 'DIV' && face.getAttribute('role') === 'button' && face.getAttribute('tabindex') === '0');
   check('OI13: no <button>, <input> or <textarea> anywhere on the face',
     ['button', 'input', 'textarea', 'select'].every((t) => root.querySelectorAll(t).length === 0));

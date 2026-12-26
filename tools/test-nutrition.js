@@ -117,7 +117,7 @@ const TONED = /doc-delta-(good|warn|bad)/;
   const { root, opened, sheet } = render(normal);
   const face = root.querySelector('.nut-face');
   const meterEls = () => root.querySelectorAll('.nut-meter');
-  check('one face, a role=button div (not a <button> — long-press still reaches the shell)',
+  check('one face, a role=button div (not a <button>)',
     face && face.tagName === 'DIV' && face.getAttribute('role') === 'button' && face.getAttribute('tabindex') === '0');
   check('no <button>, <input>, <textarea> or <select> anywhere', ['button', 'input', 'textarea', 'select'].every((t) => root.querySelectorAll(t).length === 0));
   check('top to bottom: last_day · meters · week · month (waiting 0 → no waiting line)',

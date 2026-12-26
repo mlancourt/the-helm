@@ -285,8 +285,6 @@ button:active:not(:disabled) { opacity: 0.6; }
   /* a grid item's min-width is auto: without this one long unbroken string
      inside a tile widens the whole column */
   min-width: 0;
-  /* iOS shows a text-selection callout on long-press; we want Explain instead */
-  -webkit-touch-callout: none;
 }
 
 /* Stale, missing or errored: the card recedes and its head says why. */

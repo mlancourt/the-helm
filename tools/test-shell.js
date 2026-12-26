@@ -502,6 +502,19 @@ console.log('\nsubhead never contains me.name');
       { openAsk: noop }, new Map(), new Map(), noop, shellState
     );
 
+    {
+      // B54: no tile has a long press. Any timer a touch starts runs out at once.
+      const src = (CODE.match(/function attachExplain\(card, tileId, data\)\s*\{[\s\S]*?\n\}/) || [''])[0];
+      const asked = [];
+      const card = new El('section');
+      new Function('actions', 'setTimeout', 'clearTimeout', `${src}\nreturn attachExplain;`)({ openAsk: (...a) => asked.push(a) }, (fn) => fn(), noop)(card, 'dinner', { n: 1 });
+      const send = (type) => (card.listeners[type] || []).forEach((f) => f({ target: { closest: () => null }, preventDefault: noop }));
+      send('touchstart');
+      check('a touch held past 500 ms on a card opens nothing', asked.length === 0);
+      send('contextmenu');
+      check('right-click still opens Explain with the tile pinned', JSON.stringify(asked) === '[["dinner",{"n":1}]]', JSON.stringify(asked));
+    }
+
     const boardEl = new El('main');
     const renderAll = new Function(
       'renderBanner', 'renderBoardBanner', 'renderHeader',

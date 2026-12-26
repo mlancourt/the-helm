@@ -125,7 +125,7 @@ function all(n, out = []) {
   const LIGHT = { good: '🟢', warn: '🟡', bad: '🔴' };
   const lightOf = (n) => text(n.querySelector('.doc-light'));
   const deltaTone = (r, id) => (lineOf(r, id).querySelector('.doc-delta').className.match(/doc-delta-(\w+)/) || [])[1] || 'none';
-  check('one face, a role=button div (not a <button> — long-press still reaches the shell)',
+  check('one face, a role=button div (not a <button>)',
     face && face.tagName === 'DIV' && face.getAttribute('role') === 'button' && face.getAttribute('tabindex') === '0');
   check('DT13: no button / input / textarea / select on the face', ['button', 'input', 'textarea', 'select'].every((t) => root.querySelectorAll(t).length === 0));
   check('header: day.label', text(root.querySelector('.doc-day')) === F.day.label, text(root.querySelector('.doc-day')));

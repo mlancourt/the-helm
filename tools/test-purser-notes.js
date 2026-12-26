@@ -360,7 +360,7 @@ const GOLDEN = {
     check('no button or input anywhere on face or sheet', r.root.querySelectorAll('button, input, textarea, select, a').length === 0 && s.querySelectorAll('button, input, textarea, select, a').length === 0);
     const withListeners = [r.root, ...r.root.querySelectorAll('div, span, p'), ...s.querySelectorAll('div, span, p, h3')].filter((n) => Object.keys(n.listeners).length);
     check('the only listeners are the face’s own click + keydown (the sheet)', withListeners.length === 1 && withListeners[0] === r.face && Object.keys(r.face.listeners).sort().join(' ') === 'click keydown');
-    check('the face is still a role=button div, so long-press Explain still reaches it', tagOf(r.face) === 'div' && r.face.getAttribute('role') === 'button');
+    check('the face is still a role=button div', tagOf(r.face) === 'div' && r.face.getAttribute('role') === 'button');
   }
   check('no fetch(', !/\bfetch\(/.test(CODE));
   check('no event post', !/postEvent|submitEvent|fileEvent|api\/event|sendBeacon|XMLHttpRequest/.test(CODE));

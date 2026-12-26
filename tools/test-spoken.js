@@ -243,7 +243,7 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
   const tapEvt = { stopPropagation: () => stopped++ };
   b1.listeners.click[0](tapEvt);
   check('the tap makes one Audio and calls play() in the same tick', FakeAudio.made.length === 1 && played.length === 1);
-  check('  the tap stops at the button (the card keeps its own tap and long-press)', stopped === 1);
+  check('  the tap stops at the button (the card keeps its own tap)', stopped === 1);
   const a1 = FakeAudio.made[0];
   check('  src is the Worker, the slot, the token and the hash', a1.src === 'https://worker.invalid/api/spoken/captains_log?t=invented-token&h=0123456789abcdef', a1.src);
   check('  preload none', a1.preload === 'none');

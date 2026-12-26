@@ -419,19 +419,9 @@ const ticket = (over = {}) => ({
     check('one that scores prints its swing', /^\+\d+$/.test(row('both').querySelector('.play-swing').textContent));
   }
   {
-    // B53: `press` is what a finger sends; a mouse sends no touch at all.
     const b = board({ tickets: [ticket()], games: new Map([['g1', game()]]), summary: fbSummary });
-    const card = b.root.querySelector('.bets-tap');
-    const send = (type, e = {}) => (card.listeners[type] || []).forEach((f) => f({ stopPropagation() {}, preventDefault() {}, ...e }));
-    const press = (ms) => { send('pointerdown'); send('touchstart', { timeStamp: 1000 }); send('touchend', { timeStamp: 1000 + ms }); };
-    press(500); send('click');
-    eq('a click after a 500 ms touch opens nothing', b.opened.length, 0);
-    press(120); send('click');
-    eq('a short tap opens it', b.opened.length, 1);
-    press(700); send('pointerdown'); send('click');
-    eq('a mouse click after a long press the browser sent no click for', b.opened.length, 2);
-    press(700); send('keydown', { key: 'Enter' });
-    eq('the keyboard is never held back', b.opened.length, 3);
+    b.root.querySelector('.bets-tap').listeners.keydown.forEach((f) => f({ key: 'Enter', stopPropagation() {}, preventDefault() {} }));
+    eq('Enter opens it too', b.opened.length, 1);
     b.opened.forEach((o) => o.teardown());
   }
   {
