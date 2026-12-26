@@ -14,11 +14,12 @@ at runtime; these two files are provenance and licence, not assets.
 ## Rebuilding the subset
 
 The upstream file is a variable font. It is instanced to one weight, then cut
-down to the twenty-three characters the wordmark, a version string and the
-Comms card title can ever need (`The Helm v0123456789.COMS` — C O M S added in
-v1.60.0, Comms-Card-Spec CM2, replacing v1.40.0's W R E N; the title is `Comms`
-set uppercase), which is what keeps it at
-~2 KB, not 220 KB. The face reaches the wordmark and that one title, never
+down to the twenty-seven characters the wordmark, a version string and two
+card titles can ever need (`The Helm v0123456789.COMSUNER` — C O M S added in
+v1.60.0, Comms-Card-Spec CM2, replacing v1.40.0's W R E N; U N E R added in
+v1.67.0, Hunter-Station-Spec HS4, H and T being there already; the titles are
+`Hunter` and `Comms` set uppercase), which is what keeps it at
+~2 KB, not 220 KB. The face reaches the wordmark and those two titles, never
 body text.
 
 ```sh
@@ -27,7 +28,7 @@ curl -sSL -o /tmp/bsd.ttf \
   'https://raw.githubusercontent.com/google/fonts/main/ofl/bigshouldersdisplay/BigShouldersDisplay%5Bwght%5D.ttf'
 /tmp/helmfont/bin/fonttools varLib.instancer /tmp/bsd.ttf wght=600 -o /tmp/bsd-600.ttf
 /tmp/helmfont/bin/pyftsubset /tmp/bsd-600.ttf \
-  --text='The Helm v0123456789.COMS' \
+  --text='The Helm v0123456789.COMSUNER' \
   --layout-features='' --no-hinting --desubroutinize \
   --drop-tables+=DSIG,GSUB,GPOS,GDEF,MVAR,STAT,FFTM,gasp \
   --name-IDs=1,2,3,6 --notdef-outline \

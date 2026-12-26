@@ -147,7 +147,7 @@ function fill(f, { name = 'Jeff', role = 'customer', context = 'waiting on a squ
     const e = REGISTRY.yeoman;
     check('registered', !!e);
     check('band ASK', e?.band === 'ASK');
-    check('position 5 — first on the board (WT13)', e?.position === 5);
+    check('position 7 — straight under Hunter (HS1)', e?.position === 7);
     check('module ./tiles/yeoman.js', e?.module === './tiles/yeoman.js');
     check('titled Comms (Comms-Card-Spec CM1 — the id stays yeoman)', e?.title === 'Comms');
     const snap = JSON.parse(read('docs', 'mock', 'helm-data.json'));

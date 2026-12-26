@@ -360,11 +360,11 @@ console.log('\nsubhead never contains me.name');
   check('it is a woff2', /^wOF2/.test(Buffer.from(b64, 'base64').subarray(0, 4).toString('latin1')));
   check('the face declares a fallback-friendly display', /font-display:\s*swap/.test(faces[0] || ''));
   check('the wordmark names a system fallback after it', /\.wordmark\s*\{[\s\S]*?font-family:[^;]*sans-serif/.test(CSS));
-  // WT15/CM2: the face reaches one card title — Comms — and it still names a
+  // WT15/CM2/HS4: the face reaches two card titles — Hunter and Comms — and it still names a
   // system fallback, so a corrupt blob leaves the title readable.
   check(
-    "the Comms title is set in 'Helm Display' with a sans-serif fallback",
-    /\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Display',[^;]*sans-serif/.test(CSS)
+    "the Hunter and Comms titles are set in 'Helm Display' with a sans-serif fallback",
+    /\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Display',[^;]*sans-serif/.test(CSS)
   );
   check('the face is not applied to body text', !/^\s*(html, body|body)\s*\{[^}]*Helm Display/m.test(CSS));
 
@@ -396,7 +396,7 @@ console.log('\nsubhead never contains me.name');
     const REG = read('docs', 'tiles', '_registry.js');
 
     const ORDER = [
-      'yeoman', 'hunter', 'calendar', 'reminders', 'captains_log', 'open_items', 'doc', 'nutrition', 'dinner', 'weather', 'newsstand',
+      'hunter', 'yeoman', 'calendar', 'reminders', 'captains_log', 'open_items', 'doc', 'nutrition', 'dinner', 'weather', 'newsstand',
       'entertainment', 'local_events', 'today_games', 'bets_live', 'bets_ledger',
       'cards', 'purser_due', 'wss_tape', 'wss_traffic', 'wss_ap', 'wss_invoices', 'wss_gm', 'ship_status',
     ];
@@ -424,8 +424,9 @@ console.log('\nsubhead never contains me.name');
     // 🥗 Nutrition (2026-12-09, Nutrition-Tile-Spec Page rule 5) is
     // the tenth, at 28 directly after Health (27) and before dinner (30).
     // Hunter (2026-12-21, Hunter-Messages-Spec Part 3) is the eleventh, at 7
-    // straight after Comms (5, an insert) and before Calendar (10).
-    const INSERTS = { yeoman: 5, hunter: 7, captains_log: 25, open_items: 26, doc: 27, nutrition: 28, wss_traffic: 132, wss_ap: 134, wss_invoices: 135, wss_gm: 136 };
+    // straight after Comms (5, an insert) and before Calendar (10). The two
+    // swapped on 2026-12-26 (Hunter-Station-Spec HS1): Hunter 5, Comms 7.
+    const INSERTS = { hunter: 5, yeoman: 7, captains_log: 25, open_items: 26, doc: 27, nutrition: 28, wss_traffic: 132, wss_ap: 134, wss_invoices: 135, wss_gm: 136 };
     const anchored = (id) => REGISTRY[id].position % 10 === 0 || id in INSERTS;
 
     // -- the registry ------------------------------------------------------
@@ -552,8 +553,13 @@ console.log('\nsubhead never contains me.name');
         cards.length === ORDER.length && cards.every((c, i) => c.getAttribute('data-tile') === ORDER[i]),
         cards.map((c) => c.getAttribute('data-tile')).join(' ')
       );
-      check('and the Comms card leads the board', cards[0].getAttribute('data-tile') === 'yeoman');
-      check('its rendered title reads Comms (CM1)', titles()[0] === 'Comms', titles()[0]);
+      check('Hunter leads the board and Comms is second (HS1)', cards[0].getAttribute('data-tile') === 'hunter' && cards[1].getAttribute('data-tile') === 'yeoman');
+      check('their rendered titles read Hunter and Comms (CM1)', titles()[0] === 'Hunter' && titles()[1] === 'Comms', titles().slice(0, 2).join());
+      const wide = (CSS.match(/@media \(min-width: 640px\) \{\s*\.grid > [\s\S]*?\n\}/) || [''])[0].replace(/\/\*[\s\S]*?\*\//g, '');
+      check('both span the full row at 640px and wider', /\.card\[data-tile="hunter"\],\s*\.card\[data-tile="yeoman"\] \{ grid-column: 1 \/ -1; \}/.test(wide), wide);
+      check('every head carries one empty readout slot, which takes no room', cards.every((c) => c.querySelectorAll('.card-readout').length === 1 && c.querySelector('.card-readout').textContent === '')
+        && /\.card-readout:empty \{ display: none; \}/.test(CSS));
+      check('the slot reaches the tile as ctx.readout', /mod\(body, tile, \{ id, title, readout,/.test(cardSrc));
     }
     check('ask is in the snapshot and NOT on the board', !!shellState.snapshot.tiles.ask && !titles().includes('Ask'));
 
@@ -609,7 +615,7 @@ console.log('\nsubhead never contains me.name');
     }
     check(
       'a missing tile says so',
-      // by id, not index 0 — Wren leads the board now and an ASK tile is never "missing"
+      // by id, not by index — Comms is near the top and an ASK tile is never "missing"
       /Not in this snapshot\./.test(boardEl.querySelectorAll('.grid')[0].childNodes[ORDER.indexOf('calendar')].textContent)
     );
 

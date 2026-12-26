@@ -95,9 +95,11 @@ function harness({ ask, pending = [], submit, withdraw } = {}) {
   const calls = { submit: [], withdraw: [], ask: [] };
   let n = 0;
   const panel = { title: null, body: null };
+  const readout = new El('span'); // the card head's slot (HS14)
   const ctx = {
     id: 'yeoman',
     title: 'Comms',
+    readout,
     pending,
     actions: {
       openPanel(title, build) {
@@ -124,7 +126,7 @@ function harness({ ask, pending = [], submit, withdraw } = {}) {
       },
     },
   };
-  return { ctx, calls, panel, face: new El('div') };
+  return { ctx, calls, panel, readout, face: new El('div') };
 }
 
 const tabBtn = (s, label) => s.querySelectorAll('.wren-tab').find((b) => b.textContent === label);
@@ -142,7 +144,7 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
   {
     const e = REGISTRY.yeoman;
     check('the id stays yeoman, titled Comms (CM1)', e?.title === 'Comms');
-    check('band ASK, position 5 — first on the board (WT13)', e?.band === 'ASK' && e?.position === 5);
+    check('band ASK, position 7 — straight under Hunter (HS1)', e?.band === 'ASK' && e?.position === 7);
     check('same module', e?.module === './tiles/yeoman.js');
     check('no tile id "wren" was added', !('wren' in REGISTRY));
   }
@@ -202,8 +204,8 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
     }
     const quiet = harness();
     Y.render(quiet.face, tileOf({ brief: null, questions: [], pass: { last_at: '2026-11-01T10:39:00Z', last_label: 'Sun 4:39 AM', silent: false } }), quiet.ctx);
-    check('brief null + a pass → "Nothing new · checked {last_label}"', quiet.face.querySelectorAll('.yeo-line').map((n) => n.textContent).join('|') === 'Nothing new · checked Sun 4:39 AM');
-    check('and no amber, no grey', !one(quiet.face, '.wren-silent-line') && Y.greys(tileOf({ brief: null, pass: { last_label: 'Sun 4:39 AM', silent: false } })) === false);
+    check('brief null + a pass → "Nothing new", and the head says when', quiet.face.querySelectorAll('.yeo-line').map((n) => n.textContent).join('|') === 'Nothing new' && quiet.readout.textContent === 'LAST SWEEP · Sun 4:39 AM', quiet.readout.textContent);
+    check('and no amber, no grey', !one(quiet.readout, '.wren-silent-line') && Y.greys(tileOf({ brief: null, pass: { last_label: 'Sun 4:39 AM', silent: false } })) === false);
     const qOnly = harness();
     Y.render(qOnly.face, tileOf({ brief: null, questions: QUESTIONS }), qOnly.ctx);
     check('no brief but open questions → the badge still shows', one(qOnly.face, '.wren-badge')?.textContent === '2 questions');
@@ -215,7 +217,11 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
     const cur = harness();
     Y.render(cur.face, tileOf({ brief: BRIEF, questions: [], pass: PASS }), cur.ctx);
     check('current: the opening leads', cur.face.querySelectorAll('p')[0]?.classList.contains('wren-opening'));
-    check('current: no carried line, no chips, no amber', !one(cur.face, '.wren-carried-line') && !one(cur.face, '.wren-chip') && !one(cur.face, '.wren-silent-line'));
+    check('current: no carried line, no chips, no amber', !one(cur.face, '.wren-carried-line') && !one(cur.face, '.wren-chip') && !one(cur.readout, '.wren-silent-line'));
+    check('current: the head reads LAST SWEEP and the pass label (HS14)', cur.readout.textContent === `LAST SWEEP · ${PASS.last_label}` && cur.readout.querySelectorAll('.readout').length === 1, cur.readout.textContent);
+    const noPass = harness();
+    Y.render(noPass.face, tileOf({ brief: BRIEF, questions: [] }), noPass.ctx);
+    check('no pass on record: nothing in the head', noPass.readout.textContent === '' && noPass.readout.childNodes.length === 0);
 
     const CARRIED = { ...BRIEF, when_label: 'Fri 2:30 PM', carried: true };
     const LATER = { last_at: '2026-11-01T10:39:00Z', last_label: 'Sun 4:39 AM', silent: false };
@@ -223,14 +229,15 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
     Y.render(ca.face, tileOf({ brief: CARRIED, questions: QUESTIONS, pass: LATER }), ca.ctx);
     check('carried: the opening leaves the face', !one(ca.face, '.wren-opening') && !/Quiet-ish morning/.test(ca.face.textContent));
     const lead = one(ca.face, '.wren-carried-line');
-    check('carried: the lead line, verbatim labels', lead?.textContent === 'Nothing new since Fri 2:30 PM · checked Sun 4:39 AM', lead?.textContent);
+    check('carried: the lead line, verbatim labels', lead?.textContent === 'Nothing new since Fri 2:30 PM', lead?.textContent);
+    check('carried: the pass label is printed once, in the head', ca.readout.textContent === 'LAST SWEEP · Sun 4:39 AM' && !/4:39/.test(ca.face.textContent));
     check('carried: it leads the brief', one(ca.face, '.wren-face')?.childNodes[0] === lead);
     const lis = ca.face.querySelectorAll('.wren-attn').flatMap((u) => u.querySelectorAll('li'));
     check('carried: still three attention lines', lis.length === 3, String(lis.length));
     check('carried: each wears a chip = the first word of when_label', lis.every((li) => li.querySelector('.wren-chip')?.textContent === 'Fri'));
     check('carried: the chip leads the line, the line stays whole', lis[0].childNodes[0]?.classList.contains('wren-chip') && lis[0].textContent === 'FriPat (Acme) — fishing for a discount. Hold price.');
     check('carried: bold survives inside a chipped line', lis[0].querySelectorAll('strong').map((n) => n.textContent).join('|') === 'Pat (Acme) — fishing for a discount.');
-    check('carried: no amber, no grey', !one(ca.face, '.wren-silent-line') && Y.greys(tileOf({ brief: CARRIED, pass: LATER })) === false);
+    check('carried: no amber, no grey', !one(ca.readout, '.wren-silent-line') && Y.greys(tileOf({ brief: CARRIED, pass: LATER })) === false);
     check('carried: badge + Talk/Draft untouched', one(ca.face, '.wren-badge')?.textContent === '2 questions' && ca.face.querySelectorAll('.yeo-face-btn').map((b) => b.textContent).join('|') === 'Talk|Draft');
     const old = harness();
     Y.render(old.face, tileOf({ brief: { ...CARRIED, when_label: 'Oct 30, 4:39 AM' }, questions: [], pass: LATER }), old.ctx);
@@ -245,19 +252,20 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
       const si = harness();
       const t = tileOf({ brief, questions: [], pass: SILENT });
       Y.render(si.face, t, si.ctx);
-      const amber = one(si.face, '.wren-silent-line');
-      check(`silent, ${label}: the amber line leads`, amber?.textContent === 'The comms sweep hasn’t checked in since Fri 2:30 PM' && si.face.childNodes[0] === amber, amber?.textContent);
+      const amber = one(si.readout, '.wren-silent-line');
+      check(`silent, ${label}: the amber line is the head's readout, in place of LAST SWEEP`, amber?.textContent === 'The comms sweep hasn’t checked in since Fri 2:30 PM' && si.readout.textContent === amber.textContent, si.readout.textContent);
+      check(`silent, ${label}: the pass label is not printed again on the face`, !/Fri 2:30 PM/.test(brief && brief.when_label === 'Fri 2:30 PM' ? '' : si.face.textContent));
       check(`silent, ${label}: the card greys`, Y.greys(t) === true);
       check(`silent, ${label}: no opening on the face`, !one(si.face, '.wren-opening'));
       if (!brief) check('silent, no brief: the amber line alone, no muted line', !one(si.face, '.yeo-line'));
     }
     const siCur = harness();
     Y.render(siCur.face, tileOf({ brief: BRIEF, questions: [], pass: SILENT }), siCur.ctx);
-    check('silent: a current-flagged brief still renders as carried', one(siCur.face, '.wren-carried-line')?.textContent === 'Nothing new since Mon 4:52 AM · checked Fri 2:30 PM' && one(siCur.face, '.wren-chip')?.textContent === 'Mon');
+    check('silent: a current-flagged brief still renders as carried', one(siCur.face, '.wren-carried-line')?.textContent === 'Nothing new since Mon 4:52 AM' && one(siCur.face, '.wren-chip')?.textContent === 'Mon');
 
     check('greys is exactly true or false — a truthy silent is not silent', Y.greys(tileOf({ brief: null, pass: { silent: 'yes' } })) === false && Y.greys(undefined) === false && Y.greys(tileOf('junk')) === false);
 
-    check('stylesheet: the amber line is the warn tone, mixed, no new colour', /\.wren-silent-line\s*\{[^}]*color:\s*var\(--warn\)[^}]*color-mix\(in srgb, var\(--warn\)/.test(CSS_TOP) && !/\.wren-(silent-line|carried-line|chip)\s*\{[^}]*#[0-9a-f]{3,8}/i.test(CSS_TOP));
+    check('stylesheet: the amber line is the warn tone, no new colour', /\.wren-silent-line\s*\{[^}]*color:\s*var\(--warn\)/.test(CSS_TOP) && !/\.wren-(silent-line|carried-line|chip)\s*\{[^}]*#[0-9a-f]{3,8}/i.test(CSS_TOP));
     check('stylesheet: the chip and the carried line carry no tone', !/\.wren-(carried-line|chip)\s*\{[^}]*var\(--(warn|bad|good|wren)\)/.test(CSS_TOP));
     check('shell: tileCard greys a card whose module says greys(tile) === true', /const greyed = degraded \|\| moduleNs\.get\(id\)\?\.greys\?\.\(tile\) === true;/.test(APP) && /cls: `card \$\{greyed \? 'card-degraded' : ''\}`/.test(APP));
     check('shell: the status pill stays the status\u2019s own', /degraded \? pill\(status/.test(APP));
@@ -543,6 +551,13 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
       uses.length >= 6 && stray.length === 0,
       stray.map((r) => r.sel).join(' | ') || `${uses.length} uses`
     );
+    // HS14: the lighter frame — a plain line, two brackets, no glow.
+    const hers = rules.filter((r) => r.sel.includes('.card[data-tile="yeoman"]'));
+    const frame = hers.find((r) => /border: 1px solid/.test(r.body));
+    check('her card is framed in the plain --line, not her lamp', !!frame && /border: 1px solid var\(--line\)/.test(frame.body));
+    const clip = hers.find((r) => r.sel === '.card[data-tile="yeoman"]::before');
+    check('two brackets: her cut keeps the top corners and none below', !!clip && /clip-path: polygon\(/.test(clip.body) && /calc\(100% - 12px\) 0/.test(clip.body) && !/100% 100%|0 100%|calc\(100% - 12px\) calc/.test(clip.body));
+    check('no glow rule on her card', hers.length > 4 && !hers.some((r) => /box-shadow|text-shadow|drop-shadow|gradient/.test(r.body)));
     const base = rules.find((r) => r.sel === '.card-title');
     // v1.46: the nameplate's leading dash is gone (the title is plain system
     // type now), so there is no ::before left to tint — and none may come back.

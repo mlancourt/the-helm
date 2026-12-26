@@ -520,13 +520,16 @@ function tileCard(id, entry, tile) {
   // status pill stays the status's.
   const greyed = degraded || moduleNs.get(id)?.greys?.(tile) === true;
 
-  // `data-tile` is the one per-tile hook the stylesheet gets (WT14); only
-  // Wren's card reads it today.
+  // `data-tile` is the one per-tile hook the stylesheet gets (WT14).
   const card = el('section', { cls: `card ${greyed ? 'card-degraded' : ''}`.trim(), attrs: { 'data-tile': id } });
 
+  // The head's one slot a tile may write in (`ctx.readout`, HS4/HS14: Hunter
+  // and Comms); left empty, it takes no room.
+  const readout = el('span', { cls: 'card-readout' });
   const head = el('div', { cls: 'card-head' }, [
     el('h2', { cls: 'card-title', text: title }),
     el('div', { cls: 'card-head-right' }, [
+      readout,
       degraded ? pill(status, status === 'error' ? 'bad' : 'warn') : null,
       el('button', {
         cls: 'explain-btn',
@@ -564,7 +567,7 @@ function tileCard(id, entry, tile) {
     const mod = modules.get(id);
     try {
       if (mod) {
-        const teardown = mod(body, tile, { id, title, snapshot: state.snapshot, pending: state.pending, actions: tileActions(id), live: state.live, weather: state.weather });
+        const teardown = mod(body, tile, { id, title, readout, snapshot: state.snapshot, pending: state.pending, actions: tileActions(id), live: state.live, weather: state.weather });
         // A tile that started a clock hands back its teardown (bets_live's
         // graded-ago stamp); it is run before that card is drawn again —
         // by renderAll for the whole board, by renderFeed for one card.

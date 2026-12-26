@@ -30,16 +30,16 @@
  */
 
 export const REGISTRY = {
+  // Hunter's messages (Hunter-Messages-Spec Part 3): what he chose to tell
+  // Matt, in his voice. Position 5 (Hunter-Station-Spec HS1, 2026-12-26): his
+  // station leads the board.
+  hunter: { band: 'DAILY', position: 5, module: './tiles/hunter.js', title: 'Hunter' },
   // Comms (Comms-Card-Spec CM1, 2026-12-15; was Wren, WT1): the id stays
   // `yeoman` — plumbing — and the label is the job's name now. Band ASK; the engine publishes `tiles.yeoman` (her brief +
   // questions, H9 waived — WT3), and the Yeoman's drafter lives on inside her
-  // sheet as the Draft face. Position 5 (WT13, 2026-10-25): first on the
-  // board, above Calendar — her brief is the one thing the Helm is opened for.
-  yeoman: { band: 'ASK', position: 5, module: './tiles/yeoman.js', title: 'Comms' },
-  // Hunter's messages (Hunter-Messages-Spec Part 3): what he chose to tell
-  // Matt, in his voice, straight after Comms — the correspondence stays there
-  // (HM6). 7, nothing moved.
-  hunter: { band: 'DAILY', position: 7, module: './tiles/hunter.js', title: 'Hunter' },
+  // sheet as the Draft face. Position 7 (HS1; 5 from WT13 until then):
+  // straight under Hunter, above Calendar.
+  yeoman: { band: 'ASK', position: 7, module: './tiles/yeoman.js', title: 'Comms' },
   calendar: { band: 'DAILY', position: 10, module: './tiles/calendar.js', title: '📅 Calendar' },
   reminders: { band: 'DAILY', position: 20, module: './tiles/reminders.js', title: '📋 Reminders' },
   // The morning brief, straight under Reminders and above Dinner. Slotted in

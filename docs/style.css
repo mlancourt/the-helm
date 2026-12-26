@@ -11,21 +11,21 @@
    licence and the command that rebuilds this blob.
 
    Inlined as base64, not fetched: rule 4 allows the page exactly two external
-   calls — the Worker and ESPN — and a font request would be a third. 1.8 KB
+   calls — the Worker and ESPN — and a font request would be a third. 2.4 KB
    raw, so it costs less than the icons and arrives with the stylesheet, which
    means no flash of a substituted wordmark on one bar of LTE.
 
-   It carries TWENTY-THREE characters and no more — T h e H l m v, a space, a
-   full stop, the ten digits, and C O M S (v1.60.0, CM2; W R E N before it).
-   Enough for "The Helm", a version string and one card title — Comms, set
-   uppercase — and
+   It carries TWENTY-SEVEN characters and no more — T h e H l m v, a space, a
+   full stop, the ten digits, C O M S (v1.60.0, CM2) and U N E R (v1.67.0,
+   HS4). Enough for "The Helm", a version string and two card titles — Hunter
+   and Comms, set uppercase — and
    nothing else. Every other glyph falls through to the system stack mid-word,
-   which is why this face reaches the wordmark and that one title alone and
+   which is why this face reaches the wordmark and those two titles alone and
    must never reach body text. (The digits are currently unused; see
    .version-chip below for why.) */
 @font-face {
   font-family: 'Helm Display';
-  src: url(data:font/woff2;base64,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) format('woff2');
+  src: url(data:font/woff2;base64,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) format('woff2');
   font-weight: 600;
   font-style: normal;
   /* swap, not block: if the blob is ever corrupted the wordmark must still
@@ -61,6 +61,9 @@
   /* Wren's lamp (WT14) — Seattle Seahawks Action Green. Her card and her
      sheet only: every use sits under [data-tile="yeoman"] (test-wren scans it). */
   --wren: #69be28;
+  /* Hunter's lamp (HS2) — signal cyan. His card and his sheet only: every use
+     sits under [data-tile="hunter"] (test-hunter scans it). */
+  --hunter: #5fd4e6;
   --good: #30d158;
   --warn: #ffd60a;
   --bad: #ff453a;
@@ -100,7 +103,8 @@
    half pixel. One size is off it by ruling: the weather tile's temperature,
    60 (WF11). Set by eye and off the scale on purpose: glyph sizes (emoji,
    dots, the × and ↻), text inside an SVG, and the two display-face titles
-   (the wordmark, Wren). Bars and tracks 2–3px tall keep literal radii — that
+   (the wordmark; Hunter and Comms). Control sizes, not type (HS15): Hunter's
+   56px transmit button and the 12px frame brackets. Bars and tracks 2–3px tall keep literal radii — that
    is geometry, not a corner. */
 
 * { box-sizing: border-box; }
@@ -269,7 +273,8 @@ button:active:not(:disabled) { opacity: 0.6; }
 /* The marquee tile keeps the full width wherever it can. */
 @media (min-width: 640px) {
   .grid > .card:first-child:nth-last-child(1) { grid-column: 1 / -1; }
-  /* Wren takes the whole row on the wide grids (WT16); the phone is one column already. */
+  /* Hunter and Comms each take the whole row on the wide grids (HS1, WT16); the phone is one column already. */
+  .card[data-tile="hunter"],
   .card[data-tile="yeoman"] { grid-column: 1 / -1; }
 }
 
@@ -311,22 +316,60 @@ button:active:not(:disabled) { opacity: 0.6; }
   color: var(--brass);
 }
 
-/* Wren's card (WT14/WT15) — the ONE deliberate exception: every other card
-   wears the accent in the system face; she wears her own lamp and the ship's
-   wordmark face, because she is the ship's voice. Kept singular on purpose —
-   a second tile asking for its own colour gets no. */
-.card[data-tile="yeoman"] { background: color-mix(in srgb, var(--wren) 6%, var(--bg-raise)); }
+/* The two stations: Comms (WT14/WT15) and Hunter (HS2–HS4). Every other card
+   wears the accent in the system face; these two wear their own lamp, the
+   ship's wordmark face and a bracketed frame. `--lamp` is whichever one the
+   card carries. */
+.card[data-tile="hunter"] { --lamp: var(--hunter); }
+.card[data-tile="yeoman"] { --lamp: var(--wren); background: color-mix(in srgb, var(--wren) 6%, var(--bg-raise)); }
+
+/* The frame (HS3, HS14): a plain line, and brackets on its corners — one
+   lamp-coloured border cut down to four 12px squares, or Comms's top two.
+   The corner steps in to --r-sm so a 12px arm has a straight run past it. */
+.card[data-tile="hunter"],
+.card[data-tile="yeoman"] { position: relative; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.card[data-tile="hunter"]::before,
+.card[data-tile="yeoman"]::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--lamp);
+  border-radius: inherit;
+  pointer-events: none;
+  /* each corner's square starts and ends at 0 0, so the runs between them cancel out */
+  clip-path: polygon(
+    0 0, 12px 0, 12px 12px, 0 12px, 0 0,
+    100% 0, 100% 12px, calc(100% - 12px) 12px, calc(100% - 12px) 0, 100% 0, 0 0,
+    100% 100%, calc(100% - 12px) 100%, calc(100% - 12px) calc(100% - 12px), 100% calc(100% - 12px), 100% 100%, 0 0,
+    0 100%, 0 calc(100% - 12px), 12px calc(100% - 12px), 12px 100%, 0 100%
+  );
+}
+.card[data-tile="yeoman"]::before {
+  clip-path: polygon(0 0, 12px 0, 12px 12px, 0 12px, 0 0, 100% 0, 100% 12px, calc(100% - 12px) 12px, calc(100% - 12px) 0, 100% 0);
+}
+
+/* The readout (HS12): data or state, never decoration. */
+.readout {
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.card-readout { min-width: 0; font-size: 11px; line-height: 1.4; text-align: right; }
+.card-readout:empty { display: none; }
+
+.card[data-tile="hunter"] .card-title,
 .card[data-tile="yeoman"] .card-title {
-  /* 'Helm Display' carries C O M S for exactly this title (CM2; docs/fonts/README.md) */
+  /* 'Helm Display' carries the capitals of exactly these two titles (HS4, CM2; docs/fonts/README.md) */
   font-family: 'Helm Display', 'Avenir Next Condensed', 'Helvetica Neue Condensed', 'Roboto Condensed', 'Segoe UI Semibold', -apple-system, sans-serif;
   font-size: 19px;
   line-height: 1.05;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--wren);
+  color: var(--lamp);
 }
 
-.card-head-right { display: flex; align-items: center; gap: 6px; }
+.card-head-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
 
 .explain-btn {
   width: 24px; height: 24px;
@@ -3371,16 +3414,60 @@ button:active:not(:disabled) { opacity: 0.6; }
 .panel[data-tile="wss_gm"] .gm-vs-bad { color: var(--bad); }
 /* ------------------------------------------------------------ /wss_gm */
 
-/* ------------------------------------------------------------ hunter (Hunter-Messages-Spec Part 3) */
-.hunter-face { display: flex; flex-direction: column; gap: 6px; }
+/* ------------------------------------------------------------ hunter (Hunter-Messages-Spec Part 3; the console face, Hunter-Station-Spec) */
+.hunter-face { display: flex; flex-direction: column; gap: 12px; }
 .hunter-tappable { cursor: pointer; }
 .hunter-tappable:focus-visible { outline: 1px solid var(--brass); outline-offset: 3px; border-radius: var(--r-sm); }
 .hunter-quiet { margin: 4px 0; font-size: 13px; color: var(--text-faint); }
 .hunter-head { display: flex; align-items: center; gap: 8px; }
 .hunter-when { flex: 1 1 auto; font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
-.hunter-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 999px; background: var(--brass); }
+
+.hunter-status { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.hunter-state { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hunter-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 999px; background: var(--lamp); animation: hunter-pulse 2s ease-in-out infinite; }
+@keyframes hunter-pulse { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .hunter-dot { animation: none; } }
+
+.hunter-console { display: flex; align-items: center; gap: 12px; }
+/* lib/spoken.js's control as the transmit button: its word gives way to an icon cut from the lamp colour */
+.hunter-console .spoken-btn {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--lamp);
+  border-radius: 50%;
+  background: var(--bg-sink);
+  font-size: 0;
+}
+.hunter-console .spoken-btn::before {
+  content: '';
+  width: 18px;
+  height: 20px;
+  margin-left: 4px; /* a triangle looks centred a little right of centre */
+  background: var(--lamp);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.hunter-console .spoken-playing::before { margin-left: 0; clip-path: polygon(0 0, 33% 0, 33% 100%, 67% 100%, 67% 0, 100% 0, 100% 100%, 0 100%); }
+.hunter-console .spoken-off { border-color: var(--line); }
+.hunter-console .spoken-off::before { background: var(--text-faint); }
+/* The waveform gives up width first; the button and the clock never do. */
+.hunter-wave { flex: 1 1 0; min-width: 0; height: 48px; display: flex; align-items: center; gap: 2px; }
+.hunter-bar { flex: 1 1 0; min-width: 0; border-radius: 1px; background: var(--line); }
+.hunter-lit { background: var(--lamp); }
+@media (max-width: 639px) { .hunter-bar:not(:nth-child(4n + 1)) { display: none; } }
+@media (min-width: 640px) and (max-width: 1039px) { .hunter-bar:nth-child(even) { display: none; } }
+.hunter-clock { flex: 0 0 auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hunter-foot { display: flex; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); white-space: nowrap; }
+.panel[data-tile="hunter"] .spoken-btn { color: var(--hunter); }
+.panel[data-tile="hunter"] .spoken-btn.spoken-off { color: var(--text-faint); }
+
 .hunter-text {
   margin: 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
   font-size: 14px;
   line-height: 1.45;
   color: var(--text);
@@ -3516,9 +3603,10 @@ button:active:not(:disabled) { opacity: 0.6; }
 .wren-attn, .wren-list { margin: 0 0 6px; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
 .wren-line { font-size: 13px; line-height: 1.4; color: var(--text-dim); white-space: pre-line; word-break: break-word; }
 .wren-line strong, .wren-opening strong { color: var(--text); font-weight: 650; }
+.wren-attn { clear: right; } /* a flex list would sit beside the badge at half width, under a one-line lead */
 .wren-more { font-size: 13px; }
 .wren-carried-line { margin: 0 0 6px; font-size: 13px; color: var(--text-faint); }
-.wren-silent-line { margin: 0 0 8px; padding: 5px 8px; font-size: 13px; border-radius: var(--r-sm); color: var(--warn); background: color-mix(in srgb, var(--warn) 18%, var(--bg-raise)); border: 1px solid var(--edge); }
+.wren-silent-line { color: var(--warn); }
 .wren-chip { display: inline-block; margin-right: 6px; padding: 0 5px; font-size: 11px; line-height: 16px; border-radius: var(--r-sm); vertical-align: 1px; color: var(--text-faint); background: var(--bg-chip); border: 1px solid var(--edge); }
 
 .wren-tabs { display: flex; gap: 4px; margin-bottom: 10px; border-bottom: 1px solid var(--line-soft); }

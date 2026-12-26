@@ -17,7 +17,7 @@ import { el } from './dom.js';
 const SLOT_RE = /^[a-z0-9_]{1,40}$/;
 const HASH_RE = /^[0-9a-f]{1,64}$/;
 
-/** slot -> { hash, audio, state: 'idle'|'playing'|'paused'|'error', buttons: [] } */
+/** slot -> { hash, audio, state: 'idle'|'playing'|'paused'|'error', buttons: [{ b, onChange }] } */
 const players = new Map();
 
 /** A message's audio, vetted — `{slot, hash}` — or null (draws nothing). */
@@ -35,11 +35,18 @@ export function spokenUrl(base, token, slot, hash) {
 
 const LABEL = { idle: 'Play', paused: 'Play', playing: 'Pause', error: 'unavailable' };
 
+/** Tell each placed control's tile where the audio is: its state, and the element's own time and length. */
+function report(p) {
+  for (const { onChange } of p.buttons) onChange?.({ state: p.state, time: p.audio?.currentTime, duration: p.audio?.duration });
+}
+
 function paint(p) {
-  for (const b of p.buttons) {
+  for (const { b } of p.buttons) {
     b.textContent = LABEL[p.state];
     b.classList.toggle('spoken-off', p.state === 'error');
+    b.classList.toggle('spoken-playing', p.state === 'playing');
   }
+  report(p);
 }
 
 function stop(p) {
@@ -87,6 +94,8 @@ function tap(p, slot, src) {
       paint(p);
     });
     a.addEventListener('error', () => fail(p));
+    a.addEventListener('timeupdate', () => report(p));
+    a.addEventListener('durationchange', () => report(p));
     p.audio = a;
   }
   for (const [other, q] of players) {
@@ -112,9 +121,10 @@ function tap(p, slot, src) {
 /**
  * The control for one message, or null. `src(slot, hash)` builds the address
  * at tap time (the shell's `actions.spokenSrc`), so the token is read when it
- * is needed and never held here.
+ * is needed and never held here. `onChange({state, time, duration})`, when a
+ * tile passes one, is called now and on every change; it only reads.
  */
-export function spokenButton(msg, src) {
+export function spokenButton(msg, src, onChange) {
   const s = spokenOf(msg);
   if (!s || typeof src !== 'function') return null;
   const p = playerFor(s.slot, s.hash);
@@ -128,8 +138,8 @@ export function spokenButton(msg, src) {
       },
     },
   });
-  p.buttons = p.buttons.filter((x) => x.isConnected !== false);
-  p.buttons.push(b);
+  p.buttons = p.buttons.filter((x) => x.b.isConnected !== false);
+  p.buttons.push({ b, onChange });
   paint(p);
   return b;
 }

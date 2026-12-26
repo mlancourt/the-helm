@@ -22,7 +22,9 @@
  * and this module picks a face off the FLAGS alone: `brief.carried` (a pass
  * has run since the brief was written — its opening leaves the face, one
  * muted line says when) and `pass.silent` (no pass for too long — one amber
- * line, and the card greys through the shell's `greys` seam). Every label in
+ * line, and the card greys through the shell's `greys` seam). The pass's own
+ * label is printed once, in the card's head (HS14, `ctx.readout`): the last
+ * sweep, or the amber line in its place. Every label in
  * those lines is the engine's, printed verbatim; the page reckons no time
  * and composes no age (WT19).
  *
@@ -171,8 +173,14 @@ export function render(root, tile, ctx) {
     );
   }
 
-  // Silent leads, whatever the brief: the one line that says she has gone quiet.
-  if (silent && checked) root.appendChild(el('p', { cls: 'wren-silent-line', text: `The comms sweep hasn’t checked in since ${checked}` }));
+  // The head says when the sweep last ran — or, silent, that it has gone quiet (HS14).
+  if (checked && ctx.readout) {
+    ctx.readout.appendChild(
+      silent
+        ? el('span', { cls: 'readout wren-silent-line', text: `The comms sweep hasn’t checked in since ${checked}` })
+        : el('span', { cls: 'readout', text: `LAST SWEEP · ${checked}` })
+    );
+  }
 
   if (brief) {
     // Silent renders the brief below as carried (WT18).
@@ -180,7 +188,7 @@ export function render(root, tile, ctx) {
     const when = label(brief.when_label);
     const wrap = el('div', { cls: `wren-face${carried ? ' wren-carried' : ''}` });
     if (carried && when) {
-      wrap.appendChild(el('p', { cls: 'wren-carried-line', text: checked ? `Nothing new since ${when} · checked ${checked}` : `Nothing new since ${when}` }));
+      wrap.appendChild(el('p', { cls: 'wren-carried-line', text: `Nothing new since ${when}` }));
     }
     if (!carried && typeof brief.opening === 'string' && brief.opening.trim()) wrap.appendChild(rich('p', 'wren-opening', brief.opening));
     const attn = lines(brief.attention).slice(0, 3);
@@ -197,7 +205,7 @@ export function render(root, tile, ctx) {
     wrap.appendChild(el('button', { cls: 'link-btn wren-more', text: 'more ▸', attrs: { type: 'button' }, on: { click: open('brief') } }));
     root.appendChild(wrap);
   } else if (!silent || !checked) {
-    root.appendChild(el('p', { cls: 'yeo-line', text: checked && !silent ? `Nothing new · checked ${checked}` : 'No brief yet.' }));
+    root.appendChild(el('p', { cls: 'yeo-line', text: checked ? 'Nothing new' : 'No brief yet.' }));
   }
 
   root.appendChild(
