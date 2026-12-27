@@ -42,7 +42,7 @@
    Inlined for the same reason as the wordmark face; 8.1 KB raw. It carries
    printable ASCII and · › ‘ ’ ° – — … × • so a label never falls through to
    another face mid-word. It has one weight and no tabular figures, so it is
-   for the chrome of the six bracketed cards — their titles and `.readout`
+   for the chrome of the seven bracketed cards — their titles and `.readout`
    labels — and never for a sentence or a clock that ticks by the second (the
    calendar's next-up line moves once a minute, which is fine). */
 @font-face {
@@ -93,6 +93,8 @@
   --vitals: #ff2e97;
   /* Weather's lamp (WS1) — lemon, clear of --warn and --brass; brackets and title only (test-weather scans it). */
   --wx: #f5ff1e;
+  /* Downlink's lamp (DL3): the news card's brackets, its titles, an unseen dot and the open tab's edge. */
+  --downlink: #ff1f4b;
   --good: #30d158;
   --warn: #ffd60a;
   --bad: #ff453a;
@@ -347,7 +349,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 /* The two stations: Comms (WT14/WT15) and Hunter (HS2–HS4), the Calendar
    (CA2/CA3), whose lamp is plain --text, the Architect (AT2–AT4), Health
-   (HV2–HV4) and Weather (WS1–WS4). Every other card wears the accent in
+   (HV2–HV4), Weather (WS1–WS4) and Downlink (DL2–DL4). Every other card wears the accent in
    the system face; these wear their own lamp, the console face and a
    bracketed frame. `--lamp` is whichever one the card carries. */
 .card[data-tile="hunter"] { --lamp: var(--hunter); }
@@ -356,6 +358,8 @@ button:active:not(:disabled) { opacity: 0.6; }
 .panel[data-tile="captains_log"] { --lamp: var(--architect); }
 .card[data-tile="doc"],
 .panel[data-tile="doc"] { --lamp: var(--vitals); }
+.card[data-tile="newsstand"],
+.panel[data-tile="newsstand"] { --lamp: var(--downlink); }
 .card[data-tile="weather"],
 .panel[data-tile="weather"] { --lamp: var(--wx); }
 .card[data-tile="yeoman"] { --lamp: var(--wren); background: color-mix(in srgb, var(--wren) 6%, var(--bg-raise)); }
@@ -368,12 +372,14 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card[data-tile="captains_log"],
 .card[data-tile="doc"],
 .card[data-tile="hunter"],
+.card[data-tile="newsstand"],
 .card[data-tile="weather"],
 .card[data-tile="yeoman"] { position: relative; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .card[data-tile="calendar"]::before,
 .card[data-tile="captains_log"]::before,
 .card[data-tile="doc"]::before,
 .card[data-tile="hunter"]::before,
+.card[data-tile="newsstand"]::before,
 .card[data-tile="weather"]::before,
 .card[data-tile="yeoman"]::before {
   content: '';
@@ -402,11 +408,13 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card-readout:empty { display: none; }
 
 .panel[data-tile="doc"] .panel-title,
+.panel[data-tile="newsstand"] .panel-title,
 .panel[data-tile="weather"] .panel-title,
 .card[data-tile="calendar"] .card-title,
 .card[data-tile="captains_log"] .card-title,
 .card[data-tile="doc"] .card-title,
 .card[data-tile="hunter"] .card-title,
+.card[data-tile="newsstand"] .card-title,
 .card[data-tile="weather"] .card-title,
 .card[data-tile="yeoman"] .card-title {
   /* 'Helm Console' (Audiowide); a wide face, so it is set smaller and tighter than the wordmark was */
@@ -1029,8 +1037,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 /* ------------------------------------------------------------- today_games */
 
-/* The same menu shape as the newsstand and entertainment, because it is the
-   same idea: the tile is a way in, and the slate lives in the sheet. */
+/* A menu: the tile is a way in, and the slate lives in the sheet. */
 .tg-menu {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1826,255 +1833,90 @@ button:active:not(:disabled) { opacity: 0.6; }
   margin: 3px 0 0 15px; font-size: 11px; color: var(--text-faint); overflow-wrap: anywhere;
 }
 
-/* -------------------------------------------------------------- newsstand */
+/* --------------------------------------------------- newsstand (Downlink) */
 
-/* The tile body is a menu, not a list — two columns at phone width, wrapping
-   rather than scrolling sideways, so the tile stays the same height class as
-   everything else on the board. The stories live in the panel. */
-.news-menu {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-@media (min-width: 720px) {
-  .news-menu { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-}
+.dl-face { cursor: pointer; }
 
-.news-menu-btn {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  padding: 9px 8px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--edge);
-  background: var(--bg-chip);
-  color: var(--text-dim);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.news-menu-btn:hover { color: var(--text); border-color: var(--edge); }
-.news-menu-btn:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
-/* The label is what gives; the count must never be pushed off the button. */
-.news-menu-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.news-menu-dot { margin-left: auto; color: var(--text-faint); }
-.news-menu-count { color: var(--text-faint); font-variant-numeric: tabular-nums; }
-
-/* Same palette as the category chips, so a category looks like itself on the
-   board and in the panel. */
-/* N10: every button is the same colour; the pill is the only accent. */
-.news-menu-new {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--brass);
-  color: var(--bg);
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+/* Tabs, tags and controls are readouts with an edge; only the open tab's edge is the lamp (DL3). */
+.dl-tabs { display: flex; gap: 6px; }
+.dl-tab, .dl-ctl {
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: none;
+  text-decoration: none;
   white-space: nowrap;
-}
-.news-new-mark {
-  padding: 1px 5px;
-  border-radius: 999px;
-  background: var(--brass);
-  color: var(--bg);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-/* 🔥 Top Stories (N15): the one full-width block above the grid. Same chip
-   surface as the buttons; the pill is the only accent. */
-.top-hero { margin-bottom: 8px; }
-.top-hero-btn {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  padding: 10px 11px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--edge);
-  background: var(--bg-chip);
-  color: var(--text);
-  font-family: inherit;
-  text-align: left;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
-.top-hero-btn:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
-.top-hero-head { display: flex; align-items: center; gap: 6px; }
-.top-hero-label { font-size: 12px; font-weight: 600; color: var(--text-dim); }
-.top-hero-count {
-  margin-left: auto;
-  color: var(--text-faint);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-.top-hero-title {
-  font-size: 14px;
-  line-height: 1.3;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.top-row { display: flex; gap: 10px; align-items: baseline; }
-.top-rank {
-  min-width: 1.4em;
-  text-align: right;
-  color: var(--text-faint);
-  font-variant-numeric: tabular-nums;
-}
-.top-row-main { min-width: 0; flex: 1; }
-.top-foot { display: flex; align-items: center; gap: 8px; }
-.top-refresh { margin-left: auto; font-size: 14px; }
-.top-spin { display: inline-block; }
-.top-spin.spinning { animation: top-spin 0.9s linear infinite; }
-@keyframes top-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .top-spin.spinning { animation: none; opacity: 0.5; } }
-.top-note { color: var(--text-faint); }
+.dl-tab[aria-pressed="true"] { border-color: var(--lamp); color: var(--text); }
+.dl-ctl:disabled { color: var(--text-faint); cursor: default; }
 
-.news { display: flex; flex-direction: column; }
-.news-card { padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
-.news-card:last-child { border-bottom: 0; }
-.news-head { display: flex; gap: 6px; align-items: baseline; }
-.news-title { font-size: 14px; color: var(--text); text-decoration: none; display: block; }
-.news-title:hover { color: var(--brass); text-decoration: underline; }
-.news-meta { display: flex; gap: 8px; align-items: center; margin-top: 4px; font-size: 11px; color: var(--text-faint); }
-.news-emoji { font-size: 12px; line-height: 1; }
-.news-emoji-lone { font-size: 14px; }
-
-.news-cat {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  border: 1px solid var(--edge);
-  background: var(--bg-chip);
-  color: var(--text-dim);
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* The source name is required on every row now (raw RSS, ~40 feeds) and the
-   age chip sits after it. Both are furniture: quiet, tabular, and never
-   allowed to outweigh the headline they belong to. */
-.news-source { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.news-age {
-  margin-left: auto;
+.dl-post { padding: 11px 0; border-bottom: 1px solid var(--line-soft); cursor: pointer; }
+.dl-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; line-height: 18px; color: var(--text-faint); }
+.dl-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--lamp); }
+/* The source is what gives; the age and the tag never leave the line. */
+.dl-source { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); }
+.dl-age { flex: 0 0 auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dl-source + .dl-age::before { content: '· '; }
+.dl-tag {
   flex: 0 0 auto;
-  color: var(--text-faint);
-  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: none;
   white-space: nowrap;
 }
-
-/* "36 of 40 sources answered" — what a stale run says instead of the raw
-   error. One line, the same weight as the as_of line under it. */
-.news-sources { color: var(--text-faint); }
-
-.news-synopsis {
-  margin: 6px 0 0;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--text-dim);
-}
-/* Folded, not hidden: three lines, and the whole thing one tap away. */
-.news-synopsis.clamped {
+button.dl-tag { cursor: pointer; }
+.dl-title {
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  width: 100%;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
 }
-.news-more { font-size: 11px; margin-top: 2px; }
+.dl-seen .dl-title { color: var(--text-dim); }
 
-.news-lens {
-  margin: 6px 0 0;
-  padding-left: 8px;
-  border-left: 2px solid color-mix(in srgb, var(--info) 45%, var(--bg-raise));
-  color: var(--info);
-  font-size: 12px;
-  line-height: 1.4;
-}
+/* An open post is a raised block of its own among its neighbours. */
+.dl-open { margin: 6px 0; padding: 11px 12px; border: 0; border-radius: var(--r-md); background: var(--bg-chip); }
+.dl-open .dl-title { display: block; color: var(--text); font-weight: 600; }
+.dl-synopsis { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--text-dim); overflow-wrap: anywhere; }
+.dl-ctls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; cursor: default; }
+.dl-open .dl-ctl, .dl-open .dl-tag { border-color: var(--text-faint); }
+.dl-note, .dl-quiet { margin: 0; font-size: 12px; color: var(--text-faint); }
+.dl-quiet { padding: 11px 0; }
+.dl-warn { font: 13px/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: var(--bad); cursor: help; }
+
+.dl-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; }
+.dl-foot-part { display: inline-block; white-space: pre; }
+.dl-open-feed { flex: 0 0 auto; padding: 4px 0; border: 0; background: none; color: var(--text); white-space: nowrap; cursor: pointer; }
+
+/* The sheet: the count and the tabs stay at its top, the controls at its foot. */
+.dl-pin, .dl-sheet-foot { position: sticky; z-index: 1; background: var(--bg-raise); }
+.dl-pin { top: 0; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
+.dl-count { margin: 0 0 8px; }
+.dl-clear { margin-top: 8px; }
+.dl-sheet-foot { bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0 2px; border-top: 1px solid var(--line-soft); }
+.dl-sheet-foot:empty { display: none; }
+.dl-all { margin-left: auto; }
+.dl-trouble { flex: 1 0 100%; }
+.dl-section { padding-top: 16px; }
+.dl-section-head { margin: 0 0 4px; font-weight: 400; color: var(--text); }
 
 /* ---------------------------------------------------------- entertainment */
 
-/* Same menu shape as the newsstand — two columns at phone width — because it
-   is the same idea: the tile is a way in, not the content. */
-.ent-menu {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-@media (min-width: 720px) {
-  .ent-menu { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-}
-
-.ent-btn {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  padding: 9px 8px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--edge);
-  background: var(--bg-chip);
-  color: var(--text-dim);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.ent-btn:hover { color: var(--text); border-color: var(--edge); }
-.ent-btn:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
-.ent-btn-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ent-emoji { font-size: 12px; line-height: 1; }
-
-.ent-btn-screen { background: color-mix(in srgb, var(--info) 18%, var(--bg-raise)); color: var(--info);  border-color: var(--edge); }
-.ent-btn-mic    { background: color-mix(in srgb, var(--brass) 18%, var(--bg-raise)); color: var(--brass); border-color: var(--edge); }
-.ent-btn-film   { background: color-mix(in srgb, var(--pc-serial) 18%, var(--bg-raise)); color: var(--pc-serial);      border-color: var(--edge); }
-.ent-btn-audio  { background: color-mix(in srgb, var(--good) 18%, var(--bg-raise)); color: var(--good);  border-color: var(--edge); }
-
-/* A face the engine has not built yet: present, obviously inert, and not
-   pretending to be a tap target. */
-.ent-btn-soon {
-  background: var(--bg-chip);
-  color: var(--text-faint);
-  border-style: dashed; border-color: var(--line);
-  cursor: default;
-}
-.ent-btn-soon:hover { color: var(--text-faint); border-color: var(--edge); }
-.ent-soon {
-  margin-left: auto;
-  font-size: 11px;
-  font-weight: 600;
-  font-style: italic;
-  color: var(--text-faint);
-}
-
-/* The count chip only exists when there is something new, so it can afford to
-   be the loudest thing on the button. */
-.ent-count {
-  margin-left: auto;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--brass);
-  color: var(--bg);
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* -- the sheets -- */
+/* The four bodies under Downlink's Screen + Audio tab. */
 
 .ent-list { display: flex; flex-direction: column; }
 .ent-row {
@@ -2212,15 +2054,6 @@ button:active:not(:disabled) { opacity: 0.6; }
   letter-spacing: 0.04em;
   white-space: nowrap;
   background: var(--bg-chip);
-}
-
-.ent-new-mark {
-  padding: 1px 5px;
-  border-radius: 999px;
-  background: var(--brass);
-  color: var(--bg);
-  font-size: 11px;
-  font-weight: 700;
 }
 
 .ent-group-head {

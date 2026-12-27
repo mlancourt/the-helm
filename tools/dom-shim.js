@@ -37,8 +37,8 @@ class El {
     this.listeners = {};
     this.classList = new ClassList(this);
     this._text = '';
-    // Layout does not exist here; the newsstand's overflow probe must survive
-    // that rather than assume a real box.
+    // Layout does not exist here; a tile that measures must survive that
+    // rather than assume a real box.
     this.clientHeight = 0;
     this.scrollHeight = 0;
   }
@@ -61,6 +61,7 @@ class El {
   }
   getAttribute(k) { return this.attrs[k]; }
   addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
+  removeEventListener(type, fn) { this.listeners[type] = (this.listeners[type] || []).filter((f) => f !== fn); }
   querySelectorAll(sel) { return all(this).filter((n) => matches(n, sel)); }
   querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
 }

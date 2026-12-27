@@ -6,7 +6,7 @@
  *   /api/ask   NEVER cached — answers are one-shot and can contain anything
  *   /api/draft NEVER cached (Yeoman Y13) — a pasted message and its draft
  *              live in the sheet's memory and nowhere else
- *   /api/top   NEVER cached — the Worker's KV is the Top Stories cache (N14)
+ *   /api/top   NEVER cached — the Worker's KV is the ranked list's cache (N14)
  *   /api/spoken/  NEVER cached — a spoken message is fetched on the tap and only then
  *              (Spoken-Messages-Spec Part 3); the Worker answers it no-store
  *   ESPN       NEVER cached — a stale score is worse than no score
@@ -17,7 +17,7 @@
  * Bump CACHE_VERSION to evict the old shell on deploy.
  */
 
-const CACHE_VERSION = 'helm-v116';
+const CACHE_VERSION = 'helm-v117';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 

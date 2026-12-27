@@ -1,25 +1,25 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-27T19:00:09.845Z",
-  "run_id": "run-mock-my67qpdh",
+  "generated_at": "2026-12-27T19:50:40.469Z",
+  "run_id": "run-mock-my69jnti",
   "tz": "America/Chicago",
   "tiles": {
     "yeoman": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.846Z",
+      "updated_at": "2026-12-27T19:50:40.470Z",
       "status": "ok",
       "error": null,
       "data": {
         "pass": {
-          "last_at": "2026-12-27T18:00:09Z",
-          "last_label": "Sun 12:00 PM",
+          "last_at": "2026-12-27T18:50:40Z",
+          "last_label": "Sun 12:50 PM",
           "silent": false
         },
         "brief": {
           "path": "06-AI-Stack/Wren/Briefs/2026-12/2026-12-27 0449 - Brief.md",
           "date": "2026-12-27",
-          "generated_at": "2026-12-27T05:00:09Z",
-          "when_label": "Sat 11:00 PM",
+          "generated_at": "2026-12-27T05:50:40Z",
+          "when_label": "Sat 11:50 PM",
           "carried": true,
           "title": "Comms — mock morning, 4:52 CST",
           "opening": "Quiet-ish morning. Two things worth a minute; the rest can wait.",
@@ -63,7 +63,7 @@
     },
     "bets_live": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.846Z",
+      "updated_at": "2026-12-27T19:50:40.470Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -582,7 +582,7 @@
     },
     "bets_ledger": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.846Z",
+      "updated_at": "2026-12-27T19:50:40.470Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -899,7 +899,7 @@
     },
     "today_games": {
       "band": "LIVE",
-      "updated_at": "2026-12-27T19:00:09.846Z",
+      "updated_at": "2026-12-27T19:50:40.470Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -986,7 +986,7 @@
     },
     "weather": {
       "band": "LIVE",
-      "updated_at": "2026-12-27T19:00:09.846Z",
+      "updated_at": "2026-12-27T19:50:40.470Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -1062,7 +1062,7 @@
           "forecast_s": 1800
         },
         "fallback": {
-          "as_of": "2026-12-27T18:26:09.846Z",
+          "as_of": "2026-12-27T19:16:40.470Z",
           "now": {
             "source": "KMCK",
             "temp_f": 61,
@@ -1155,8 +1155,8 @@
               "description": "* WHAT...Flooding caused by excessive rainfall is possible.\n\n* WHERE...Portions of invented county.\n\n* WHEN...Through this evening.\n\n* ADDITIONAL DETAILS...\n- This alert is fake. Every word of it was written by the mock generator.\n- http://example.com/mock/flood",
               "instruction": "You should monitor later forecasts and be alert for possible Flood Warnings.",
               "areaDesc": "Invented County, XX",
-              "onset": "2026-12-27T14:00:09.846Z",
-              "ends": "2026-12-28T00:00:09.846Z",
+              "onset": "2026-12-27T14:50:40.470Z",
+              "ends": "2026-12-28T00:50:40.470Z",
               "url": "https://api.weather.gov/alerts/urn:oid:0.0.0.0.mock.watch"
             }
           ]
@@ -1165,7 +1165,7 @@
     },
     "calendar": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.847Z",
+      "updated_at": "2026-12-27T19:50:40.471Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -1415,7 +1415,7 @@
     },
     "local_events": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.847Z",
+      "updated_at": "2026-12-27T19:50:40.471Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -1563,14 +1563,14 @@
     },
     "reminders": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.849Z",
+      "updated_at": "2026-12-27T19:50:40.473Z",
       "status": "error",
       "error": "the invented source is missing",
       "data": null
     },
     "captains_log": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.847Z",
+      "updated_at": "2026-12-27T19:50:40.471Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -1807,7 +1807,7 @@
     },
     "open_items": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.847Z",
+      "updated_at": "2026-12-27T19:50:40.471Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -1933,7 +1933,7 @@
     },
     "hunter": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.847Z",
+      "updated_at": "2026-12-27T19:50:40.471Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -1967,7 +1967,7 @@
     },
     "doc": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.847Z",
+      "updated_at": "2026-12-27T19:50:40.471Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -2074,7 +2074,7 @@
     },
     "nutrition": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.847Z",
+      "updated_at": "2026-12-27T19:50:40.471Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -2243,7 +2243,7 @@
     },
     "dinner": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.847Z",
+      "updated_at": "2026-12-27T19:50:40.471Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -2380,7 +2380,7 @@
     },
     "purser_due": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.847Z",
+      "updated_at": "2026-12-27T19:50:40.471Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -2507,7 +2507,7 @@
     },
     "wss_traffic": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.848Z",
+      "updated_at": "2026-12-27T19:50:40.472Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -2517,7 +2517,7 @@
         "latest": {
           "ga4": {
             "date": "2026-12-26",
-            "pulled_at": "2026-12-27T19:00:09.847Z",
+            "pulled_at": "2026-12-27T19:50:40.471Z",
             "final": false,
             "sessions": {
               "value": 87,
@@ -2564,7 +2564,7 @@
           },
           "gsc": {
             "date": "2026-12-24",
-            "pulled_at": "2026-12-27T19:00:09.847Z",
+            "pulled_at": "2026-12-27T19:50:40.472Z",
             "clicks": {
               "value": 27,
               "dod": -21,
@@ -2592,7 +2592,7 @@
           },
           "cf": {
             "date": "2026-12-26",
-            "pulled_at": "2026-12-27T19:00:09.847Z",
+            "pulled_at": "2026-12-27T19:50:40.471Z",
             "day_basis": "UTC",
             "requests": {
               "value": 5400,
@@ -2625,7 +2625,7 @@
             "date": "2026-12-26",
             "ga4": {
               "date": "2026-12-26",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.471Z",
               "final": false,
               "sessions": {
                 "value": 87,
@@ -2673,7 +2673,7 @@
             "gsc": null,
             "cf": {
               "date": "2026-12-26",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.471Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5400,
@@ -2705,7 +2705,7 @@
             "date": "2026-12-25",
             "ga4": {
               "date": "2026-12-25",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": false,
               "sessions": {
                 "value": 128,
@@ -2753,7 +2753,7 @@
             "gsc": null,
             "cf": {
               "date": "2026-12-25",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5670,
@@ -2785,7 +2785,7 @@
             "date": "2026-12-24",
             "ga4": {
               "date": "2026-12-24",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 114,
@@ -2832,7 +2832,7 @@
             },
             "gsc": {
               "date": "2026-12-24",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 27,
                 "dod": -21,
@@ -2860,7 +2860,7 @@
             },
             "cf": {
               "date": "2026-12-24",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5280,
@@ -2892,7 +2892,7 @@
             "date": "2026-12-23",
             "ga4": {
               "date": "2026-12-23",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 123,
@@ -2939,7 +2939,7 @@
             },
             "gsc": {
               "date": "2026-12-23",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 54,
                 "dod": 6,
@@ -2967,7 +2967,7 @@
             },
             "cf": {
               "date": "2026-12-23",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5580,
@@ -2999,7 +2999,7 @@
             "date": "2026-12-22",
             "ga4": {
               "date": "2026-12-22",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 105,
@@ -3046,7 +3046,7 @@
             },
             "gsc": {
               "date": "2026-12-22",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 37,
                 "dod": -11,
@@ -3074,7 +3074,7 @@
             },
             "cf": {
               "date": "2026-12-22",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5070,
@@ -3106,7 +3106,7 @@
             "date": "2026-12-21",
             "ga4": {
               "date": "2026-12-21",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 123,
@@ -3153,7 +3153,7 @@
             },
             "gsc": {
               "date": "2026-12-21",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 51,
                 "dod": 3,
@@ -3181,7 +3181,7 @@
             },
             "cf": {
               "date": "2026-12-21",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5490,
@@ -3213,7 +3213,7 @@
             "date": "2026-12-20",
             "ga4": {
               "date": "2026-12-20",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 133,
@@ -3260,7 +3260,7 @@
             },
             "gsc": {
               "date": "2026-12-20",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 62,
                 "dod": 14,
@@ -3288,7 +3288,7 @@
             },
             "cf": {
               "date": "2026-12-20",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5820,
@@ -3320,7 +3320,7 @@
             "date": "2026-12-19",
             "ga4": {
               "date": "2026-12-19",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 118,
@@ -3367,7 +3367,7 @@
             },
             "gsc": {
               "date": "2026-12-19",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 48,
                 "dod": 0,
@@ -3395,7 +3395,7 @@
             },
             "cf": {
               "date": "2026-12-19",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5400,
@@ -3427,7 +3427,7 @@
             "date": "2026-12-18",
             "ga4": {
               "date": "2026-12-18",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 126,
@@ -3474,7 +3474,7 @@
             },
             "gsc": {
               "date": "2026-12-18",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 57,
                 "dod": 9,
@@ -3502,7 +3502,7 @@
             },
             "cf": {
               "date": "2026-12-18",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5670,
@@ -3534,7 +3534,7 @@
             "date": "2026-12-17",
             "ga4": {
               "date": "2026-12-17",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 112,
@@ -3581,7 +3581,7 @@
             },
             "gsc": {
               "date": "2026-12-17",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 44,
                 "dod": -4,
@@ -3609,7 +3609,7 @@
             },
             "cf": {
               "date": "2026-12-17",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5280,
@@ -3641,7 +3641,7 @@
             "date": "2026-12-16",
             "ga4": {
               "date": "2026-12-16",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 126,
@@ -3688,7 +3688,7 @@
             },
             "gsc": {
               "date": "2026-12-16",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 54,
                 "dod": 6,
@@ -3716,7 +3716,7 @@
             },
             "cf": {
               "date": "2026-12-16",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5580,
@@ -3748,7 +3748,7 @@
             "date": "2026-12-15",
             "ga4": {
               "date": "2026-12-15",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 108,
@@ -3795,7 +3795,7 @@
             },
             "gsc": {
               "date": "2026-12-15",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 37,
                 "dod": -11,
@@ -3823,7 +3823,7 @@
             },
             "cf": {
               "date": "2026-12-15",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5070,
@@ -3855,7 +3855,7 @@
             "date": "2026-12-14",
             "ga4": {
               "date": "2026-12-14",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 121,
@@ -3902,7 +3902,7 @@
             },
             "gsc": {
               "date": "2026-12-14",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 51,
                 "dod": 3,
@@ -3930,7 +3930,7 @@
             },
             "cf": {
               "date": "2026-12-14",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5490,
@@ -3962,7 +3962,7 @@
             "date": "2026-12-13",
             "ga4": {
               "date": "2026-12-13",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 131,
@@ -4009,7 +4009,7 @@
             },
             "gsc": {
               "date": "2026-12-13",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 62,
                 "dod": 14,
@@ -4037,7 +4037,7 @@
             },
             "cf": {
               "date": "2026-12-13",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5820,
@@ -4069,7 +4069,7 @@
             "date": "2026-12-12",
             "ga4": {
               "date": "2026-12-12",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 116,
@@ -4116,7 +4116,7 @@
             },
             "gsc": {
               "date": "2026-12-12",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 48,
                 "dod": 0,
@@ -4144,7 +4144,7 @@
             },
             "cf": {
               "date": "2026-12-12",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5400,
@@ -4176,7 +4176,7 @@
             "date": "2026-12-11",
             "ga4": {
               "date": "2026-12-11",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 129,
@@ -4223,7 +4223,7 @@
             },
             "gsc": {
               "date": "2026-12-11",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 57,
                 "dod": 9,
@@ -4251,7 +4251,7 @@
             },
             "cf": {
               "date": "2026-12-11",
-              "pulled_at": "2026-12-27T19:00:09.847Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5670,
@@ -4283,7 +4283,7 @@
             "date": "2026-12-10",
             "ga4": {
               "date": "2026-12-10",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 115,
@@ -4330,7 +4330,7 @@
             },
             "gsc": {
               "date": "2026-12-10",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 44,
                 "dod": -4,
@@ -4358,7 +4358,7 @@
             },
             "cf": {
               "date": "2026-12-10",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5280,
@@ -4390,7 +4390,7 @@
             "date": "2026-12-09",
             "ga4": {
               "date": "2026-12-09",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 124,
@@ -4437,7 +4437,7 @@
             },
             "gsc": {
               "date": "2026-12-09",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 54,
                 "dod": 6,
@@ -4465,7 +4465,7 @@
             },
             "cf": {
               "date": "2026-12-09",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5580,
@@ -4497,7 +4497,7 @@
             "date": "2026-12-08",
             "ga4": {
               "date": "2026-12-08",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 106,
@@ -4544,7 +4544,7 @@
             },
             "gsc": {
               "date": "2026-12-08",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 37,
                 "dod": -11,
@@ -4572,7 +4572,7 @@
             },
             "cf": {
               "date": "2026-12-08",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5070,
@@ -4604,7 +4604,7 @@
             "date": "2026-12-07",
             "ga4": {
               "date": "2026-12-07",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 119,
@@ -4651,7 +4651,7 @@
             },
             "gsc": {
               "date": "2026-12-07",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 51,
                 "dod": 3,
@@ -4679,7 +4679,7 @@
             },
             "cf": {
               "date": "2026-12-07",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5490,
@@ -4711,7 +4711,7 @@
             "date": "2026-12-06",
             "ga4": {
               "date": "2026-12-06",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 134,
@@ -4758,7 +4758,7 @@
             },
             "gsc": {
               "date": "2026-12-06",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 62,
                 "dod": 14,
@@ -4786,7 +4786,7 @@
             },
             "cf": {
               "date": "2026-12-06",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5820,
@@ -4818,7 +4818,7 @@
             "date": "2026-12-05",
             "ga4": {
               "date": "2026-12-05",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 119,
@@ -4865,7 +4865,7 @@
             },
             "gsc": {
               "date": "2026-12-05",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 48,
                 "dod": 0,
@@ -4893,7 +4893,7 @@
             },
             "cf": {
               "date": "2026-12-05",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5400,
@@ -4925,7 +4925,7 @@
             "date": "2026-12-04",
             "ga4": {
               "date": "2026-12-04",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 127,
@@ -4972,7 +4972,7 @@
             },
             "gsc": {
               "date": "2026-12-04",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 57,
                 "dod": 9,
@@ -5000,7 +5000,7 @@
             },
             "cf": {
               "date": "2026-12-04",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5670,
@@ -5032,7 +5032,7 @@
             "date": "2026-12-03",
             "ga4": {
               "date": "2026-12-03",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 113,
@@ -5079,7 +5079,7 @@
             },
             "gsc": {
               "date": "2026-12-03",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 44,
                 "dod": -4,
@@ -5107,7 +5107,7 @@
             },
             "cf": {
               "date": "2026-12-03",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5280,
@@ -5139,7 +5139,7 @@
             "date": "2026-12-02",
             "ga4": {
               "date": "2026-12-02",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 122,
@@ -5186,7 +5186,7 @@
             },
             "gsc": {
               "date": "2026-12-02",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 54,
                 "dod": 6,
@@ -5214,7 +5214,7 @@
             },
             "cf": {
               "date": "2026-12-02",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5580,
@@ -5246,7 +5246,7 @@
             "date": "2026-12-01",
             "ga4": {
               "date": "2026-12-01",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 109,
@@ -5293,7 +5293,7 @@
             },
             "gsc": {
               "date": "2026-12-01",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 37,
                 "dod": -11,
@@ -5321,7 +5321,7 @@
             },
             "cf": {
               "date": "2026-12-01",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5070,
@@ -5353,7 +5353,7 @@
             "date": "2026-11-30",
             "ga4": {
               "date": "2026-11-30",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 122,
@@ -5400,7 +5400,7 @@
             },
             "gsc": {
               "date": "2026-11-30",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 51,
                 "dod": 3,
@@ -5428,7 +5428,7 @@
             },
             "cf": {
               "date": "2026-11-30",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5490,
@@ -5460,7 +5460,7 @@
             "date": "2026-11-29",
             "ga4": {
               "date": "2026-11-29",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "final": true,
               "sessions": {
                 "value": 132,
@@ -5507,7 +5507,7 @@
             },
             "gsc": {
               "date": "2026-11-29",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "clicks": {
                 "value": 62,
                 "dod": 14,
@@ -5535,7 +5535,7 @@
             },
             "cf": {
               "date": "2026-11-29",
-              "pulled_at": "2026-12-27T19:00:09.848Z",
+              "pulled_at": "2026-12-27T19:50:40.472Z",
               "day_basis": "UTC",
               "requests": {
                 "value": 5820,
@@ -5812,7 +5812,7 @@
     },
     "wss_ap": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.848Z",
+      "updated_at": "2026-12-27T19:50:40.472Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -5949,7 +5949,7 @@
     },
     "wss_invoices": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.848Z",
+      "updated_at": "2026-12-27T19:50:40.472Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -6094,7 +6094,7 @@
     },
     "wss_gm": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.848Z",
+      "updated_at": "2026-12-27T19:50:40.472Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -6200,7 +6200,7 @@
     },
     "wss_tape": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.848Z",
+      "updated_at": "2026-12-27T19:50:40.472Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -6223,7 +6223,7 @@
         ],
         "items": [
           {
-            "ts": "2026-12-27T18:42:09.848Z",
+            "ts": "2026-12-27T19:32:40.472Z",
             "time_ct": "15:42",
             "actor": "Rae",
             "action": "ticket_update",
@@ -6235,7 +6235,7 @@
             "evt": "mk1a2b"
           },
           {
-            "ts": "2026-12-27T18:05:09.848Z",
+            "ts": "2026-12-27T18:55:40.472Z",
             "time_ct": "15:05",
             "actor": "Kit",
             "action": "readiness",
@@ -6247,7 +6247,7 @@
             "evt": "mk3c4d"
           },
           {
-            "ts": "2026-12-27T17:57:09.848Z",
+            "ts": "2026-12-27T18:47:40.472Z",
             "time_ct": "14:57",
             "actor": "Rae",
             "action": "ticket_update",
@@ -6259,7 +6259,7 @@
             "evt": "mk5e6f"
           },
           {
-            "ts": "2026-12-27T16:30:09.848Z",
+            "ts": "2026-12-27T17:20:40.472Z",
             "time_ct": "13:30",
             "actor": "Odis",
             "action": "lead_update",
@@ -6271,7 +6271,7 @@
             "evt": "mk7g8h"
           },
           {
-            "ts": "2026-12-27T15:41:09.848Z",
+            "ts": "2026-12-27T16:31:40.472Z",
             "time_ct": "12:41",
             "actor": "Kit",
             "action": "ticket_update",
@@ -6283,7 +6283,7 @@
             "evt": "mk9i0j"
           },
           {
-            "ts": "2026-12-27T14:27:09.848Z",
+            "ts": "2026-12-27T15:17:40.472Z",
             "time_ct": "11:27",
             "actor": "Rae",
             "action": "ticket_close",
@@ -6295,7 +6295,7 @@
             "evt": "mkak1l"
           },
           {
-            "ts": "2026-12-27T13:58:09.848Z",
+            "ts": "2026-12-27T14:48:40.472Z",
             "time_ct": "10:58",
             "actor": "Odis",
             "action": "readiness",
@@ -6307,7 +6307,7 @@
             "evt": "mkbm2n"
           },
           {
-            "ts": "2026-12-27T13:12:09.848Z",
+            "ts": "2026-12-27T14:02:40.472Z",
             "time_ct": "10:12",
             "actor": "Kit",
             "action": "ticket_update",
@@ -6319,7 +6319,7 @@
             "evt": "mkco3p"
           },
           {
-            "ts": "2026-12-27T12:44:09.848Z",
+            "ts": "2026-12-27T13:34:40.472Z",
             "time_ct": "09:44",
             "actor": "Rae",
             "action": "lead_update",
@@ -6331,7 +6331,7 @@
             "evt": "mkdq4r"
           },
           {
-            "ts": "2026-12-27T12:03:09.848Z",
+            "ts": "2026-12-27T12:53:40.472Z",
             "time_ct": "09:03",
             "actor": "Odis",
             "action": "ticket_update",
@@ -6343,7 +6343,7 @@
             "evt": "mkes5t"
           },
           {
-            "ts": "2026-12-27T11:16:09.848Z",
+            "ts": "2026-12-27T12:06:40.472Z",
             "time_ct": "08:16",
             "actor": "Kit",
             "action": "ticket_open",
@@ -6355,7 +6355,7 @@
             "evt": "mkfu6v"
           },
           {
-            "ts": "2026-12-27T10:52:09.848Z",
+            "ts": "2026-12-27T11:42:40.472Z",
             "time_ct": "07:52",
             "actor": "Rae",
             "action": "other",
@@ -6391,13 +6391,13 @@
     },
     "cards": {
       "band": "HOURLY",
-      "updated_at": "2026-12-27T19:00:09.848Z",
+      "updated_at": "2026-12-27T19:50:40.473Z",
       "status": "ok",
       "error": null,
       "data": {
         "watch": null,
         "shop": {
-          "updated_at": "2026-12-27T18:38:09.848Z",
+          "updated_at": "2026-12-27T19:28:40.472Z",
           "seller": "mock_storefront",
           "active": 4,
           "calls": 1,
@@ -6468,7 +6468,7 @@
         },
         "shop_footer": "Active listings and sold-detection. Watchers and pending offers live in the eBay app — see C6.",
         "pc": {
-          "updated_at": "2026-12-27T18:42:09.848Z",
+          "updated_at": "2026-12-27T19:32:40.472Z",
           "players": 26,
           "calls": 121,
           "total_found": 108,
@@ -6579,8 +6579,8 @@
               "price": 920,
               "ship": 15,
               "all_in": 935,
-              "ends_ct": "2026-12-27T13:40",
-              "ends_utc": "2026-12-27T19:40:00.000Z",
+              "ends_ct": "2026-12-27T14:30",
+              "ends_utc": "2026-12-27T20:30:00.000Z",
               "seller": "bayfield_auctions",
               "seller_fb": 5310,
               "listed": "2026-12-21",
@@ -6615,7 +6615,7 @@
         },
         "pc_footer": "No book, no gate — a bookend is one of one by definition. Price is yours to judge.",
         "keep": {
-          "updated_at": "2026-12-27T18:35:09.848Z",
+          "updated_at": "2026-12-27T19:25:40.473Z",
           "count": 5,
           "basis_total": 705,
           "book_total": 705,
@@ -6724,7 +6724,7 @@
     },
     "newsstand": {
       "band": "HOURLY",
-      "updated_at": "2026-12-27T18:37:09.849Z",
+      "updated_at": "2026-12-27T19:27:40.473Z",
       "status": "ok",
       "error": null,
       "data": {
@@ -6737,7 +6737,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-27T18:55:09.849Z"
+            "published_at": "2026-12-27T19:45:40.473Z"
           },
           {
             "title": "The Lakeshore Current take the conference opener in overtime",
@@ -6747,7 +6747,7 @@
             "lens": null,
             "category": "Local Sports",
             "emoji": "🏟️",
-            "published_at": "2026-12-27T18:54:09.849Z"
+            "published_at": "2026-12-27T19:44:40.473Z"
           },
           {
             "title": "A fictional committee clears its first procedural hurdle",
@@ -6757,7 +6757,7 @@
             "lens": null,
             "category": "National Politics",
             "emoji": "🏛️",
-            "published_at": "2026-12-27T18:51:09.849Z"
+            "published_at": "2026-12-27T19:41:40.473Z"
           },
           {
             "title": "Small-shop automation is getting cheap faster than expected",
@@ -6767,7 +6767,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-27T18:47:09.849Z"
+            "published_at": "2026-12-27T19:37:40.473Z"
           },
           {
             "title": "A slow argument for keeping one analog habit",
@@ -6777,7 +6777,7 @@
             "lens": null,
             "category": null,
             "emoji": null,
-            "published_at": "2026-12-27T18:19:09.849Z"
+            "published_at": "2026-12-27T19:09:40.473Z"
           },
           {
             "title": "Regional freight rates flatten after a long climb",
@@ -6787,7 +6787,7 @@
             "lens": null,
             "category": "Business",
             "emoji": "💼",
-            "published_at": "2026-12-27T18:41:09.849Z"
+            "published_at": "2026-12-27T19:31:40.473Z"
           },
           {
             "title": "The invented index closes flat for a fourth straight week",
@@ -6797,7 +6797,7 @@
             "lens": null,
             "category": "Markets",
             "emoji": "📈",
-            "published_at": "2026-12-27T18:34:09.849Z"
+            "published_at": "2026-12-27T19:24:40.473Z"
           },
           {
             "title": "A fictional second-division side goes down to ten and wins anyway",
@@ -6807,7 +6807,7 @@
             "lens": null,
             "category": "Soccer",
             "emoji": "⚽",
-            "published_at": "2026-12-27T18:25:09.849Z"
+            "published_at": "2026-12-27T19:15:40.473Z"
           },
           {
             "title": "An invented survey finds rather less than the press release claimed",
@@ -6817,7 +6817,7 @@
             "lens": null,
             "category": "Science",
             "emoji": "🔬",
-            "published_at": "2026-12-27T18:15:09.849Z"
+            "published_at": "2026-12-27T19:05:40.473Z"
           },
           {
             "title": "An invented launch window slips a fortnight for weather",
@@ -6827,7 +6827,7 @@
             "lens": null,
             "category": "Space",
             "emoji": "🚀",
-            "published_at": "2026-12-27T18:03:09.849Z"
+            "published_at": "2026-12-27T18:53:40.473Z"
           },
           {
             "title": "An invented studio delays its sequel into next autumn",
@@ -6837,7 +6837,7 @@
             "lens": null,
             "category": "Gaming",
             "emoji": "🎮",
-            "published_at": "2026-12-27T17:50:09.849Z"
+            "published_at": "2026-12-27T18:40:40.473Z"
           },
           {
             "title": "An invented novelist finishes a trilogy eleven years late",
@@ -6847,7 +6847,7 @@
             "lens": null,
             "category": "Books",
             "emoji": "📚",
-            "published_at": "2026-12-27T17:36:09.849Z"
+            "published_at": "2026-12-27T18:26:40.473Z"
           },
           {
             "title": "An invented auction house sells a filing cabinet for rather too much",
@@ -6867,7 +6867,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-27T17:03:09.849Z"
+            "published_at": "2026-12-27T17:53:40.473Z"
           },
           {
             "title": "Granite City Foremen lose their starting keeper for the season",
@@ -6877,7 +6877,7 @@
             "lens": null,
             "category": "Local Sports",
             "emoji": "🏟️",
-            "published_at": "2026-12-27T16:44:09.849Z"
+            "published_at": "2026-12-27T17:34:40.473Z"
           },
           {
             "title": "The invented appropriations bill stalls over a single line item",
@@ -6887,7 +6887,7 @@
             "lens": null,
             "category": "National Politics",
             "emoji": "🏛️",
-            "published_at": "2026-12-27T16:24:09.849Z"
+            "published_at": "2026-12-27T17:14:40.473Z"
           },
           {
             "title": "An invented file format ships a release nobody asked for",
@@ -6897,7 +6897,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-27T16:03:09.849Z"
+            "published_at": "2026-12-27T16:53:40.473Z"
           },
           {
             "title": "An invented equipment dealer opens a third branch on a hunch",
@@ -6907,7 +6907,7 @@
             "lens": null,
             "category": "Business",
             "emoji": "💼",
-            "published_at": "2026-12-27T15:41:09.849Z"
+            "published_at": "2026-12-27T16:31:40.473Z"
           },
           {
             "title": "A fictional commodity gives back a month in an afternoon",
@@ -6917,7 +6917,7 @@
             "lens": null,
             "category": "Markets",
             "emoji": "📈",
-            "published_at": "2026-12-27T15:17:09.849Z"
+            "published_at": "2026-12-27T16:07:40.473Z"
           },
           {
             "title": "The invented cup holders is decided by a goal in the ninth minute of added time",
@@ -6927,7 +6927,7 @@
             "lens": null,
             "category": "Soccer",
             "emoji": "⚽",
-            "published_at": "2026-12-27T14:52:09.849Z"
+            "published_at": "2026-12-27T15:42:40.473Z"
           },
           {
             "title": "A made-up replication attempt holds up on the third try",
@@ -6937,7 +6937,7 @@
             "lens": null,
             "category": "Science",
             "emoji": "🔬",
-            "published_at": "2026-12-27T14:26:09.849Z"
+            "published_at": "2026-12-27T15:16:40.473Z"
           },
           {
             "title": "A fictional lander phones home a day late",
@@ -6947,7 +6947,7 @@
             "lens": null,
             "category": "Space",
             "emoji": "🚀",
-            "published_at": "2026-12-27T13:59:09.849Z"
+            "published_at": "2026-12-27T14:49:40.473Z"
           },
           {
             "title": "A made-up remaster runs better on the old hardware",
@@ -6957,7 +6957,7 @@
             "lens": null,
             "category": "Gaming",
             "emoji": "🎮",
-            "published_at": "2026-12-27T13:30:09.849Z"
+            "published_at": "2026-12-27T14:20:40.473Z"
           },
           {
             "title": "A made-up translation is better than the original and says so",
@@ -6967,7 +6967,7 @@
             "lens": null,
             "category": "Books",
             "emoji": "📚",
-            "published_at": "2026-12-27T13:00:09.849Z"
+            "published_at": "2026-12-27T13:50:40.473Z"
           },
           {
             "title": "A made-up hobbyist catalogues nine thousand bottle caps",
@@ -6977,7 +6977,7 @@
             "lens": null,
             "category": "Odd Lots",
             "emoji": "🎩",
-            "published_at": "2026-12-27T12:28:09.849Z"
+            "published_at": "2026-12-27T13:18:40.473Z"
           },
           {
             "title": "The fictional water utility signs off on a roundabout nobody wanted",
@@ -6987,7 +6987,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-27T11:56:09.849Z"
+            "published_at": "2026-12-27T12:46:40.473Z"
           },
           {
             "title": "Cedar Valley Drays name a first-year head coach",
@@ -6997,7 +6997,7 @@
             "lens": null,
             "category": "Local Sports",
             "emoji": "🏟️",
-            "published_at": "2026-12-27T11:22:09.849Z"
+            "published_at": "2026-12-27T12:12:40.473Z"
           },
           {
             "title": "An imaginary caucus gets a markup date at last",
@@ -7007,7 +7007,7 @@
             "lens": null,
             "category": "National Politics",
             "emoji": "🏛️",
-            "published_at": "2026-12-27T10:47:09.849Z"
+            "published_at": "2026-12-27T11:37:40.473Z"
           },
           {
             "title": "A made-up scheduling library drops support for a decade-old runtime",
@@ -7017,7 +7017,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-27T10:11:09.849Z"
+            "published_at": "2026-12-27T11:01:40.473Z"
           },
           {
             "title": "The made-up parts distributor loses its largest account to a rival",
@@ -7027,7 +7027,7 @@
             "lens": null,
             "category": "Business",
             "emoji": "💼",
-            "published_at": "2026-12-27T09:33:09.849Z"
+            "published_at": "2026-12-27T10:23:40.473Z"
           },
           {
             "title": "The pretend bond desk finds a floor nobody trusts",
@@ -7037,7 +7037,7 @@
             "lens": null,
             "category": "Markets",
             "emoji": "📈",
-            "published_at": "2026-12-27T08:54:09.849Z"
+            "published_at": "2026-12-27T09:44:40.473Z"
           },
           {
             "title": "An imaginary promotion chase ends goalless and nobody minds",
@@ -7047,7 +7047,7 @@
             "lens": null,
             "category": "Soccer",
             "emoji": "⚽",
-            "published_at": "2026-12-27T08:14:09.849Z"
+            "published_at": "2026-12-27T09:04:40.473Z"
           },
           {
             "title": "The fictional field station loses a decade of data to a bad tape",
@@ -7057,7 +7057,7 @@
             "lens": null,
             "category": "Science",
             "emoji": "🔬",
-            "published_at": "2026-12-27T07:33:09.849Z"
+            "published_at": "2026-12-27T08:23:40.473Z"
           },
           {
             "title": "The made-up ground station is retired after outliving its brief by years",
@@ -7067,7 +7067,7 @@
             "lens": null,
             "category": "Space",
             "emoji": "🚀",
-            "published_at": "2026-12-27T06:51:09.849Z"
+            "published_at": "2026-12-27T07:41:40.473Z"
           },
           {
             "title": "The fictional handheld cuts its entry fee in half",
@@ -7077,7 +7077,7 @@
             "lens": null,
             "category": "Gaming",
             "emoji": "🎮",
-            "published_at": "2026-12-27T06:07:09.849Z"
+            "published_at": "2026-12-27T06:57:40.473Z"
           },
           {
             "title": "The fictional prize jury shortlists nothing anyone expected",
@@ -7097,7 +7097,7 @@
             "lens": null,
             "category": "Odd Lots",
             "emoji": "🎩",
-            "published_at": "2026-12-27T04:37:09.849Z"
+            "published_at": "2026-12-27T05:27:40.473Z"
           },
           {
             "title": "Mock County planners delays the budget vote a third time",
@@ -7107,7 +7107,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-27T03:49:09.849Z"
+            "published_at": "2026-12-27T04:39:40.473Z"
           },
           {
             "title": "North Pike Sentinels move their home dates to the new turf",
@@ -7117,7 +7117,7 @@
             "lens": null,
             "category": "Local Sports",
             "emoji": "🏟️",
-            "published_at": "2026-12-27T03:01:09.849Z"
+            "published_at": "2026-12-27T03:51:40.473Z"
           },
           {
             "title": "The made-up rules panel loses two votes it was counting on",
@@ -7127,7 +7127,7 @@
             "lens": null,
             "category": "National Politics",
             "emoji": "🏛️",
-            "published_at": "2026-12-27T02:11:09.849Z"
+            "published_at": "2026-12-27T03:01:40.473Z"
           },
           {
             "title": "The fictional standards group wins an argument it started in 2019",
@@ -7137,7 +7137,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-27T01:21:09.849Z"
+            "published_at": "2026-12-27T02:11:40.473Z"
           },
           {
             "title": "A fictional leasing arm raises prices and says so plainly",
@@ -7147,7 +7147,7 @@
             "lens": null,
             "category": "Business",
             "emoji": "💼",
-            "published_at": "2026-12-27T00:29:09.849Z"
+            "published_at": "2026-12-27T01:19:40.473Z"
           },
           {
             "title": "An imaginary sector fund is being read as the top rather than a pause",
@@ -7157,7 +7157,7 @@
             "lens": null,
             "category": "Markets",
             "emoji": "📈",
-            "published_at": "2026-12-26T23:35:09.849Z"
+            "published_at": "2026-12-27T00:25:40.473Z"
           },
           {
             "title": "The made-up derby gets a replay after a floodlight failure",
@@ -7167,7 +7167,7 @@
             "lens": null,
             "category": "Soccer",
             "emoji": "⚽",
-            "published_at": "2026-12-26T22:41:09.849Z"
+            "published_at": "2026-12-26T23:31:40.473Z"
           },
           {
             "title": "An imaginary instrument is cheaper than the thing it replaces",
@@ -7177,7 +7177,7 @@
             "lens": null,
             "category": "Science",
             "emoji": "🔬",
-            "published_at": "2026-12-26T21:46:09.849Z"
+            "published_at": "2026-12-26T22:36:40.473Z"
           },
           {
             "title": "An imaginary constellation operator files for a hundred more slots",
@@ -7187,7 +7187,7 @@
             "lens": null,
             "category": "Space",
             "emoji": "🚀",
-            "published_at": "2026-12-26T20:49:09.849Z"
+            "published_at": "2026-12-26T21:39:40.473Z"
           },
           {
             "title": "An imaginary tournament ships without the mode it advertised",
@@ -7197,7 +7197,7 @@
             "lens": null,
             "category": "Gaming",
             "emoji": "🎮",
-            "published_at": "2026-12-26T19:51:09.849Z"
+            "published_at": "2026-12-26T20:41:40.473Z"
           },
           {
             "title": "An imaginary backlist outsells the new releases again",
@@ -7207,7 +7207,7 @@
             "lens": null,
             "category": "Books",
             "emoji": "📚",
-            "published_at": "2026-12-26T18:52:09.849Z"
+            "published_at": "2026-12-26T19:42:40.473Z"
           },
           {
             "title": "An imaginary estate sale goes to a single bidder in four minutes",
@@ -7217,7 +7217,7 @@
             "lens": null,
             "category": "Odd Lots",
             "emoji": "🎩",
-            "published_at": "2026-12-26T17:52:09.849Z"
+            "published_at": "2026-12-26T18:42:40.473Z"
           },
           {
             "title": "An imaginary school district buys the old mill site for a dollar",
@@ -7227,7 +7227,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-26T16:51:09.849Z"
+            "published_at": "2026-12-26T17:41:40.473Z"
           },
           {
             "title": "Foundry Ironsides run their unbeaten streak to nine",
@@ -7237,7 +7237,7 @@
             "lens": null,
             "category": "Local Sports",
             "emoji": "🏟️",
-            "published_at": "2026-12-26T15:48:09.849Z"
+            "published_at": "2026-12-26T16:38:40.473Z"
           },
           {
             "title": "A nonexistent working group is rewritten a fourth time",
@@ -7247,7 +7247,7 @@
             "lens": null,
             "category": "National Politics",
             "emoji": "🏛️",
-            "published_at": "2026-12-26T14:44:09.849Z"
+            "published_at": "2026-12-26T15:34:40.473Z"
           },
           {
             "title": "An imaginary handset maker quietly doubles its storage tier",
@@ -7257,7 +7257,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-26T13:40:09.849Z"
+            "published_at": "2026-12-26T14:30:40.473Z"
           },
           {
             "title": "Nowhere Logistics buys back a warehouse it sold in 2021",
@@ -7267,7 +7267,7 @@
             "lens": null,
             "category": "Business",
             "emoji": "💼",
-            "published_at": "2026-12-26T12:34:09.849Z"
+            "published_at": "2026-12-26T13:24:40.473Z"
           },
           {
             "title": "Made-up spot pricing ends the quarter roughly where it started",
@@ -7277,7 +7277,7 @@
             "lens": null,
             "category": "Markets",
             "emoji": "📈",
-            "published_at": "2026-12-26T11:26:09.849Z"
+            "published_at": "2026-12-26T12:16:40.473Z"
           },
           {
             "title": "A pretend academy graduate signs for a fee that is also invented",
@@ -7287,7 +7287,7 @@
             "lens": null,
             "category": "Soccer",
             "emoji": "⚽",
-            "published_at": "2026-12-26T10:18:09.849Z"
+            "published_at": "2026-12-26T11:08:40.473Z"
           },
           {
             "title": "A pretend long-run study reaches its twentieth year quietly",
@@ -7297,7 +7297,7 @@
             "lens": null,
             "category": "Science",
             "emoji": "🔬",
-            "published_at": "2026-12-26T09:09:09.849Z"
+            "published_at": "2026-12-26T09:59:40.473Z"
           },
           {
             "title": "A pretend sample return comes back with less than hoped",
@@ -7307,7 +7307,7 @@
             "lens": null,
             "category": "Space",
             "emoji": "🚀",
-            "published_at": "2026-12-26T07:58:09.849Z"
+            "published_at": "2026-12-26T08:48:40.473Z"
           },
           {
             "title": "A pretend early-access title quietly becomes the best-selling thing they make",
@@ -7327,7 +7327,7 @@
             "lens": null,
             "category": "Books",
             "emoji": "📚",
-            "published_at": "2026-12-26T05:34:09.849Z"
+            "published_at": "2026-12-26T06:24:40.473Z"
           },
           {
             "title": "A pretend collector gives the lot away rather than split it",
@@ -7337,7 +7337,7 @@
             "lens": null,
             "category": "Odd Lots",
             "emoji": "🎩",
-            "published_at": "2026-12-26T04:20:09.849Z"
+            "published_at": "2026-12-26T05:10:40.473Z"
           },
           {
             "title": "The invented county board puts the levy question back on the ballot",
@@ -7347,7 +7347,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-26T03:05:09.849Z"
+            "published_at": "2026-12-26T03:55:40.473Z"
           },
           {
             "title": "The Lakeshore Current lose their starting keeper for the season",
@@ -7357,7 +7357,7 @@
             "lens": null,
             "category": "Local Sports",
             "emoji": "🏟️",
-            "published_at": "2026-12-26T01:48:09.849Z"
+            "published_at": "2026-12-26T02:38:40.473Z"
           },
           {
             "title": "A fictional committee stalls over a single line item",
@@ -7367,7 +7367,7 @@
             "lens": null,
             "category": "National Politics",
             "emoji": "🏛️",
-            "published_at": "2026-12-26T00:31:09.849Z"
+            "published_at": "2026-12-26T01:21:40.473Z"
           },
           {
             "title": "Small-shop automation ships a release nobody asked for",
@@ -7377,7 +7377,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-25T23:12:09.849Z"
+            "published_at": "2026-12-26T00:02:40.473Z"
           },
           {
             "title": "Regional freight rates opens a third branch on a hunch",
@@ -7387,7 +7387,7 @@
             "lens": null,
             "category": "Business",
             "emoji": "💼",
-            "published_at": "2026-12-25T21:53:09.849Z"
+            "published_at": "2026-12-25T22:43:40.473Z"
           },
           {
             "title": "The invented index gives back a month in an afternoon",
@@ -7397,7 +7397,7 @@
             "lens": null,
             "category": "Markets",
             "emoji": "📈",
-            "published_at": "2026-12-25T20:32:09.849Z"
+            "published_at": "2026-12-25T21:22:40.473Z"
           },
           {
             "title": "A fictional second-division side is decided by a goal in the ninth minute of added time",
@@ -7407,7 +7407,7 @@
             "lens": null,
             "category": "Soccer",
             "emoji": "⚽",
-            "published_at": "2026-12-25T19:10:09.849Z"
+            "published_at": "2026-12-25T20:00:40.473Z"
           },
           {
             "title": "An invented survey holds up on the third try",
@@ -7417,7 +7417,7 @@
             "lens": null,
             "category": "Science",
             "emoji": "🔬",
-            "published_at": "2026-12-25T17:47:09.849Z"
+            "published_at": "2026-12-25T18:37:40.473Z"
           },
           {
             "title": "An invented launch window phones home a day late",
@@ -7427,7 +7427,7 @@
             "lens": null,
             "category": "Space",
             "emoji": "🚀",
-            "published_at": "2026-12-25T16:23:09.849Z"
+            "published_at": "2026-12-25T17:13:40.473Z"
           },
           {
             "title": "An invented studio runs better on the old hardware",
@@ -7437,7 +7437,7 @@
             "lens": null,
             "category": "Gaming",
             "emoji": "🎮",
-            "published_at": "2026-12-25T14:57:09.849Z"
+            "published_at": "2026-12-25T15:47:40.473Z"
           },
           {
             "title": "An invented novelist is better than the original and says so",
@@ -7447,7 +7447,7 @@
             "lens": null,
             "category": "Books",
             "emoji": "📚",
-            "published_at": "2026-12-25T13:31:09.849Z"
+            "published_at": "2026-12-25T14:21:40.473Z"
           },
           {
             "title": "An invented auction house catalogues nine thousand bottle caps",
@@ -7457,7 +7457,7 @@
             "lens": null,
             "category": "Odd Lots",
             "emoji": "🎩",
-            "published_at": "2026-12-25T12:04:09.849Z"
+            "published_at": "2026-12-25T12:54:40.473Z"
           },
           {
             "title": "A made-up village committee signs off on a roundabout nobody wanted",
@@ -7467,7 +7467,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-25T10:35:09.849Z"
+            "published_at": "2026-12-25T11:25:40.473Z"
           },
           {
             "title": "Granite City Foremen name a first-year head coach",
@@ -7477,7 +7477,7 @@
             "lens": null,
             "category": "Local Sports",
             "emoji": "🏟️",
-            "published_at": "2026-12-25T09:05:09.849Z"
+            "published_at": "2026-12-25T09:55:40.473Z"
           },
           {
             "title": "The invented appropriations bill gets a markup date at last",
@@ -7487,7 +7487,7 @@
             "lens": null,
             "category": "National Politics",
             "emoji": "🏛️",
-            "published_at": "2026-12-25T07:34:09.849Z"
+            "published_at": "2026-12-25T08:24:40.473Z"
           },
           {
             "title": "An invented file format drops support for a decade-old runtime",
@@ -7497,7 +7497,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-25T06:02:09.849Z"
+            "published_at": "2026-12-25T06:52:40.473Z"
           },
           {
             "title": "An invented equipment dealer loses its largest account to a rival",
@@ -7507,7 +7507,7 @@
             "lens": null,
             "category": "Business",
             "emoji": "💼",
-            "published_at": "2026-12-25T04:29:09.849Z"
+            "published_at": "2026-12-25T05:19:40.473Z"
           },
           {
             "title": "A fictional commodity finds a floor nobody trusts",
@@ -7517,7 +7517,7 @@
             "lens": null,
             "category": "Markets",
             "emoji": "📈",
-            "published_at": "2026-12-25T02:55:09.849Z"
+            "published_at": "2026-12-25T03:45:40.473Z"
           },
           {
             "title": "The invented cup holders ends goalless and nobody minds",
@@ -7527,7 +7527,7 @@
             "lens": null,
             "category": "Soccer",
             "emoji": "⚽",
-            "published_at": "2026-12-25T01:20:09.849Z"
+            "published_at": "2026-12-25T02:10:40.473Z"
           },
           {
             "title": "A made-up replication attempt loses a decade of data to a bad tape",
@@ -7537,7 +7537,7 @@
             "lens": null,
             "category": "Science",
             "emoji": "🔬",
-            "published_at": "2026-12-24T23:43:09.849Z"
+            "published_at": "2026-12-25T00:33:40.473Z"
           },
           {
             "title": "A fictional lander is retired after outliving its brief by years",
@@ -7557,7 +7557,7 @@
             "lens": null,
             "category": "Gaming",
             "emoji": "🎮",
-            "published_at": "2026-12-24T20:27:09.849Z"
+            "published_at": "2026-12-24T21:17:40.473Z"
           },
           {
             "title": "A made-up translation shortlists nothing anyone expected",
@@ -7567,7 +7567,7 @@
             "lens": null,
             "category": "Books",
             "emoji": "📚",
-            "published_at": "2026-12-24T18:47:09.849Z"
+            "published_at": "2026-12-24T19:37:40.473Z"
           },
           {
             "title": "The fictional water utility delays the budget vote a third time",
@@ -7577,7 +7577,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-24T17:07:09.849Z"
+            "published_at": "2026-12-24T17:57:40.473Z"
           },
           {
             "title": "Cedar Valley Drays move their home dates to the new turf",
@@ -7587,7 +7587,7 @@
             "lens": null,
             "category": "Local Sports",
             "emoji": "🏟️",
-            "published_at": "2026-12-24T15:25:09.849Z"
+            "published_at": "2026-12-24T16:15:40.473Z"
           },
           {
             "title": "An imaginary caucus loses two votes it was counting on",
@@ -7597,7 +7597,7 @@
             "lens": null,
             "category": "National Politics",
             "emoji": "🏛️",
-            "published_at": "2026-12-24T13:42:09.849Z"
+            "published_at": "2026-12-24T14:32:40.473Z"
           },
           {
             "title": "A made-up scheduling library wins an argument it started in 2019",
@@ -7607,7 +7607,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-24T11:58:09.849Z"
+            "published_at": "2026-12-24T12:48:40.473Z"
           },
           {
             "title": "The made-up parts distributor raises prices and says so plainly",
@@ -7617,7 +7617,7 @@
             "lens": null,
             "category": "Business",
             "emoji": "💼",
-            "published_at": "2026-12-24T10:12:09.849Z"
+            "published_at": "2026-12-24T11:02:40.473Z"
           },
           {
             "title": "The pretend bond desk is being read as the top rather than a pause",
@@ -7627,7 +7627,7 @@
             "lens": null,
             "category": "Markets",
             "emoji": "📈",
-            "published_at": "2026-12-24T08:26:09.849Z"
+            "published_at": "2026-12-24T09:16:40.473Z"
           },
           {
             "title": "An imaginary promotion chase gets a replay after a floodlight failure",
@@ -7637,7 +7637,7 @@
             "lens": null,
             "category": "Soccer",
             "emoji": "⚽",
-            "published_at": "2026-12-24T06:39:09.849Z"
+            "published_at": "2026-12-24T07:29:40.473Z"
           },
           {
             "title": "The fictional field station is cheaper than the thing it replaces",
@@ -7647,7 +7647,7 @@
             "lens": null,
             "category": "Science",
             "emoji": "🔬",
-            "published_at": "2026-12-24T04:50:09.849Z"
+            "published_at": "2026-12-24T05:40:40.473Z"
           },
           {
             "title": "The made-up ground station files for a hundred more slots",
@@ -7657,7 +7657,7 @@
             "lens": null,
             "category": "Space",
             "emoji": "🚀",
-            "published_at": "2026-12-24T03:01:09.849Z"
+            "published_at": "2026-12-24T03:51:40.473Z"
           },
           {
             "title": "The fictional handheld ships without the mode it advertised",
@@ -7667,7 +7667,7 @@
             "lens": null,
             "category": "Gaming",
             "emoji": "🎮",
-            "published_at": "2026-12-24T01:10:09.849Z"
+            "published_at": "2026-12-24T02:00:40.473Z"
           },
           {
             "title": "Mock County planners buys the old mill site for a dollar",
@@ -7677,7 +7677,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-23T23:18:09.849Z"
+            "published_at": "2026-12-24T00:08:40.473Z"
           },
           {
             "title": "North Pike Sentinels run their unbeaten streak to nine",
@@ -7687,7 +7687,7 @@
             "lens": null,
             "category": "Local Sports",
             "emoji": "🏟️",
-            "published_at": "2026-12-23T21:25:09.849Z"
+            "published_at": "2026-12-23T22:15:40.473Z"
           },
           {
             "title": "The made-up rules panel is rewritten a fourth time",
@@ -7697,7 +7697,7 @@
             "lens": null,
             "category": "National Politics",
             "emoji": "🏛️",
-            "published_at": "2026-12-23T19:31:09.849Z"
+            "published_at": "2026-12-23T20:21:40.473Z"
           },
           {
             "title": "The fictional standards group quietly doubles its storage tier",
@@ -7707,7 +7707,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-23T17:36:09.849Z"
+            "published_at": "2026-12-23T18:26:40.473Z"
           },
           {
             "title": "A fictional leasing arm buys back a warehouse it sold in 2021",
@@ -7717,7 +7717,7 @@
             "lens": null,
             "category": "Business",
             "emoji": "💼",
-            "published_at": "2026-12-23T15:40:09.849Z"
+            "published_at": "2026-12-23T16:30:40.473Z"
           },
           {
             "title": "An imaginary sector fund ends the quarter roughly where it started",
@@ -7727,7 +7727,7 @@
             "lens": null,
             "category": "Markets",
             "emoji": "📈",
-            "published_at": "2026-12-23T13:43:09.849Z"
+            "published_at": "2026-12-23T14:33:40.473Z"
           },
           {
             "title": "The made-up derby signs for a fee that is also invented",
@@ -7737,7 +7737,7 @@
             "lens": null,
             "category": "Soccer",
             "emoji": "⚽",
-            "published_at": "2026-12-23T11:45:09.849Z"
+            "published_at": "2026-12-23T12:35:40.473Z"
           },
           {
             "title": "An imaginary instrument reaches its twentieth year quietly",
@@ -7747,7 +7747,7 @@
             "lens": null,
             "category": "Science",
             "emoji": "🔬",
-            "published_at": "2026-12-23T09:45:09.849Z"
+            "published_at": "2026-12-23T10:35:40.473Z"
           },
           {
             "title": "An imaginary tournament quietly becomes the best-selling thing they make",
@@ -7757,7 +7757,7 @@
             "lens": null,
             "category": "Gaming",
             "emoji": "🎮",
-            "published_at": "2026-12-23T07:45:09.849Z"
+            "published_at": "2026-12-23T08:35:40.473Z"
           },
           {
             "title": "An imaginary school district approves the long-delayed riverfront plan",
@@ -7767,7 +7767,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-23T05:44:09.849Z"
+            "published_at": "2026-12-23T06:34:40.473Z"
           },
           {
             "title": "Foundry Ironsides take the conference opener in overtime",
@@ -7787,7 +7787,7 @@
             "lens": null,
             "category": "National Politics",
             "emoji": "🏛️",
-            "published_at": "2026-12-23T01:37:09.849Z"
+            "published_at": "2026-12-23T02:27:40.473Z"
           },
           {
             "title": "An imaginary handset maker is getting cheap faster than expected",
@@ -7797,7 +7797,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-22T23:33:09.849Z"
+            "published_at": "2026-12-23T00:23:40.473Z"
           },
           {
             "title": "Nowhere Logistics flatten after a long climb",
@@ -7807,7 +7807,7 @@
             "lens": null,
             "category": "Business",
             "emoji": "💼",
-            "published_at": "2026-12-22T21:27:09.849Z"
+            "published_at": "2026-12-22T22:17:40.473Z"
           },
           {
             "title": "Made-up spot pricing closes flat for a fourth straight week",
@@ -7817,7 +7817,7 @@
             "lens": null,
             "category": "Markets",
             "emoji": "📈",
-            "published_at": "2026-12-22T19:20:09.849Z"
+            "published_at": "2026-12-22T20:10:40.473Z"
           },
           {
             "title": "A pretend academy graduate goes down to ten and wins anyway",
@@ -7827,7 +7827,7 @@
             "lens": null,
             "category": "Soccer",
             "emoji": "⚽",
-            "published_at": "2026-12-22T17:12:09.849Z"
+            "published_at": "2026-12-22T18:02:40.473Z"
           },
           {
             "title": "A pretend early-access title delays its sequel into next autumn",
@@ -7837,7 +7837,7 @@
             "lens": null,
             "category": "Gaming",
             "emoji": "🎮",
-            "published_at": "2026-12-22T15:03:09.849Z"
+            "published_at": "2026-12-22T15:53:40.473Z"
           },
           {
             "title": "The invented county board signs off on a roundabout nobody wanted",
@@ -7847,7 +7847,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-22T12:53:09.849Z"
+            "published_at": "2026-12-22T13:43:40.473Z"
           },
           {
             "title": "The Lakeshore Current name a first-year head coach",
@@ -7857,7 +7857,7 @@
             "lens": null,
             "category": "Local Sports",
             "emoji": "🏟️",
-            "published_at": "2026-12-22T10:42:09.849Z"
+            "published_at": "2026-12-22T11:32:40.473Z"
           },
           {
             "title": "A fictional committee gets a markup date at last",
@@ -7867,7 +7867,7 @@
             "lens": null,
             "category": "National Politics",
             "emoji": "🏛️",
-            "published_at": "2026-12-22T08:29:09.849Z"
+            "published_at": "2026-12-22T09:19:40.473Z"
           },
           {
             "title": "Small-shop automation drops support for a decade-old runtime",
@@ -7877,7 +7877,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-22T06:16:09.849Z"
+            "published_at": "2026-12-22T07:06:40.473Z"
           },
           {
             "title": "Regional freight rates loses its largest account to a rival",
@@ -7887,7 +7887,7 @@
             "lens": null,
             "category": "Business",
             "emoji": "💼",
-            "published_at": "2026-12-22T04:02:09.849Z"
+            "published_at": "2026-12-22T04:52:40.473Z"
           },
           {
             "title": "The invented index finds a floor nobody trusts",
@@ -7897,7 +7897,7 @@
             "lens": null,
             "category": "Markets",
             "emoji": "📈",
-            "published_at": "2026-12-22T01:46:09.849Z"
+            "published_at": "2026-12-22T02:36:40.473Z"
           },
           {
             "title": "A fictional second-division side ends goalless and nobody minds",
@@ -7907,7 +7907,7 @@
             "lens": null,
             "category": "Soccer",
             "emoji": "⚽",
-            "published_at": "2026-12-21T23:30:09.849Z"
+            "published_at": "2026-12-22T00:20:40.473Z"
           },
           {
             "title": "A made-up village committee delays the budget vote a third time",
@@ -7917,7 +7917,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-21T21:12:09.849Z"
+            "published_at": "2026-12-21T22:02:40.473Z"
           },
           {
             "title": "Granite City Foremen move their home dates to the new turf",
@@ -7927,7 +7927,7 @@
             "lens": null,
             "category": "Local Sports",
             "emoji": "🏟️",
-            "published_at": "2026-12-21T18:54:09.849Z"
+            "published_at": "2026-12-21T19:44:40.473Z"
           },
           {
             "title": "The invented appropriations bill loses two votes it was counting on",
@@ -7937,7 +7937,7 @@
             "lens": null,
             "category": "National Politics",
             "emoji": "🏛️",
-            "published_at": "2026-12-21T16:34:09.849Z"
+            "published_at": "2026-12-21T17:24:40.473Z"
           },
           {
             "title": "An invented file format wins an argument it started in 2019",
@@ -7947,7 +7947,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-21T14:13:09.849Z"
+            "published_at": "2026-12-21T15:03:40.473Z"
           },
           {
             "title": "An invented equipment dealer raises prices and says so plainly",
@@ -7957,7 +7957,7 @@
             "lens": null,
             "category": "Business",
             "emoji": "💼",
-            "published_at": "2026-12-21T11:52:09.849Z"
+            "published_at": "2026-12-21T12:42:40.473Z"
           },
           {
             "title": "The invented cup holders gets a replay after a floodlight failure",
@@ -7967,7 +7967,7 @@
             "lens": null,
             "category": "Soccer",
             "emoji": "⚽",
-            "published_at": "2026-12-21T09:29:09.849Z"
+            "published_at": "2026-12-21T10:19:40.473Z"
           },
           {
             "title": "The fictional water utility buys the old mill site for a dollar",
@@ -7977,7 +7977,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-21T07:05:09.849Z"
+            "published_at": "2026-12-21T07:55:40.473Z"
           },
           {
             "title": "Cedar Valley Drays run their unbeaten streak to nine",
@@ -7987,7 +7987,7 @@
             "lens": null,
             "category": "Local Sports",
             "emoji": "🏟️",
-            "published_at": "2026-12-21T04:40:09.849Z"
+            "published_at": "2026-12-21T05:30:40.473Z"
           },
           {
             "title": "An imaginary caucus is rewritten a fourth time",
@@ -7997,7 +7997,7 @@
             "lens": null,
             "category": "National Politics",
             "emoji": "🏛️",
-            "published_at": "2026-12-21T02:14:09.849Z"
+            "published_at": "2026-12-21T03:04:40.473Z"
           },
           {
             "title": "A made-up scheduling library quietly doubles its storage tier",
@@ -8017,7 +8017,7 @@
             "lens": null,
             "category": "Business",
             "emoji": "💼",
-            "published_at": "2026-12-20T21:19:09.849Z"
+            "published_at": "2026-12-20T22:09:40.473Z"
           },
           {
             "title": "An imaginary promotion chase signs for a fee that is also invented",
@@ -8027,7 +8027,7 @@
             "lens": null,
             "category": "Soccer",
             "emoji": "⚽",
-            "published_at": "2026-12-20T18:49:09.849Z"
+            "published_at": "2026-12-20T19:39:40.473Z"
           },
           {
             "title": "Mock County planners approves the long-delayed riverfront plan",
@@ -8037,7 +8037,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-20T16:19:09.849Z"
+            "published_at": "2026-12-20T17:09:40.473Z"
           },
           {
             "title": "North Pike Sentinels take the conference opener in overtime",
@@ -8047,7 +8047,7 @@
             "lens": null,
             "category": "Local Sports",
             "emoji": "🏟️",
-            "published_at": "2026-12-20T13:48:09.849Z"
+            "published_at": "2026-12-20T14:38:40.473Z"
           },
           {
             "title": "The made-up rules panel clears its first procedural hurdle",
@@ -8057,7 +8057,7 @@
             "lens": null,
             "category": "National Politics",
             "emoji": "🏛️",
-            "published_at": "2026-12-20T11:16:09.849Z"
+            "published_at": "2026-12-20T12:06:40.473Z"
           },
           {
             "title": "The fictional standards group is getting cheap faster than expected",
@@ -8067,7 +8067,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-20T08:42:09.849Z"
+            "published_at": "2026-12-20T09:32:40.473Z"
           },
           {
             "title": "The made-up derby goes down to ten and wins anyway",
@@ -8077,7 +8077,7 @@
             "lens": null,
             "category": "Soccer",
             "emoji": "⚽",
-            "published_at": "2026-12-20T06:08:09.849Z"
+            "published_at": "2026-12-20T06:58:40.473Z"
           },
           {
             "title": "An imaginary school district puts the levy question back on the ballot",
@@ -8087,7 +8087,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-20T03:32:09.849Z"
+            "published_at": "2026-12-20T04:22:40.473Z"
           },
           {
             "title": "A nonexistent working group stalls over a single line item",
@@ -8097,7 +8097,7 @@
             "lens": null,
             "category": "National Politics",
             "emoji": "🏛️",
-            "published_at": "2026-12-20T00:56:09.849Z"
+            "published_at": "2026-12-20T01:46:40.473Z"
           },
           {
             "title": "An imaginary handset maker ships a release nobody asked for",
@@ -8107,7 +8107,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-19T22:18:09.849Z"
+            "published_at": "2026-12-19T23:08:40.473Z"
           },
           {
             "title": "A pretend academy graduate is decided by a goal in the ninth minute of added time",
@@ -8117,7 +8117,7 @@
             "lens": null,
             "category": "Soccer",
             "emoji": "⚽",
-            "published_at": "2026-12-19T19:40:09.849Z"
+            "published_at": "2026-12-19T20:30:40.473Z"
           },
           {
             "title": "The invented county board delays the budget vote a third time",
@@ -8127,7 +8127,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-19T17:00:09.849Z"
+            "published_at": "2026-12-19T17:50:40.473Z"
           },
           {
             "title": "A fictional committee loses two votes it was counting on",
@@ -8137,7 +8137,7 @@
             "lens": null,
             "category": "National Politics",
             "emoji": "🏛️",
-            "published_at": "2026-12-19T14:19:09.849Z"
+            "published_at": "2026-12-19T15:09:40.473Z"
           },
           {
             "title": "Small-shop automation wins an argument it started in 2019",
@@ -8147,7 +8147,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-19T11:37:09.849Z"
+            "published_at": "2026-12-19T12:27:40.473Z"
           },
           {
             "title": "A made-up village committee buys the old mill site for a dollar",
@@ -8157,7 +8157,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-19T08:55:09.849Z"
+            "published_at": "2026-12-19T09:45:40.473Z"
           },
           {
             "title": "An invented file format quietly doubles its storage tier",
@@ -8167,7 +8167,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-19T06:11:09.849Z"
+            "published_at": "2026-12-19T07:01:40.473Z"
           },
           {
             "title": "The fictional water utility approves the long-delayed riverfront plan",
@@ -8177,7 +8177,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-19T03:26:09.849Z"
+            "published_at": "2026-12-19T04:16:40.473Z"
           },
           {
             "title": "A made-up scheduling library is getting cheap faster than expected",
@@ -8187,7 +8187,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-19T00:40:09.849Z"
+            "published_at": "2026-12-19T01:30:40.473Z"
           },
           {
             "title": "Mock County planners puts the levy question back on the ballot",
@@ -8197,7 +8197,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-18T21:53:09.849Z"
+            "published_at": "2026-12-18T22:43:40.473Z"
           },
           {
             "title": "The fictional standards group ships a release nobody asked for",
@@ -8207,7 +8207,7 @@
             "lens": null,
             "category": "Tech",
             "emoji": "💻",
-            "published_at": "2026-12-18T19:05:09.849Z"
+            "published_at": "2026-12-18T19:55:40.473Z"
           },
           {
             "title": "An imaginary school district signs off on a roundabout nobody wanted",
@@ -8217,7 +8217,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-18T16:16:09.849Z"
+            "published_at": "2026-12-18T17:06:40.473Z"
           },
           {
             "title": "The invented county board buys the old mill site for a dollar",
@@ -8227,7 +8227,7 @@
             "lens": null,
             "category": "Local News",
             "emoji": "🏙️",
-            "published_at": "2026-12-18T13:26:09.849Z"
+            "published_at": "2026-12-18T14:16:40.473Z"
           },
           {
             "title": "A made-up village committee approves the long-delayed riverfront plan",
@@ -8240,7 +8240,7 @@
             "published_at": null
           }
         ],
-        "as_of": "2026-12-27T18:37:09.849Z",
+        "as_of": "2026-12-27T19:27:40.473Z",
         "count": 151,
         "by_category": [
           {
@@ -8315,12 +8315,12 @@
     },
     "entertainment": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.849Z",
+      "updated_at": "2026-12-27T19:50:40.473Z",
       "status": "ok",
       "error": null,
       "data": {
         "watching": {
-          "updated_at": "2026-12-27T17:25:09.849Z",
+          "updated_at": "2026-12-27T18:15:40.473Z",
           "items": [
             {
               "title": "The Quiet Ledger",
@@ -8397,13 +8397,13 @@
           "errors": null
         },
         "podcasts": {
-          "updated_at": "2026-12-27T18:20:09.849Z",
+          "updated_at": "2026-12-27T19:10:40.473Z",
           "items": [
             {
               "show": "Mock Fork",
               "title": "The chatbot that filed its own taxes",
               "published": "2026-12-27",
-              "published_at": "2026-12-27T16:00:09.849Z",
+              "published_at": "2026-12-27T16:50:40.473Z",
               "duration_min": 58,
               "url": "https://example.com/mock/pod/fork-1",
               "artwork": null
@@ -8412,7 +8412,7 @@
               "show": "The Long Docket",
               "title": "Case 114: the disappearing deposition",
               "published": "2026-12-26",
-              "published_at": "2026-12-26T17:00:09.849Z",
+              "published_at": "2026-12-26T17:50:40.473Z",
               "duration_min": 71,
               "url": "https://example.com/mock/pod/docket-1",
               "artwork": null
@@ -8421,7 +8421,7 @@
               "show": "Ledger & Lamp",
               "title": "A very small bank in a very large hurry",
               "published": "2026-12-25",
-              "published_at": "2026-12-25T16:00:09.849Z",
+              "published_at": "2026-12-25T16:50:40.473Z",
               "duration_min": 44,
               "url": "https://example.com/mock/pod/ledger-1",
               "artwork": null
@@ -8430,7 +8430,7 @@
               "show": "Mock Fork",
               "title": "Everyone is building the same agent",
               "published": "2026-12-24",
-              "published_at": "2026-12-24T17:30:09.849Z",
+              "published_at": "2026-12-24T18:20:40.473Z",
               "duration_min": 63,
               "url": "https://example.com/mock/pod/fork-2",
               "artwork": null
@@ -8439,7 +8439,7 @@
               "show": "Ledger & Lamp",
               "title": "The audit nobody asked for",
               "published": "2026-12-18",
-              "published_at": "2026-12-18T19:00:09.849Z",
+              "published_at": "2026-12-18T19:50:40.473Z",
               "duration_min": null,
               "url": "https://example.com/mock/pod/ledger-2",
               "artwork": null
@@ -8448,7 +8448,7 @@
               "show": "Cold Open Radio",
               "title": "Twelve minutes of dead air, explained",
               "published": "2026-12-15",
-              "published_at": "2026-12-15T19:00:09.849Z",
+              "published_at": "2026-12-15T19:50:40.473Z",
               "duration_min": 12,
               "url": "https://example.com/mock/pod/cold-1",
               "artwork": null
@@ -8457,7 +8457,7 @@
           "errors": null
         },
         "top5": {
-          "updated_at": "2026-12-27T08:00:09.849Z",
+          "updated_at": "2026-12-27T08:50:40.473Z",
           "week_of": "2026-12-21",
           "items": [
             {
@@ -8519,7 +8519,7 @@
           "errors": null
         },
         "listening": {
-          "updated_at": "2026-12-27T06:00:09.849Z",
+          "updated_at": "2026-12-27T06:50:40.473Z",
           "week_of": "2026-12-21",
           "status": "ok",
           "series_checked": 17,
@@ -8586,18 +8586,18 @@
     },
     "ship_status": {
       "band": "DAILY",
-      "updated_at": "2026-12-27T19:00:09.849Z",
+      "updated_at": "2026-12-27T19:50:40.473Z",
       "status": "ok",
       "error": null,
       "data": {
         "captains_log_today": true,
         "captains_log_file": "mock-log-2026-01-01.md",
         "helm_last_run": "2026-01-01 06:00 CT (run-mock-0600)",
-        "drift_audit_updated": "2026-12-26T13:00:09.849Z",
+        "drift_audit_updated": "2026-12-26T13:50:40.473Z",
         "ask_today_usd": 0.0137,
         "ask_cap_usd": 3,
         "pending_count": 2,
-        "worker_published_at": "2026-12-27T18:52:09.849Z",
+        "worker_published_at": "2026-12-27T19:42:40.473Z",
         "spend": {
           "today_usd": 0.0137,
           "month_to_date_usd": 0.8421,
@@ -8623,24 +8623,24 @@
               "label": "Weekly · all models",
               "percent": 48,
               "severity": "normal",
-              "resets_at": "2026-12-31T19:00:09.849Z"
+              "resets_at": "2026-12-31T19:50:40.473Z"
             },
             {
               "kind": "weekly_scoped",
               "label": "Weekly · Fable",
               "percent": 81,
               "severity": "warning",
-              "resets_at": "2026-12-31T19:00:09.849Z"
+              "resets_at": "2026-12-31T19:50:40.473Z"
             }
           ],
-          "fetched_at": "2026-12-27T18:48:09.849Z",
+          "fetched_at": "2026-12-27T19:38:40.473Z",
           "note": null,
           "source": "mock generator — invented percentages, not a real plan"
         },
         "hull": {
           "state": "ok",
           "host": "mock-mini",
-          "fetched_at": "2026-12-27T18:54:09.849Z",
+          "fetched_at": "2026-12-27T19:44:40.473Z",
           "note": null,
           "crew": [
             {
@@ -8652,7 +8652,7 @@
               "every": "every 1h",
               "last_exit": 0,
               "pid": null,
-              "last_seen_at": "2026-12-27T18:14:09.849Z",
+              "last_seen_at": "2026-12-27T19:04:40.473Z",
               "last_secs": 47,
               "last_line": "helm: finished rc=0 in 47s (full)"
             },
@@ -8665,7 +8665,7 @@
               "every": "13×/day 07:05–19:05",
               "last_exit": 0,
               "pid": null,
-              "last_seen_at": "2026-12-27T18:40:09.849Z",
+              "last_seen_at": "2026-12-27T19:30:40.473Z",
               "last_secs": null,
               "last_line": "fleet: finished 18:05:11"
             },
@@ -8678,7 +8678,7 @@
               "every": "every 2h",
               "last_exit": 0,
               "pid": null,
-              "last_seen_at": "2026-12-27T18:40:09.849Z",
+              "last_seen_at": "2026-12-27T19:30:40.473Z",
               "last_secs": 112,
               "last_line": "newsstand: finished rc=0"
             },
@@ -8691,7 +8691,7 @@
               "every": "daily 06:30",
               "last_exit": 0,
               "pid": null,
-              "last_seen_at": "2026-12-27T18:40:09.849Z",
+              "last_seen_at": "2026-12-27T19:30:40.473Z",
               "last_secs": 9,
               "last_line": "bookie: finished rc=0"
             },
@@ -8704,7 +8704,7 @@
               "every": "every 10m",
               "last_exit": 0,
               "pid": null,
-              "last_seen_at": "2026-12-27T17:25:09.849Z",
+              "last_seen_at": "2026-12-27T18:15:40.473Z",
               "last_secs": null,
               "last_line": "purser: waiting on ledger lock"
             },
@@ -8741,7 +8741,7 @@
               "label": "Uptime",
               "value": "6h 54m",
               "tone": "neutral",
-              "since": "2026-12-27T12:06:09.849Z"
+              "since": "2026-12-27T12:56:40.473Z"
             },
             {
               "id": "load",
@@ -8761,7 +8761,7 @@
             {
               "id": "backup",
               "label": "Time Machine",
-              "value": "2026-12-27T18:13:09.849Z",
+              "value": "2026-12-27T19:03:40.473Z",
               "tone": "good"
             },
             {
@@ -8784,7 +8784,7 @@
     },
     "ask": {
       "band": "ASK",
-      "updated_at": "2026-12-27T17:30:09.849Z",
+      "updated_at": "2026-12-27T18:20:40.473Z",
       "status": "stale",
       "error": "no ask backend configured yet (M4)",
       "data": {}

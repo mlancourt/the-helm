@@ -2933,9 +2933,9 @@ function newsstandPayload({ stale = false } = {}) {
 
 /**
  * The same snapshot with two feeds down: `status: stale` plus the reason the
- * Worker would carry. The tile renders every card it does have and says "38
- * of 40 sources answered" — and the raw error, which is on the tile here,
- * must NOT reach the board (the module owns that line; see app.js
+ * Worker would carry. The tile renders every card it does have and says
+ * "38 OF 40 SOURCES" beside a ⚠︎ whose tooltip is the raw error, which must
+ * NOT be printed on the board (the module owns that line; see app.js
  * `ownsErrorLine`). `?mock=newsstand-stale` is how that path gets looked at.
  */
 function newsstandStaleSnapshot() {
@@ -3658,7 +3658,19 @@ function mockTopLatest() {
   };
 }
 
+/** Downlink's lane states (DL14): one payload gone, or both. The rest of its faces are device state. */
+function downlinkSnapshot(face) {
+  const snap = snapshot();
+  const fail = (id, error) => Object.assign(snap.tiles[id], { status: 'error', error, data: null });
+  if (face !== 'news-gone') fail('entertainment', 'mock: the listings did not answer');
+  if (face !== 'ent-gone') fail('newsstand', 'mock: no feed answered');
+  return snap;
+}
+
 const MODES = [
+  ['--downlink-ent-gone', () => downlinkSnapshot('ent-gone')],
+  ['--downlink-news-gone', () => downlinkSnapshot('news-gone')],
+  ['--downlink-both-gone', () => downlinkSnapshot('both-gone')],
   ['--events', () => mockEvents()],
   ['--pending', () => mockPending()],
   ['--espn', () => slate(TODAY, TOMORROW, addDays(TODAY, 2))],

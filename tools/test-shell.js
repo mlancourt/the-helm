@@ -221,8 +221,8 @@ console.log('\nsubhead never contains me.name');
   // -- 2b. the tile error line, and who may opt out of it -------------------
   //
   // The shell paints `tile.error` as a red line above every tile body. One
-  // tile — `newsstand`, an aggregator over ~40 RSS feeds — says it better
-  // itself ("36 of 40 sources answered"), so it exports a flag and the shell
+  // tile — `newsstand`, an aggregator over dozens of feeds — says it better
+  // itself ("36 OF 40 SOURCES" and a ⚠︎), so it exports a flag and the shell
   // stands down for it.
   //
   // An earlier cut had the TILE delete the node the shell had painted. That
@@ -386,7 +386,7 @@ console.log('\nsubhead never contains me.name');
   check('every url() in style.css is inline data', urls.every((u) => u.startsWith('data:')), urls.filter((u) => !u.startsWith('data:')).join(', '));
 
   const faces = [...CSS.matchAll(/@font-face\s*\{([\s\S]*?)\}/g)].map((m) => m[1]);
-  // Two faces since v1.69.0 (Matt, 2026-12-26): the wordmark's, and the console face of the six bracketed cards.
+  // Two faces since v1.69.0 (Matt, 2026-12-26): the wordmark's, and the console face of the seven bracketed cards.
   check('there are exactly two @font-face rules', faces.length === 2, `found ${faces.length}`);
   check('they are Helm Display and Helm Console', /'Helm Display'/.test(faces[0] || '') && /'Helm Console'/.test(faces[1] || ''));
   const blobs = [...CSS.matchAll(/base64,([A-Za-z0-9+/=]+)\)/g)].map((m) => Buffer.from(m[1], 'base64'));
@@ -402,11 +402,11 @@ console.log('\nsubhead never contains me.name');
   const missing = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ·,.'’-–/()&"].filter((ch) => !woff2Chars(blobs[1]).has(ch.codePointAt(0)));
   check('the console face holds every character a title can print', missing.length === 0, missing.join(''));
   check('the wordmark names a system fallback after it', /\.wordmark\s*\{[\s\S]*?font-family:[^;]*sans-serif/.test(CSS));
-  // The six bracketed titles — Calendar, Architect, Health, Hunter, Weather and Comms — wear the console face, and still name a
+  // The seven bracketed titles — Calendar, Architect, Health, Hunter, Downlink, Weather and Comms — wear the console face, and still name a
   // system fallback, so a corrupt blob leaves the title readable.
   check(
-    "the Calendar, Architect, Health, Hunter, Weather and Comms titles are set in 'Helm Console' with a sans-serif fallback",
-    /\.card\[data-tile="calendar"\] \.card-title,\s*\.card\[data-tile="captains_log"\] \.card-title,\s*\.card\[data-tile="doc"\] \.card-title,\s*\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="weather"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Console',[^;]*sans-serif/.test(CSS)
+    "the Calendar, Architect, Health, Hunter, Downlink, Weather and Comms titles are set in 'Helm Console' with a sans-serif fallback",
+    /\.card\[data-tile="calendar"\] \.card-title,\s*\.card\[data-tile="captains_log"\] \.card-title,\s*\.card\[data-tile="doc"\] \.card-title,\s*\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="newsstand"\] \.card-title,\s*\.card\[data-tile="weather"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Console',[^;]*sans-serif/.test(CSS)
   );
   check("the readout is the console face over a mono fallback", /\.readout\s*\{[^}]*font:[^;]*'Helm Console',[^;]*monospace/.test(CSS));
   // One weight and no tabular figures: the per-second clock and Comms' silent sentence keep the mono stack,
@@ -451,7 +451,7 @@ console.log('\nsubhead never contains me.name');
 
     const ORDER = [
       'hunter', 'yeoman', 'calendar', 'captains_log', 'doc', 'weather', 'newsstand',
-      'entertainment', 'today_games', 'bets_live', 'bets_ledger',
+      'today_games', 'bets_live', 'bets_ledger',
       'cards', 'purser_due', 'wss_tape', 'wss_traffic', 'wss_ap', 'wss_invoices', 'wss_gm', 'ship_status',
     ];
 
@@ -483,6 +483,8 @@ console.log('\nsubhead never contains me.name');
     // Hunter (2026-12-21, Hunter-Messages-Spec Part 3) is the eleventh, at 7
     // straight after Comms (5, an insert) and before Calendar (10). The two
     // swapped on 2026-12-26 (Hunter-Station-Spec HS1): Hunter 5, Comms 7.
+    // Entertainment's 60 is empty since 2026-12-27: Downlink draws it
+    // (Downlink-Feed-Spec DL1).
     // Reminders (20) and Lake Country (70) left the board on 2026-12-26: the
     // calendar draws them (Calendar-Agenda-Spec CA1). Their tens stay empty.
     const INSERTS = { hunter: 5, yeoman: 7, captains_log: 25, doc: 27, wss_traffic: 132, wss_ap: 134, wss_invoices: 135, wss_gm: 136 };
@@ -683,12 +685,12 @@ console.log('\nsubhead never contains me.name');
       // open_items is data the Architect's card draws, HV1: nutrition is
       // data the Health card draws, DN1: dinner is the calendar's too. No card of
       // any kind — not a generic one, not a grey "missing" one — in any snapshot.
-      const DATA_ONLY = ['reminders', 'local_events', 'open_items', 'nutrition', 'dinner'];
+      const DATA_ONLY = ['reminders', 'local_events', 'open_items', 'nutrition', 'dinner', 'entertainment'];
       const idsOn = () => boardEl.querySelectorAll('.grid')[0].childNodes.map((c) => c.getAttribute('data-tile'));
       const full = fullSnapshot();
       const without = (...ids) => ({ ...full, tiles: Object.fromEntries(Object.entries(full.tiles).filter(([id]) => !ids.includes(id))) });
-      check('CA1, AT1, HV1, DN1: the registry marks exactly the five', Object.keys(REGISTRY).filter((id) => REGISTRY[id].dataOnly).sort().join() === 'dinner,local_events,nutrition,open_items,reminders');
-      for (const [name, snap] of [['all present', full], ['reminders missing', without('reminders')], ['local_events missing', without('local_events')], ['open_items missing', without('open_items')], ['nutrition missing', without('nutrition')], ['dinner missing', without('dinner')], ['all missing', without(...DATA_ONLY)], ['an older snapshot', thin]]) {
+      check('CA1, AT1, HV1, DN1, DL1: the registry marks exactly the six', Object.keys(REGISTRY).filter((id) => REGISTRY[id].dataOnly).sort().join() === 'dinner,entertainment,local_events,nutrition,open_items,reminders');
+      for (const [name, snap] of [['all present', full], ['reminders missing', without('reminders')], ['local_events missing', without('local_events')], ['open_items missing', without('open_items')], ['nutrition missing', without('nutrition')], ['dinner missing', without('dinner')], ['entertainment missing', without('entertainment')], ['all missing', without(...DATA_ONLY)], ['an older snapshot', thin]]) {
         shellState.snapshot = snap;
         renderAll();
         check(`CA1: ${name} — no card for any, the rest in order`, idsOn().join(' ') === ORDER.join(' '), idsOn().join(' '));

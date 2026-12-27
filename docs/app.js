@@ -332,7 +332,7 @@ const actions = {
   },
 
   /**
-   * Newsstand 🔥 Top Stories (N14). No body: GET /api/top, the Worker's
+   * Downlink's Priority tab (N14). No body: GET /api/top, the Worker's
    * cache — null on 204. A body: POST /api/top, which re-ranks only when the
    * Worker says it is due, or on `{force: true}`. Never cached by the SW.
    */
@@ -408,7 +408,7 @@ async function mockTop(body) {
     const res = await fetch('./mock/top.json', { cache: 'no-store' });
     if (res.ok) top = await res.json();
   } catch {
-    /* no mock list: the hero hides itself */
+    /* no mock list: no Priority tab */
   }
   if (!top || body === undefined) return top;
   if (!body.force) return { ...top, fresh: false };
@@ -555,9 +555,9 @@ function tileCard(id, entry, tile) {
   } else {
     // The shell paints the error line for every tile, EXCEPT one that has
     // said it would rather say it itself. `newsstand` is the case that forced
-    // this: forty RSS feeds means one is rate-limited most runs, and a raw
+    // this: dozens of feeds means one is rate-limited most runs, and a raw
     // "HTTP Error 429" across the top turns a working aggregator into a red
-    // card, where "36 of 40 sources answered" is the same fact in a form Matt
+    // card, where "36 OF 40 SOURCES" and a ⚠︎ is the same fact in a form Matt
     // can act on. Declared by the MODULE and honoured here, so the shell stays
     // the only thing that touches the shell's own markup.
     if (tile.error && !ownsErrorLine(id)) {

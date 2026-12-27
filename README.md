@@ -191,7 +191,7 @@ npx wrangler secret put ANTHROPIC_API_KEY     # required for /ask — never reac
 npx wrangler secret put ASK_DAILY_CAP_USD     # optional — default 3.00
 npx wrangler secret put ASK_MODEL             # optional — default claude-sonnet-5
 npx wrangler secret put DRAFT_MODEL           # optional — default claude-sonnet-5-5 (the Yeoman)
-npx wrangler secret put TOP_DAILY_CAP_USD     # optional — default 0.50 (Newsstand Top Stories)
+npx wrangler secret put TOP_DAILY_CAP_USD     # optional — default 0.50 (Downlink's Priority tab)
 ```
 
 ### 3. Deploy the Worker
@@ -271,7 +271,7 @@ curl -X PUT "$HELM/api/admin/draft-system" \
 `GET /api/health` reports `draft_sys_bytes` — 0 until it is loaded, and
 `/api/draft` answers `503 no_system` until then.
 
-The Newsstand's Top Stories taste prompt (vault `Newsstand-Top-Prompt-v1`,
+Downlink's Priority taste prompt (vault `Newsstand-Top-Prompt-v1`,
 loaded by `Scripts/load-top-system.sh`) is the same shape again, **never
 committed**:
 
@@ -302,7 +302,7 @@ CORS allows `https://helm.lannyai.com`, `https://mlancourt.github.io` and `http:
 | `GET /api/health` | token | `{published_at, pending_count, ask_today_usd, ask_cap_usd, draft_sys_bytes, top_today_usd, top_cap_usd}` |
 | `POST /api/ask` | token | `{q, tile_id?, tile_data?, history?}` → `{answer, mode:"snapshot", usd}`. See [Ask](#ask) |
 | `POST /api/draft` | token | the Yeoman: `{mode, channel, to:{name, role, context?}, incoming?, intent?, nudge?, history? ≤10, calendar?}` → `{read, assumed, subject, draft, blanks, usd, mode:"draft"}`. Same daily cap as `/ask`; nothing from the body is stored or logged |
-| `GET /api/top` | token | Newsstand 🔥 Top Stories (N14): KV `top:latest` as stored, or **204** when nothing is ranked yet. Never calls the model |
+| `GET /api/top` | token | Downlink's Priority tab (N14): KV `top:latest` as stored, or **204** when nothing is ranked yet. Never calls the model |
 | `POST /api/top` | token | `{force?: bool}` → `{ranked_at, as_of, model, usd, fresh, capped, error, cards:[≤10 × {rank, score, …card}]}`. Re-ranks (Sonnet 5.5 scores, code ranks — N13) only when there is no cache, `force:true`, or the cache is > 6 h old AND the snapshot's `newsstand.data.as_of` is newer; otherwise the cache with `fresh:false`. Over `TOP_DAILY_CAP_USD` (or the shared ask cap) → the cache with `capped:true`; a model/shape failure (after one retry) → the cache with `error:"ranker: …"`. **Never a 5xx** for ranker trouble |
 | `POST /api/admin/publish` | secret | body = full snapshot; must parse and carry `schema` |
 | `GET /api/admin/events` | secret | every pending event, oldest first |
@@ -523,99 +523,45 @@ Adding a league is one line in the vault's `today-games.json`; the page needs
 nothing, and a league it has never heard of gets a button labelled from the tail
 of its slug.
 
-### Newsstand category menu
+### Downlink — the news feed (`newsstand`, draws `entertainment`)
 
-The newsstand tile is a **menu, not a list**: its body is one button per
-category, and the stories live in a sheet. That keeps the tile the same height
-class as everything else on the board — the old inline list dwarfed it.
+One feed on one card (vault `Downlink-Feed-Spec.md`, DL1–DL17), and one sheet
+with the whole of it. Three tabs: **Priority**, the Worker's ranked list
+(`ctx.actions.top()` → `GET /api/top`; no list, no tab), **Latest**, every story
+in the engine's order with podcasts, the week's Top 5 and the Listening list
+placed among them by arrival, and **Screen + Audio**, the entertainment
+payload's four bodies (`tiles/entertainment.js`, builders only).
 
-The buttons are **derived from the payload**, never from a list in the page.
-Every distinct `category` present gets one, labelled `<emoji> <category>` with
-the card's own emoji and a count, in the order the payload first mentions them.
-A category the vault invents tomorrow appears on its own with no deploy; two
-spellings of one category (`Tech`, `tech`) are one button. Cards that arrive
-with no `category` at all collect under one trailing **Uncategorised** button
-rather than falling off the board. Below the grid, one faint line carries the
-`as_of` freshness and the `refresh_note`.
+A tap on a post opens it in place: synopsis, `OPEN ↗`, `SEND TO HUNTER`. The
+last files a `field_note` event and nothing else. On Priority the sheet POSTs
+`{}` when the tab opens and swaps in a `fresh:true` answer; ↻ POSTs
+`{force:true}`; `capped`/`error` is one quiet line.
 
-Tapping a button opens the **detail panel** — the second sheet, `#panel`. It
-shares the ask sheet's scrim and transitions but has its own body, so Ask's
-transcript is never touched. It closes on the scrim, the ×, or Escape. Nothing
-is remembered: the sheet is transient, so there is no per-viewer state to keep.
+**Seen marks are per device.** `helm.newsstand.seen` in localStorage is the list
+of seen post keys (the url), trimmed to what is in the snapshot plus 600. A post
+is seen when it scrolls out past the top of the sheet's list, when it is opened,
+or by `MARK ALL SEEN`; the card marks nothing. First sight baselines everything.
+Blocked storage means no dots and no count.
 
-Any tile can use it: `ctx.actions.openPanel(title, build)`, where `build(body)`
-fills a cleared body. A builder that throws greys the panel, not the board.
+**Looking at its states.** `?mock=1` is the full feed, `?mock=newsstand-stale`,
+`?mock=downlink-ent-gone`, `?mock=downlink-news-gone` and
+`?mock=downlink-both-gone` the lanes. The rest are the device's, not the
+snapshot's: clear `helm.newsstand.seen` for first sight, remove some urls from it
+for unseen posts, move `docs/mock/top.json` aside for no ranked list.
 
-**🔥 Top Stories (N11–N16, v1.38.0).** Above the grid, a full-width hero shows
-the #1 of the Worker's ranked ten (`ctx.actions.top()` → `GET /api/top`) with
-its source, age chip and a `10`; no list → no hero, grid untouched. Its brass
-pill counts URLs not in the device's last-seen set
-(`helm.newsstand.lastOpened.top`, an array of URLs; baselined on first sight).
-The sheet paints the cached ten at once, POSTs `{}` and swaps in a `fresh:true`
-answer in place; ↻ POSTs `{force:true}`. `capped`/`error` is one muted footer
-line. `?mock=1` serves `docs/mock/top.json` (`make-mock-data.js --top`).
+Any tile can open the **detail panel**, the second sheet, `#panel`:
+`ctx.actions.openPanel(title, build)`, where `build(body)` fills a cleared body
+and may return a teardown. It shares the ask sheet's scrim and has its own body,
+and it closes on the scrim, the ×, or Escape. A builder that throws greys the
+panel, not the board.
 
-### Entertainment — a menu that remembers
-
-The entertainment tile is the newsstand's menu pattern with one thing added:
-it remembers. Four faces — Watching, Podcasts, Top 5, Listening — each a
-button, each opening the same detail panel.
-
-Two differences from the newsstand are deliberate:
-
-**The faces are fixed in the module, not derived from the payload.** A face
-the engine has not built yet arrives as `null`, and a `null` face is still a
-button — greyed, dashed, wearing "soon". Deriving the menu from the data would
-silently drop it, and "coming" is information. (A face the engine *invents*
-and populates still gets a button anyway, via rule 9; payload metadata such as
-`sources` and `attribution` is not mistaken for one.)
-
-**The count chip is per device, not per snapshot.** Each face's chip counts
-items that arrived since that face was last opened *on this phone* — a
-timestamp per face under `helm.entertainment.lastOpened` in localStorage. That
-is a property of the device, not of the vault, so it is the one piece of tile
-state the snapshot does not own. The rules around it:
-
-- storage that is missing, blocked (Safari private mode) or corrupt means the
-  face has never been opened here, so **everything counts as new**. Never zero:
-  a tile gone silent because private mode ate a key is the worse failure.
-- nothing new means **no chip at all**, not a "0". The tile is quiet by default.
-- opening a face stamps it and the chip disappears on the spot, rather than
-  waiting for the next snapshot.
-
-What counts as "arrived" is per face, and only two faces have a real answer: a
-podcast episode has `published_at`, and a show has `last.air_date`. Anything
-with no per-item arrival stamp falls back to the face's own `updated_at`. A
-`release_date` is deliberately **not** treated as an arrival — it is in the
-future, and every item would read new forever.
-
-Under the grid, one faint line carries the **oldest** `updated_at` among the
-populated faces: the tile is only as current as its stalest face, and a fresh
-podcast list must not make a three-day-old episode schedule look fresh too.
-
-The days-out chip is **`airLabel()`**, not `dueLabel()`: same tone ladder —
-today red, the next few days amber, the rest neutral, so a thing three days
-out looks equally urgent wherever it sits on the board — but entertainment's
-words. "Due" is a bill's word and an episode is not owed, so it reads *airs
-today* / *tomorrow* / *in 6d*. `dueLabel` is untouched; Purser and Reminders
-are talking about obligations and should keep saying so. The tests assert the
-two helpers' tones against **each other** rather than against literals, so
-they cannot drift apart, and assert that their wording differs.
-
-Rule 7 lives in the sheets. `air_date`, `published` and `release_date` are
-date-only Central strings rendered from their parts by `prettyDate`. Where one
-has to be compared against a `lastOpened` *instant*, the instant is brought
-down to its Central date with `ctDate()` and the two date strings are compared
-as text — the date-only side is never handed to `new Date()`.
-
-The podcast sheet's footer says what the badge actually promises, once: *"New
-means published since you last opened this, not unheard."* The page can see a
-publish date; it cannot see a play. The watching sheet's footer carries TMDB's
-attribution string verbatim, from `data.attribution`.
+The days-out chip in the Watching and Listening bodies is **`airLabel()`**, not
+`dueLabel()`: the same tone ladder in entertainment's words, because an episode
+is not owed. The tests assert the two helpers' tones against each other.
 
 ### Cards — the desk, and who does the arithmetic
 
-`cards` is a three-button menu in Entertainment's mould — 🎯 **Watch** · 🏷️
+`cards` is a three-button menu — 🎯 **Watch** · 🏷️
 **Shop** · 🎖️ **PC** — because a shopping list is never urgent enough to earn
 board height. All three faces are live as of v1.13.0, and all three are
 null-safe the same way: a face the engine could not fill is still a button,
@@ -1203,7 +1149,8 @@ The Worker validates only that the body parses and carries `schema`. Everything
 else is the page's problem, and the page tolerates schema growth: an unknown
 tile id renders as a generic key/value card, a registered tile missing from the
 snapshot renders as an empty grey card. `reminders`, `local_events` and `dinner` are data the
-`calendar` tile draws, so they have no card of their own.
+`calendar` tile draws, and `entertainment` is data `newsstand` (Downlink) draws,
+so they have no card of their own.
 
 Tiles in the contract today: `bets_live`, `today_games`, `weather`, `cards`,
 `newsstand`, `entertainment`, `calendar`, `local_events`, `reminders`, `dinner`,

@@ -46,35 +46,7 @@ function check(name, cond, detail) {
 const { El, all, docListenerCount, fireDocEvent } = require('./dom-shim.js');
 
 /**
- * A localStorage shim, because the entertainment tile's "new" counts are a
- * property of the device rather than the snapshot. Node has no localStorage at
- * all, which is itself one of the cases under test: a tile that reaches for it
- * unguarded throws a ReferenceError and takes the card down.
- *
- * `broken: true` is Safari's private mode, where the accessor itself throws.
- */
-function fakeStorage(seed = null, { broken = false } = {}) {
-  const cell = { value: seed === null ? null : JSON.stringify(seed) };
-  return {
-    cell,
-    get parsed() { return cell.value === null ? null : JSON.parse(cell.value); },
-    getItem() { if (broken) throw new Error('private mode'); return cell.value; },
-    setItem(_k, v) { if (broken) throw new Error('private mode'); cell.value = String(v); },
-  };
-}
-
-/** Run `fn` with a given localStorage in place, and always put it back. */
-function withStorage(storage, fn) {
-  const had = Object.prototype.hasOwnProperty.call(global, 'localStorage');
-  const prev = global.localStorage;
-  global.localStorage = storage;
-  try { return fn(); } finally {
-    if (had) global.localStorage = prev; else delete global.localStorage;
-  }
-}
-
-/**
- * A fake detail sheet. The newsstand tile is a menu: tapping a button hands a
+ * A fake detail sheet. A tile's tap hands a
  * title and a body-builder to ctx.actions.openPanel, and the cards are drawn
  * into whatever body it is given. Here that body is just another shim node,
  * which is exactly what the real sheet's is.
@@ -421,684 +393,19 @@ async function main() {
     check('an unreadable reset stamp is printed as text', noteOf(rawReset) === 'resets next Thursday', noteOf(rawReset));
   }
 
-  // -- newsstand: the category menu ------------------------------------------
-  //
-  // The tile body is a menu, the stories are in the sheet. So the assertions
-  // split the same way: what the BOARD shows (buttons, counts, and nothing
-  // else), and what the SHEET shows once a button is tapped.
-  console.log('\nnewsstand — the tile menu');
-  const news = mods.get('newsstand');
   const tap = (btn) => btn.listeners.click[0]({ stopPropagation() {} });
-  const newsTile = (cards, extra = {}) => ({ band: 'HOURLY', status: 'ok', data: { cards, ...extra } });
-  const btnsOf = (root) => root.querySelectorAll('.news-menu-btn');
-  const countChip = (btn) => btn.querySelector('.news-menu-count').textContent;
 
-  if (news) {
-    // First mention decides button order. 'Business' appears first WITHOUT an
-    // emoji and again with one; 'tech' arrives a second time in another case;
-    // U1 carries no category at all.
-    const cards = [
-      { title: 'T1', source: 's', url: 'https://example.com/1', category: 'Tech', emoji: '💻', synopsis: 'S-T1', lens: 'L-T1' },
-      { title: 'L1', source: 's', url: 'https://example.com/2', category: 'Local News', emoji: '🏙️', synopsis: 'S-L1' },
-      { title: 'B1', source: 's', url: 'https://example.com/3', category: 'Business' },
-      { title: 'T2', source: 's', url: 'https://example.com/4', category: 'tech', synopsis: 'S-T2' },
-      { title: 'U1', source: 's', url: 'https://example.com/5' },
-      { title: 'X1', source: 's', url: 'https://example.com/6', category: 'Weather Balloons', emoji: '🎈' },
-      { title: 'B2', source: 's', url: 'https://example.com/7', category: 'Business', emoji: '💼' },
-      { title: 'T3', source: 's', url: 'javascript:alert(1)', category: 'Tech', synopsis: 'S-T3' },
-    ];
-
-    const panel = fakePanel();
-    const root = new El('div');
-    news.render(root, newsTile(cards, { as_of: new Date().toISOString(), refresh_note: 'next run 07:00' }), {
-      id: 'newsstand',
-      actions: panel.actions,
-    });
-
-    const btns = btnsOf(root);
-    check(
-      'the menu is derived from the payload, in first-mention order',
-      btns.map((b) => b.querySelector('.news-menu-label').textContent).join('|') ===
-        'Tech|Local News|Business|Weather Balloons|Uncategorised',
-      btns.map((b) => b.querySelector('.news-menu-label').textContent).join('|')
-    );
-    check('two spellings of one category are one button', btns.length === 5);
-    check('each button carries its own count', btns.map(countChip).join() === '3,1,2,1,1', btns.map(countChip).join());
-    check('a button wears its category emoji', /💻/.test(btns[0].textContent) && /🏙️/.test(btns[1].textContent));
-    check('a category whose first card forgot its emoji still wears one', /💼/.test(btns[2].textContent));
-    check('an unknown category still gets a button', /Weather Balloons/.test(btns[3].textContent));
-    // N10: one colour for every button — no category earns a tint.
-    check('no button wears a category tint', btns.every((b) => b.className === 'news-menu-btn'), btns.map((b) => b.className).join('|'));
-    const NEWS_SRC = fs.readFileSync(path.join(__dirname, '..', 'docs', 'tiles', 'newsstand.js'), 'utf8');
-    const NEWS_CSS = fs.readFileSync(path.join(__dirname, '..', 'docs', 'style.css'), 'utf8');
-    check('and no tint palette survives in the module', !/CATEGORY_TONE/.test(NEWS_SRC) && !/news-menu-\$\{/.test(NEWS_SRC));
-    check('nor in the stylesheet', !/\.news-menu-(local|sport|civic|tech|money)\b/.test(NEWS_CSS) && !/\.news-cat-(local|sport|civic|tech|money)\b/.test(NEWS_CSS));
-
-    // -- N10: the "new since you opened it" pill ----------------------------
-    //
-    // A brass pill per button counting cards published after the device's
-    // stamp for that category; quiet (no pill) when nothing is new; the
-    // category is stamped on open and the pill hides on the spot. A category
-    // with no stamp is baselined on first sight, not shouted.
-    console.log('\nnewsstand — the new pill (N10)');
-    {
-      const LS = 'helm.newsstand.lastOpened';
-      const hourAgo = new Date(Date.now() - 3600e3).toISOString();
-      const twoHoursAgo = new Date(Date.now() - 7200e3).toISOString();
-      const yesterday = new Date(Date.now() - 86400e3).toISOString();
-      const pillCards = [
-        { title: 'N1', source: 's', url: 'https://example.com/n1', category: 'Tech', emoji: '💻', published_at: hourAgo },
-        { title: 'N2', source: 's', url: 'https://example.com/n2', category: 'Tech', published_at: yesterday },
-        { title: 'N3', source: 's', url: 'https://example.com/n3', category: 'Tech' },
-        { title: 'N4', source: 's', url: 'https://example.com/n4', category: 'Music', emoji: '🎸', published_at: hourAgo },
-      ];
-      const pillOf = (btn) => btn.querySelector('.news-menu-new');
-
-      // Tech was opened two hours ago; Music has never been opened here.
-      const store = fakeStorage({ tech: twoHoursAgo });
-      const r1 = new El('div');
-      const p1 = fakePanel();
-      withStorage(store, () => news.render(r1, newsTile(pillCards), { id: 'newsstand', actions: p1.actions }));
-      const b1 = btnsOf(r1);
-      check('a category opened earlier counts only cards published since', pillOf(b1[0]) && pillOf(b1[0]).textContent === '1', pillOf(b1[0]) && pillOf(b1[0]).textContent);
-      check('a card with no published_at is never new', countChip(b1[0]) === '3');
-      check('a never-opened category is baselined, not shouted', !pillOf(b1[1]));
-      check('and the baseline is written to the device', store.parsed && Number.isFinite(Date.parse(store.parsed.music)), JSON.stringify(store.parsed));
-      check('the stamp that was there is kept', store.parsed && store.parsed.tech === twoHoursAgo);
-      check('the total count still shows beside the pill', b1[0].querySelector('.news-menu-count').textContent === '3');
-
-      // Tap Tech: the sheet marks the new row, the pill hides, the stamp moves.
-      withStorage(store, () => tap(b1[0]));
-      check('opening the sheet marks the new row', countOf(p1.last.body, 'news-new-mark') === 1, String(countOf(p1.last.body, 'news-new-mark')));
-      check('and only the new row', /N1/.test(textOf(p1.last.body)) && countOf(p1.last.body, 'news-card') === 3);
-      check('the pill hides on the spot', pillOf(b1[0]).classList.contains('hidden'));
-      check('the category is stamped now', store.parsed && Date.parse(store.parsed.tech) > Date.parse(twoHoursAgo));
-
-      // Re-render after the tap: quiet.
-      const r2 = new El('div');
-      withStorage(store, () => news.render(r2, newsTile(pillCards), { id: 'newsstand', actions: fakePanel().actions }));
-      check('nothing new means no pill, not a zero', !pillOf(btnsOf(r2)[0]) && !/\b0\b/.test(btnsOf(r2)[0].textContent));
-
-      // A stamp from an older version that is not an instant reads as none.
-      const junk = fakeStorage({ tech: '2026-09-19' });
-      const r3 = new El('div');
-      withStorage(junk, () => news.render(r3, newsTile(pillCards), { id: 'newsstand', actions: {} }));
-      check('a date-only stamp is re-baselined rather than compared', !pillOf(btnsOf(r3)[0]) && junk.parsed && !/^2026-09-19$/.test(junk.parsed.tech));
-
-      // Private mode: the accessor throws. Quiet, never a crash.
-      let threw = null;
-      const r4 = new El('div');
-      try { withStorage(fakeStorage(null, { broken: true }), () => news.render(r4, newsTile(pillCards), { id: 'newsstand', actions: {} })); } catch (e) { threw = e; }
-      check('blocked storage never throws', !threw, threw && threw.message);
-      check('and shows no pill', countOf(r4, 'news-menu-new') === 0);
-
-      // No localStorage at all (Node, an old browser).
-      let none = null;
-      const r5 = new El('div');
-      try { news.render(r5, newsTile(pillCards), { id: 'newsstand', actions: {} }); } catch (e) { none = e; }
-      check('no localStorage at all never throws', !none, none && none.message);
-
-      // Inert shell: a tap with no sheet stamps nothing.
-      const inertStore = fakeStorage({ tech: twoHoursAgo, music: twoHoursAgo });
-      const r6 = new El('div');
-      withStorage(inertStore, () => news.render(r6, newsTile(pillCards), { id: 'newsstand', actions: {} }));
-      withStorage(inertStore, () => tap(btnsOf(r6)[0]));
-      check('a tap with no sheet to open stamps nothing', inertStore.parsed.tech === twoHoursAgo);
-      check('the pill is only ever a number', /^\d+$/.test(pillOf(btnsOf(r6)[0]).textContent));
-      check('the sheet row mark is brass like the entertainment mark', /\.news-new-mark \{[^}]*var\(--brass\)/.test(NEWS_CSS));
-    }
-    // A card with no category has no button of its own to live under, and must
-    // not simply vanish from the board.
-    check('uncategorised cards collect in one trailing button', btns[4].querySelector('.news-menu-label').textContent === 'Uncategorised');
-
-    // The whole point of the redesign: the tile is a menu, not a list.
-    check('no story cards in the tile body', countOf(root, 'news-card') === 0);
-    check('no synopsis in the tile body', !/S-T1/.test(textOf(root)));
-    check('no filter rail survives the redesign', countOf(root, 'news-filters') === 0 && countOf(root, 'news-filter') === 0);
-    check('one faint line carries as_of and the refresh note', countOf(root, 'tile-foot') === 1);
-    check('and it says both', /as of/.test(textOf(root)) && /next run 07:00/.test(textOf(root)));
-
-    // -- the sheet -----------------------------------------------------------
-    console.log('\nnewsstand — the category sheet');
-    tap(btns[0]); // Tech
-    check('a tap opens the sheet', panel.calls.length === 1);
-    check('the sheet is titled with the emoji and the category', panel.last.title === '💻 Tech');
-    const inSheet = (body) => body.querySelectorAll('.news-card').map((c) => c.querySelector('.news-title').textContent);
-    check('the sheet holds that category only', inSheet(panel.last.body).join() === 'T1,T2,T3', inSheet(panel.last.body).join());
-    check('across casings', inSheet(panel.last.body).includes('T2'));
-    check('an uncategorised card is not in it', !inSheet(panel.last.body).includes('U1'));
-
-    const sheet = panel.last.body;
-    check('the cards render in full', /S-T1/.test(textOf(sheet)) && /L-T1/.test(textOf(sheet)));
-    check('each card wears its category chip', countOf(sheet, 'news-cat') === 3);
-    check('every synopsis starts clamped', countOf(sheet, 'clamped') === 3);
-    check('the "more" toggle exists per synopsis', countOf(sheet, 'news-more') === 3);
-    check('expanding unclamps', (sheet.querySelector('.news-more').listeners.click[0]({ stopPropagation() {} }), countOf(sheet, 'clamped') === 2));
-    check(
-      'a javascript: url is inert text, never a link',
-      !sheet.querySelectorAll('A').some((a) => /javascript/i.test(a.getAttribute('href') || ''))
-    );
-    check('a real url is a link', sheet.querySelectorAll('A').some((a) => a.getAttribute('href') === 'https://example.com/1'));
-
-    tap(btns[4]); // Uncategorised
-    check('the uncategorised button opens its own cards', inSheet(panel.last.body).join() === 'U1');
-    check('and is titled without an emoji it never had', panel.last.title === 'Uncategorised');
-
-    tap(btns[3]); // Weather Balloons — a category no tone palette has heard of
-    check('an unknown category opens like any other', inSheet(panel.last.body).join() === 'X1');
-    check('the board is unchanged by any of it', countOf(root, 'news-card') === 0 && btnsOf(root).length === 5);
-
-    // -- nothing to show -----------------------------------------------------
-    const none = new El('div');
-    news.render(none, newsTile([]), { id: 'newsstand', actions: panel.actions });
-    check('an empty payload renders no menu', countOf(none, 'news-menu-btn') === 0);
-    check('an empty payload says so', /No paper yet/.test(textOf(none)));
-
-    // -- no sheet to open ----------------------------------------------------
-    // An older shell, or the generic-card path: the menu goes inert rather
-    // than throwing on a phone (rule 8).
-    const inert = new El('div');
-    let threw = null;
-    try {
-      news.render(inert, newsTile(cards), { id: 'newsstand', actions: {} });
-      tap(btnsOf(inert)[0]);
-    } catch (e) { threw = e; }
-    check('a tap with no panel action never reaches the page', !threw, threw && threw.message);
-
-    // -- raw RSS v2 ----------------------------------------------------------
-    //
-    // The engine stopped curating: up to 200 cards from ~40 feeds, newest
-    // first, `lens` always null and `synopsis` often null. Everything below is
-    // about the tile surviving that — and about the three things the payload
-    // grew: `by_category`, `published_at`, and `sources`.
-    //
-    // -- 🔥 Top Stories (N11–N16, spec Test 12) -------------------------------
-    //
-    // The hero leads the card when GET /api/top has a list and is absent
-    // otherwise; the sheet paints the cache, then swaps in a fresh POST; ↻
-    // forces; the pill is URLs not in the device's last-seen set.
-    console.log('\nnewsstand — 🔥 Top Stories (N15)');
-    {
-      const LS_TOP = 'helm.newsstand.lastOpened.top';
-      // Keyed, unlike fakeStorage: the category stamps live under their own
-      // key beside the seen set, and the two must not overwrite each other.
-      const keyedStore = (seed) => {
-        const m = new Map(seed === undefined ? [] : [[LS_TOP, JSON.stringify(seed)]]);
-        return {
-          getItem: (k) => (m.has(k) ? m.get(k) : null),
-          setItem: (k, v) => m.set(k, String(v)),
-          get parsed() { return m.has(LS_TOP) ? JSON.parse(m.get(LS_TOP)) : null; },
-        };
-      };
-      const flush = () => new Promise((r) => setTimeout(r, 0));
-      // withStorage restores on return; the hero paints after its GET lands.
-      const withStore = async (storage, fn) => {
-        const had = Object.prototype.hasOwnProperty.call(global, 'localStorage');
-        const prev = global.localStorage;
-        global.localStorage = storage;
-        try { return await fn(); } finally {
-          if (had) global.localStorage = prev; else delete global.localStorage;
-        }
-      };
-      const topCard = (i, over = {}) => ({
-        rank: i + 1, score: 90 - i, title: `Top headline ${i}`, synopsis: null, source: `Fictional Wire ${i}`,
-        url: `https://example.com/top/${i}`, lens: null, category: 'Tech', emoji: '💻',
-        published_at: new Date(Date.now() - (i + 1) * 3600e3).toISOString(), ...over,
-      });
-      const topList = (cards, extra = {}) => ({
-        ranked_at: new Date(Date.now() - 3 * 3600e3).toISOString(), as_of: new Date().toISOString(),
-        model: 'claude-sonnet-5-5', usd: 0.07, fresh: true, capped: false, error: null, cards, ...extra,
-      });
-      const ten = Array.from({ length: 10 }, (_, i) => topCard(i));
-      const gridCards = [{ title: 'G1', source: 's', url: 'https://example.com/g1', category: 'Tech', emoji: '💻' }];
-      /** A fake actions.top: GET answers `get`; each POST is recorded and answered by `post(body)`. */
-      const topActions = (panel, get, post = () => ({ ...get, fresh: false })) => {
-        const posts = [];
-        let gets = 0;
-        return {
-          posts,
-          get gets() { return gets; },
-          actions: {
-            ...panel.actions,
-            async top(body) {
-              if (body === undefined) { gets++; return get; }
-              posts.push(body);
-              return typeof post === 'function' ? post(body) : post;
-            },
-          },
-        };
-      };
-      const heroOf = (root) => root.querySelector('.top-hero-btn');
-
-      news._resetMemory();
-      // 204 -> the shell's api() answers null: no hero, grid exactly as before.
-      const r0 = new El('div');
-      const a0 = topActions(fakePanel(), null);
-      await withStore(keyedStore(), async () => { news.render(r0, newsTile(gridCards), { id: 'newsstand', actions: a0.actions }); await flush(); });
-      check('GET /api/top 204 -> no hero', !heroOf(r0) && a0.gets === 1);
-      check('and the category grid still renders', btnsOf(r0).length === 1);
-      const rE = new El('div');
-      await withStore(keyedStore(), async () => {
-        news.render(rE, newsTile(gridCards), { id: 'newsstand', actions: { async top() { throw new Error('offline'); } } });
-        await flush();
-      });
-      check('a failed GET -> no hero, grid intact, no error text', !heroOf(rE) && btnsOf(rE).length === 1 && !/offline|error/i.test(textOf(rE)));
-      const rEmpty = new El('div');
-      await withStore(keyedStore(), async () => { news.render(rEmpty, newsTile(gridCards), { id: 'newsstand', actions: topActions(fakePanel(), topList([])).actions }); await flush(); });
-      check('an empty list -> no hero', !heroOf(rEmpty));
-      const rOld = new El('div');
-      news.render(rOld, newsTile(gridCards), { id: 'newsstand', actions: {} });
-      check('a shell with no top action -> no hero, nothing thrown', !heroOf(rOld) && btnsOf(rOld).length === 1);
-
-      // Ten rows -> the hero.
-      const store = keyedStore();
-      const p1 = fakePanel();
-      const a1 = topActions(p1, topList(ten));
-      const r1 = new El('div');
-      await withStore(store, async () => { news.render(r1, newsTile(gridCards), { id: 'newsstand', actions: a1.actions }); await flush(); });
-      const hero = heroOf(r1);
-      check('ten rows -> the hero', !!hero);
-      check('the hero sits above the category grid', r1.childNodes[0].classList.contains('top-hero') && !!r1.childNodes[0].querySelector('.top-hero-btn'));
-      check('it is labelled 🔥 Top Stories', hero && hero.querySelector('.top-hero-label').textContent === '🔥 Top Stories');
-      check('it shows the rank-1 headline', hero && hero.querySelector('.top-hero-title').textContent === 'Top headline 0');
-      check('its source', hero && /Fictional Wire 0/.test(hero.querySelector('.news-meta').textContent));
-      check('its age chip', hero && hero.querySelector('.news-age').textContent === '1h');
-      check('and the count chip 10', hero && hero.querySelector('.top-hero-count').textContent === '10');
-      check('first sight baselines silently: no pill', hero && !hero.querySelector('.news-menu-new'));
-      check('the baseline is the URL set, not a stamp', Array.isArray(store.parsed) && store.parsed.length === 10 && store.parsed[0] === ten[0].url, JSON.stringify(store.parsed));
-      check('it is stored under helm.newsstand.lastOpened.top', /lastOpened\.top'/.test(fs.readFileSync(path.join(__dirname, '..', 'docs', 'tiles', 'newsstand.js'), 'utf8')) && LS_TOP);
-
-      // Two new URLs in the list -> pill 2.
-      news._resetMemory();
-      const two = [topCard(20), ...ten.slice(0, 8), topCard(21)].map((c, k) => ({ ...c, rank: k + 1 }));
-      const p2 = fakePanel();
-      let resolvePost;
-      const fresher = topList([topCard(30), ...two.slice(0, 9)].map((c, k) => ({ ...c, rank: k + 1 })), { ranked_at: new Date().toISOString() });
-      const a2 = topActions(p2, topList(two), () => new Promise((r) => { resolvePost = () => r(fresher); }));
-      const r2 = new El('div');
-      await withStore(store, async () => { news.render(r2, newsTile(gridCards), { id: 'newsstand', actions: a2.actions }); await flush(); });
-      const pill = heroOf(r2).querySelector('.news-menu-new');
-      check('pill = URLs not in the last-seen set', pill && pill.textContent === '2', pill && pill.textContent);
-
-      // Open the sheet: cached rows at once, then the POST {}.
-      await withStore(store, async () => { tap(heroOf(r2)); await flush(); });
-      const sheet = p2.last.body;
-      check('the sheet is titled 🔥 Top Stories', p2.last.title === '🔥 Top Stories');
-      check('cached rows paint immediately', countOf(sheet, 'top-row') === 10 && sheet.querySelector('.news-title').textContent === 'Top headline 20');
-      check('in rank order with the numeral', sheet.querySelectorAll('.top-rank').map((n) => n.textContent).join() === '1,2,3,4,5,6,7,8,9,10');
-      check('titles are links that open a new tab', sheet.querySelectorAll('A').every((a) => a.getAttribute('target') === '_blank') && sheet.querySelectorAll('A').length === 10);
-      check('each row carries source and age', countOf(sheet, 'news-source') === 10 && countOf(sheet, 'news-age') === 10);
-      check('rows not in the last-seen set wear new', countOf(sheet, 'news-new-mark') === 2);
-      check('opening POSTs {} (no force)', a2.posts.length === 1 && JSON.stringify(a2.posts[0]) === '{}');
-      check('the pill hides on the spot', pill.classList.contains('hidden'));
-      check('the current URLs are stored as seen', store.parsed.includes(topCard(20).url) && store.parsed.includes(topCard(21).url));
-      check('the footer reads "ranked 3h ago · Sonnet 5.5"', sheet.querySelector('.top-stamp').textContent === 'ranked 3h ago · Sonnet 5.5', sheet.querySelector('.top-stamp').textContent);
-      check('and carries ↻', /↻/.test(sheet.querySelector('.top-refresh').textContent));
-
-      // The POST resolves fresh -> rows swap in place.
-      sheet.scrollTop = 120;
-      resolvePost();
-      await flush();
-      check('fresh:true swaps the rows in place', sheet.querySelector('.news-title').textContent === 'Top headline 30' && countOf(sheet, 'top-row') === 10);
-      check('the scroll position is kept', sheet.scrollTop === 120);
-      check('the footer re-stamps', /^ranked just now/.test(sheet.querySelector('.top-stamp').textContent));
-      check('no trouble line on a clean answer', sheet.querySelector('.top-note').classList.contains('hidden'));
-      check('the hero repaints to the new #1', heroOf(r2).querySelector('.top-hero-title').textContent === 'Top headline 30');
-
-      // ↻ -> POST {force:true}, spinning until it resolves.
-      let resolveForce;
-      const a3 = topActions(fakePanel(), topList(ten), (body) => (body.force
-        ? new Promise((r) => { resolveForce = () => r(topList(ten, { capped: true, fresh: false })); })
-        : { ...topList(ten), fresh: false }));
-      const r3 = new El('div');
-      news._resetMemory();
-      const opened = [];
-      const acts3 = { ...a3.actions, openPanel(title, build) { const body = new El('div'); build(body); opened.push(body); } };
-      await withStore(keyedStore(), async () => { news.render(r3, newsTile(gridCards), { id: 'newsstand', actions: acts3 }); await flush(); tap(heroOf(r3)); await flush(); });
-      const s3 = opened[0];
-      check('a fresh:false answer changes nothing and says nothing', a3.posts.length === 1 && countOf(s3, 'top-row') === 10 && s3.querySelector('.top-note').classList.contains('hidden'));
-      const refresh = s3.querySelector('.top-refresh');
-      const clicked = refresh.listeners.click[0]({ stopPropagation() {} });
-      await flush();
-      check('↻ POSTs {force:true}', a3.posts.length === 2 && a3.posts[1].force === true);
-      check('the glyph spins while it waits', s3.querySelector('.top-spin').classList.contains('spinning') && refresh.disabled === true);
-      refresh.listeners.click[0]({ stopPropagation() {} });
-      check('a second tap while spinning sends nothing', a3.posts.length === 2);
-      resolveForce();
-      await clicked;
-      check('the spin stops when it resolves', !s3.querySelector('.top-spin').classList.contains('spinning') && refresh.disabled === false);
-      const note = s3.querySelector('.top-note');
-      check('capped -> one muted footer line', !note.classList.contains('hidden') && note.textContent === "over today's cap — showing the last list", note.textContent);
-      check('and the last list stays on screen', countOf(s3, 'top-row') === 10);
-      check('it is a tile-foot line, never the red error face', note.classList.contains('tile-foot') && countOf(s3, 'card-error') === 0);
-
-      // error -> its own muted line; a throw reads the same.
-      const errActs = topActions(fakePanel(), topList(ten), () => ({ ...topList(ten), fresh: false, error: 'ranker: bad index' }));
-      const opened2 = [];
-      const r4 = new El('div');
-      news._resetMemory();
-      await withStore(keyedStore(), async () => {
-        news.render(r4, newsTile(gridCards), { id: 'newsstand', actions: { ...errActs.actions, openPanel(t, b) { const body = new El('div'); b(body); opened2.push(body); } } });
-        await flush(); tap(heroOf(r4)); await flush();
-      });
-      check('error -> "ranker failed — showing the last list"', opened2[0].querySelector('.top-note').textContent === 'ranker failed — showing the last list');
-      check('the raw ranker reason never reaches the page', !/bad index/.test(textOf(opened2[0])));
-      check('the hero carries no trouble at all', !/ranker|cap/.test(textOf(r4.querySelector('.top-hero'))));
-
-      // A late answer after the sheet closed paints nothing.
-      let late;
-      const lateActs = topActions(fakePanel(), topList(ten), () => new Promise((r) => { late = () => r(topList([topCard(40)])); }));
-      const lp = fakePanel();
-      const r5 = new El('div');
-      news._resetMemory();
-      await withStore(keyedStore(), async () => {
-        news.render(r5, newsTile(gridCards), { id: 'newsstand', actions: { ...lateActs.actions, openPanel: lp.actions.openPanel } });
-        await flush(); tap(heroOf(r5)); await flush();
-      });
-      lp.close();
-      late();
-      await flush();
-      check('a POST landing after close paints nothing', !/Top headline 40/.test(textOf(lp.last.body)));
-
-      // Stored junk is re-baselined, blocked storage stays quiet.
-      const junk = keyedStore({ not: 'an array' });
-      const r6 = new El('div');
-      news._resetMemory();
-      await withStore(junk, async () => { news.render(r6, newsTile(gridCards), { id: 'newsstand', actions: topActions(fakePanel(), topList(ten)).actions }); await flush(); });
-      check('a non-array seen set is re-baselined, no pill', !heroOf(r6).querySelector('.news-menu-new') && Array.isArray(junk.parsed));
-      let threw = null;
-      const r7 = new El('div');
-      news._resetMemory();
-      try {
-        await withStore(fakeStorage(null, { broken: true }), async () => { news.render(r7, newsTile(gridCards), { id: 'newsstand', actions: topActions(fakePanel(), topList(ten)).actions }); await flush(); });
-      } catch (e) { threw = e; }
-      check('blocked storage never throws and shows no pill', !threw && heroOf(r7) && !heroOf(r7).querySelector('.news-menu-new'));
-      check('the module never uses innerHTML', !/innerHTML/.test(fs.readFileSync(path.join(__dirname, '..', 'docs', 'tiles', 'newsstand.js'), 'utf8')));
-      news._resetMemory();
-    }
-
-    // Every headline, source and URL here is invented (rule 1).
-    console.log('\nnewsstand — raw RSS v2');
-
-    const fmt = await import('../docs/lib/fmt.js');
-
-    // Seventeen categories in the feed config's order — which is the order the
-    // buttons must come out in, whatever order the cards arrive in. The last
-    // one is deliberately something no tone palette has heard of.
-    const CATS = [
-      { name: 'Local News', emoji: '🏙️' },
-      { name: 'Local Sports', emoji: '🏟️' },
-      { name: 'National Politics', emoji: '🏛️' },
-      { name: 'Tech', emoji: '💻' },
-      { name: 'Business', emoji: '💼' },
-      { name: 'Markets', emoji: '📈' },
-      { name: 'Soccer', emoji: '⚽' },
-      { name: 'Science', emoji: '🔬' },
-      { name: 'Space', emoji: '🚀' },
-      { name: 'Gaming', emoji: '🎮' },
-      { name: 'Books', emoji: '📚' },
-      { name: 'Film', emoji: '🎬' },
-      { name: 'Music', emoji: '🎵' },
-      { name: 'Food', emoji: '🍲' },
-      { name: 'Weather', emoji: '🌦️' },
-      { name: 'Odd Lots', emoji: '🎩' },
-      { name: 'Ferret Fancying', emoji: '🦦' },
-    ];
-
-    // 200 cards, dealt so that FIRST-MENTION order is nothing like the config
-    // order — otherwise the ordering assertion would pass on the old
-    // behaviour. gcd(7, 17) = 1, so every category is hit.
-    const bulk = [];
-    for (let i = 0; i < 200; i++) {
-      const cat = CATS[(i * 7) % CATS.length];
-      bulk.push({
-        title: `Invented headline ${i}`,
-        synopsis: i % 3 === 0 ? null : `Invented synopsis ${i}.`,
-        source: `Fictional Gazette ${i % 40}`,
-        url: `https://example.com/story/${i}`,
-        lens: null,
-        category: cat.name,
-        emoji: cat.emoji,
-        published_at: new Date(Date.now() - i * 60000).toISOString(),
-      });
-    }
-    const expectedCounts = CATS.map((c) => bulk.filter((b) => b.category === c.name).length);
-
-    const bulkPanel = fakePanel();
-    const bulkRoot = new El('div');
-    news.render(
-      bulkRoot,
-      newsTile(bulk, {
-        count: bulk.length,
-        as_of: new Date().toISOString(),
-        // `n` here is deliberately wrong: the counts on the buttons must be
-        // counted off the cards that actually arrived, never trusted from the
-        // engine's summary.
-        by_category: CATS.map((c) => ({ name: c.name, emoji: c.emoji, n: 999 })),
-        sources: { ok: 40, failed: [], total: 40 },
-      }),
-      { id: 'newsstand', actions: bulkPanel.actions }
-    );
-
-    const bulkBtns = btnsOf(bulkRoot);
-    check('200 cards across 17 categories give 17 buttons', bulkBtns.length === 17, String(bulkBtns.length));
-    check(
-      'the buttons follow by_category, not first mention',
-      bulkBtns.map((b) => b.querySelector('.news-menu-label').textContent).join('|') ===
-        CATS.map((c) => c.name).join('|'),
-      bulkBtns.map((b) => b.querySelector('.news-menu-label').textContent).join('|')
-    );
-    check(
-      'counts are counted off the cards, not read from by_category.n',
-      bulkBtns.map(countChip).join() === expectedCounts.join(),
-      bulkBtns.map(countChip).join()
-    );
-    check('no button claims the summary count', !/999/.test(textOf(bulkRoot)));
-    check('200 cards still put no story on the board', countOf(bulkRoot, 'news-card') === 0);
-
-    // A category the config lists but no card arrived for gets no button: the
-    // count is the cards', so an empty button would be a lie one tap deep.
-    const ghostRoot = new El('div');
-    news.render(
-      ghostRoot,
-      newsTile([{ title: 'Only one', source: 'Fictional Gazette', url: 'https://example.com/only', category: 'Tech', emoji: '💻' }], {
-        by_category: [{ name: 'Markets', emoji: '📈', n: 4 }, { name: 'Tech', emoji: '💻', n: 1 }],
-      }),
-      { id: 'newsstand', actions: {} }
-    );
-    check('a by_category entry with no cards gets no button', btnsOf(ghostRoot).length === 1);
-    check('and the one that does arrive still renders', /Tech/.test(textOf(ghostRoot)));
-
-    // A category the cards mention but the config forgot must still appear —
-    // rule 9, appended after the ordered ones rather than dropped.
-    const strayRoot = new El('div');
-    news.render(
-      strayRoot,
-      newsTile(
-        [
-          { title: 'A', source: 'Fictional Gazette', url: 'https://example.com/a', category: 'Ferret Fancying', emoji: '🦦' },
-          { title: 'B', source: 'Fictional Gazette', url: 'https://example.com/b', category: 'Tech', emoji: '💻' },
-        ],
-        { by_category: [{ name: 'Tech', emoji: '💻', n: 1 }] }
-      ),
-      { id: 'newsstand', actions: {} }
-    );
-    check(
-      'a category missing from by_category is appended, not dropped',
-      btnsOf(strayRoot).map((b) => b.querySelector('.news-menu-label').textContent).join('|') === 'Tech|Ferret Fancying',
-      btnsOf(strayRoot).map((b) => b.querySelector('.news-menu-label').textContent).join('|')
-    );
-
-    // -- no cap --------------------------------------------------------------
-    //
-    // A busy category can hold dozens of stories. The sheet scrolls; it does
-    // not truncate, because there is nothing on screen that would say it had.
-    const deep = [];
-    for (let i = 0; i < 200; i++) {
-      deep.push({
-        title: `Deep headline ${i}`,
-        source: 'Fictional Gazette',
-        url: `https://example.com/deep/${i}`,
-        category: 'Tech',
-        emoji: '💻',
-        published_at: new Date(Date.now() - i * 60000).toISOString(),
-      });
-    }
-    const deepPanel = fakePanel();
-    const deepRoot = new El('div');
-    news.render(deepRoot, newsTile(deep), { id: 'newsstand', actions: deepPanel.actions });
-    tap(btnsOf(deepRoot)[0]);
-    check('the sheet holds every card in the category, uncapped', countOf(deepPanel.last.body, 'news-card') === 200, String(countOf(deepPanel.last.body, 'news-card')));
-    check('including the last one', /Deep headline 199/.test(textOf(deepPanel.last.body)));
-
-    // -- nulls are absences, never the word "null" ---------------------------
-    const nullPanel = fakePanel();
-    const nullRoot = new El('div');
-    const nullCards = [
-      { title: 'Title only', synopsis: null, source: 'Fictional Gazette', url: 'https://example.com/n1', lens: null, category: 'Tech', emoji: '💻', published_at: null },
-      { title: 'Bare card', synopsis: null, source: null, url: 'https://example.com/n2', lens: null, category: 'Tech', emoji: null, published_at: null },
-    ];
-    news.render(nullRoot, newsTile(nullCards, { count: 2 }), { id: 'newsstand', actions: nullPanel.actions });
-    tap(btnsOf(nullRoot)[0]);
-    const nullSheet = nullPanel.last.body;
-    check('no "null" anywhere in the tile body', !/null/i.test(textOf(nullRoot)), textOf(nullRoot));
-    check('no "null" anywhere in the sheet', !/null/i.test(textOf(nullSheet)), textOf(nullSheet));
-    check('a null lens renders nothing at all', countOf(nullSheet, 'news-lens') === 0);
-    check('a null synopsis renders nothing at all', countOf(nullSheet, 'news-synopsis') === 0 && countOf(nullSheet, 'news-more') === 0);
-    check('a card with only a title is still a card', countOf(nullSheet, 'news-card') === 2);
-    check('and its title is still a link', nullSheet.querySelectorAll('A').some((a) => a.getAttribute('href') === 'https://example.com/n1'));
-
-    // -- the age chip --------------------------------------------------------
-    //
-    // The rungs are checked against a FIXED clock on the helper itself; the
-    // tile is then checked to be rendering that same helper's answer.
-    const FIXED = Date.parse('2026-09-19T18:00:00Z'); // 1:00 PM Central
-    const before = (ms) => new Date(FIXED - ms).toISOString();
-    check('ageChip: under a minute is "now"', fmt.ageChip(before(30 * 1000), FIXED) === 'now', fmt.ageChip(before(30 * 1000), FIXED));
-    check('ageChip: minutes', fmt.ageChip(before(12 * 60000), FIXED) === '12m', fmt.ageChip(before(12 * 60000), FIXED));
-    check('ageChip: hours', fmt.ageChip(before(3 * 3600000), FIXED) === '3h', fmt.ageChip(before(3 * 3600000), FIXED));
-    check('ageChip: just over a day is "yesterday"', fmt.ageChip(before(25 * 3600000), FIXED) === 'yesterday', fmt.ageChip(before(25 * 3600000), FIXED));
-    check('ageChip: inside the week is a weekday', fmt.ageChip(before(3 * 86400000), FIXED) === 'Wed', fmt.ageChip(before(3 * 86400000), FIXED));
-    check('ageChip: older than a week is a date', fmt.ageChip(before(9 * 86400000), FIXED) === '9/10', fmt.ageChip(before(9 * 86400000), FIXED));
-    check('ageChip: a stamp from the future is just new', fmt.ageChip(new Date(FIXED + 60000).toISOString(), FIXED) === 'now');
-    check('ageChip: junk gives no chip', fmt.ageChip('not a date', FIXED) === '' && fmt.ageChip(null, FIXED) === '');
-    // Rule 7: a date-only string is never parsed as an instant.
-    check('ageChip: a date-only string is refused, not parsed', fmt.ageChip('2026-09-12', FIXED) === '', fmt.ageChip('2026-09-12', FIXED));
-
-    const agePanel = fakePanel();
-    const ageRoot = new El('div');
-    const stamped = new Date(Date.now() - 12 * 60000).toISOString();
-    news.render(
-      ageRoot,
-      newsTile([
-        { title: 'Stamped', source: 'Fictional Gazette', url: 'https://example.com/s1', category: 'Tech', emoji: '💻', published_at: stamped },
-        { title: 'Unstamped', source: 'Fictional Gazette', url: 'https://example.com/s2', category: 'Tech', emoji: '💻' },
-      ]),
-      { id: 'newsstand', actions: agePanel.actions }
-    );
-    tap(btnsOf(ageRoot)[0]);
-    const ageSheet = agePanel.last.body;
-    const ageCards = ageSheet.querySelectorAll('.news-card');
-    check('a card with published_at wears a chip', countOf(ageCards[0], 'news-age') === 1);
-    check(
-      'and the chip is the helper’s own answer',
-      ageCards[0].querySelector('.news-age').textContent === fmt.ageChip(stamped),
-      ageCards[0].querySelector('.news-age').textContent
-    );
-    check('a card with no published_at wears no chip element', countOf(ageCards[1], 'news-age') === 0);
-
-    // -- the source name is required -----------------------------------------
-    check('every row shows its source', ageSheet.querySelectorAll('.news-source').length === 2);
-    check('the source is the feed’s own name', ageSheet.querySelector('.news-source').textContent === 'Fictional Gazette');
-
-    // -- external links ------------------------------------------------------
-    const anchors = ageSheet.querySelectorAll('A');
-    check('external links still open in a new tab', anchors.length > 0 && anchors.every((a) => a.getAttribute('target') === '_blank'));
-    check('and still carry rel="noopener"', anchors.every((a) => /noopener/.test(a.getAttribute('rel') || '')));
-
-    // -- stale: the cards, and a count of feeds -------------------------------
-    //
-    // Forty feeds means one fails most runs. That is the normal cost of doing
-    // business, not an incident — the board says how many answered, and the
-    // raw error stays off it entirely.
-    const ERR = 'r/bobiverse: HTTP Error 429: Too Many Requests';
-    const stalePanel = fakePanel();
-    const staleRoot = new El('div');
-    news.render(
-      staleRoot,
-      {
-        band: 'HOURLY',
-        status: 'stale',
-        error: ERR,
-        data: {
-          cards: bulk.slice(0, 20),
-          by_category: CATS.map((c) => ({ name: c.name, emoji: c.emoji, n: 1 })),
-          sources: { ok: 36, failed: [ERR, 'another feed: HTTP Error 500'], total: 40 },
-          as_of: new Date().toISOString(),
-        },
-      },
-      { id: 'newsstand', actions: stalePanel.actions }
-    );
-    check('a stale run still renders its cards', btnsOf(staleRoot).length > 0);
-    check(
-      'and one muted line counts the feeds',
-      countOf(staleRoot, 'news-sources') === 1 && staleRoot.querySelector('.news-sources').textContent === '36 of 40 sources answered',
-      staleRoot.querySelector('.news-sources') && staleRoot.querySelector('.news-sources').textContent
-    );
-    check('the raw error never reaches the board', !/429/.test(textOf(staleRoot)) && !/bobiverse/i.test(textOf(staleRoot)));
-
-    // The shell paints tile.error above every tile body. This tile says the
-    // same thing better, so it DECLARES that and app.js stands down — rather
-    // than the tile reaching back and deleting a node the shell painted,
-    // which is the wrong direction of dependency and would break silently
-    // the day app.js changed that markup. The shell's half of the contract
-    // is tested in tools/test-shell.js.
-    check('the module claims its own error line', news.ownsErrorLine === true);
-
-    // Opt-IN: the flag is a thing a tile has to say. Every other module stays
-    // silent and keeps the shell's red line.
-    const claimers = [...mods.entries()]
-      .filter(([, m]) => m.ownsErrorLine !== undefined)
-      .map(([tileId]) => tileId);
-    check('and it is the only tile that claims one', claimers.join() === 'newsstand', claimers.join() || '(none)');
-
-    // Missing totals must not print "NaN of NaN".
-    const vagueRoot = new El('div');
-    news.render(
-      vagueRoot,
-      { band: 'HOURLY', status: 'stale', error: 'something', data: { cards: bulk.slice(0, 5) } },
-      { id: 'newsstand', actions: {} }
-    );
-    check('no sources block still says something honest', /sources/.test(textOf(vagueRoot)) && !/NaN/.test(textOf(vagueRoot)), textOf(vagueRoot));
-
-    // -- error: the last paper stays up --------------------------------------
-    news._resetMemory();
-    const coldRoot = new El('div');
-    news.render(coldRoot, { band: 'HOURLY', status: 'error', error: 'engine down', data: { cards: [] } }, { id: 'newsstand', actions: {} });
-    check('error with nothing behind it falls back to the generic card', countOf(coldRoot, 'news-menu-btn') === 0 && countOf(coldRoot, 'generic') + countOf(coldRoot, 'empty') > 0);
-
-    const warmRoot = new El('div');
-    news.render(warmRoot, newsTile(bulk.slice(0, 20), { by_category: CATS.map((c) => ({ name: c.name, emoji: c.emoji, n: 1 })), sources: { ok: 40, failed: [], total: 40 } }), { id: 'newsstand', actions: {} });
-    const warmBtns = btnsOf(warmRoot).length;
-    const afterRoot = new El('div');
-    news.render(afterRoot, { band: 'HOURLY', status: 'error', error: 'engine down', data: { cards: [] } }, { id: 'newsstand', actions: {} });
-    check('error keeps the last set that rendered', btnsOf(afterRoot).length === warmBtns && warmBtns > 0);
-    check('and says it is the last one', /last paper/.test(textOf(afterRoot)) && /40 of 40 sources answered/.test(textOf(afterRoot)), textOf(afterRoot));
-    check('the raw error stays off that board too', !/engine down/.test(textOf(afterRoot)));
-    news._resetMemory();
-  }
-
-  // -- entertainment: the four-face menu ------------------------------------
+  // -- entertainment: the four face bodies -----------------------------------
   //
-  // Two things are being tested that no other tile has: a menu whose buttons
-  // come from faces the engine may not have built yet, and a count that lives
-  // on the DEVICE rather than in the snapshot. So the localStorage the tile
-  // reads is a shim here, seeded per case.
-  console.log('\nentertainment — the face menu');
-  const ent = mods.get('entertainment');
-  const entBtns = (root) => root.querySelectorAll('.ent-btn');
-  const entLabels = (root) => entBtns(root).map((b) => b.querySelector('.ent-btn-label').textContent);
-  const chipOf = (btn) => btn.querySelector('.ent-count');
+  // The payload has no card of its own (DL1); Downlink places these bodies
+  // under its Screen + Audio tab (tools/test-downlink.js).
+  const ent = await import('../docs/tiles/entertainment.js');
+  const faceBody = (face, data) => {
+    const build = { watching: ent.watchingBody, podcasts: ent.podcastsBody, top5: ent.top5Body, listening: ent.listeningBody }[face];
+    const body = new El('div');
+    build(data[face], ent.items(data[face]), data.attribution)(body);
+    return body;
+  };
 
   // Central business dates, built from parts — the same arithmetic the mock
   // generator uses, and never `new Date('YYYY-MM-DD')`.
@@ -1112,175 +419,12 @@ async function main() {
   };
   const daysAgoIso = (n) => new Date(Date.now() - n * 86400000).toISOString();
   const entTile = (data) => ({ band: 'DAILY', status: 'ok', data });
-  const LS_KEY = 'helm.entertainment.lastOpened';
 
-  if (ent) {
-    // -- the board: four buttons, two of them not built yet -------------------
-    const shipped = entTile({
-      watching: { updated_at: daysAgoIso(30), items: [], errors: null },
-      podcasts: { updated_at: daysAgoIso(30), items: [], errors: null },
-      top5: null,
-      listening: null,
-      attribution: 'Data from TMDB',
-    });
-
-    const board = withStorage(fakeStorage({ watching: daysAgoIso(1), podcasts: daysAgoIso(1) }), () => {
-      const r = new El('div');
-      ent.render(r, shipped, { id: 'entertainment', actions: {} });
-      return r;
-    });
-
-    check('all four faces get a button', entBtns(board).length === 4, String(entBtns(board).length));
-    check(
-      'in the ruled order',
-      entLabels(board).join('|') === 'Watching|Podcasts|Top 5|Listening',
-      entLabels(board).join('|')
-    );
-    check('each wears its own glyph', /📺/.test(entBtns(board)[0].textContent) && /🎧/.test(entBtns(board)[3].textContent));
-    // E2: a face the engine has not built is visible as coming, not missing.
-    check('a null face is greyed', entBtns(board)[2].className.includes('ent-btn-soon') && entBtns(board)[3].className.includes('ent-btn-soon'));
-    check('and says "soon"', entBtns(board)[2].querySelector('.ent-soon').textContent === 'soon');
-    check('and cannot be tapped', entBtns(board)[2].getAttribute('disabled') === 'disabled');
-    check('a populated face is not greyed', !entBtns(board)[0].className.includes('ent-btn-soon'));
-    check('a populated face is tappable', !entBtns(board)[0].getAttribute('disabled'));
-    // E8: quiet by default. Nothing new means no chip — not a zero.
-    check('an empty face shows no count chip', !chipOf(entBtns(board)[0]) && !chipOf(entBtns(board)[1]));
-    check('a greyed face has no count chip', !chipOf(entBtns(board)[2]));
-    check('nothing is listed on the board itself', countOf(board, 'ent-row') === 0);
-
-    // -- the counts -----------------------------------------------------------
-    console.log('\nentertainment — counts against lastOpened');
-    //
-    // Opened ten days ago. Of the watching rows, only the one whose last
-    // episode aired since then is new; the row with no `last` at all has not
-    // arrived and never counts. Of the podcasts, the recent instant and the recent date-only both
-    // count; the twelve-day-old one does not.
-    const SINCE = daysAgoIso(10);
-    const counted = entTile({
-      watching: {
-        updated_at: daysAgoIso(30),
-        items: [
-          { title: 'Aired since', last: { season: 1, episode: 4, air_date: ymd(-3) } },
-          { title: 'Aired long before', last: { season: 1, episode: 1, air_date: ymd(-20) } },
-          { title: 'Never aired', last: null },
-        ],
-      },
-      podcasts: {
-        updated_at: daysAgoIso(30),
-        items: [
-          { show: 'A', title: 'fresh instant', published_at: daysAgoIso(0.04), published: ymd(0) },
-          { show: 'A', title: 'old instant', published_at: daysAgoIso(12), published: ymd(-12) },
-          { show: 'B', title: 'date only, recent', published: ymd(-1) },
-        ],
-      },
-      top5: null,
-      listening: null,
-    });
-
-    const seen = withStorage(fakeStorage({ watching: SINCE, podcasts: SINCE }), () => {
-      const r = new El('div');
-      ent.render(r, counted, { id: 'entertainment', actions: {} });
-      return r;
-    });
-    check('watching counts only what aired since it was last opened', chipOf(entBtns(seen)[0]).textContent === '1 new', chipOf(entBtns(seen)[0])?.textContent);
-    check('podcasts counts instants and date-only alike', chipOf(entBtns(seen)[1]).textContent === '2 new', chipOf(entBtns(seen)[1])?.textContent);
-
-    // The watching face restamps every engine pass, so a row with no aired
-    // episode must not follow it: the same payload, with a face that
-    // refreshed since the last open, still counts one.
-    const freshFace = JSON.parse(JSON.stringify(counted.data));
-    freshFace.watching.updated_at = daysAgoIso(1);
-    const fell = withStorage(fakeStorage({ watching: SINCE }), () => {
-      const r = new El('div');
-      ent.render(r, entTile(freshFace), { id: 'entertainment', actions: {} });
-      return r;
-    });
-    check('a show with no aired episode never counts, even when the face refreshed', chipOf(entBtns(fell)[0]).textContent === '1 new', chipOf(entBtns(fell)[0])?.textContent);
-
-    // Never opened here, storage blocked, storage full of junk — all three
-    // mean the same thing, and it is never "nothing new".
-    const never = withStorage(fakeStorage(null), () => {
-      const r = new El('div');
-      ent.render(r, counted, { id: 'entertainment', actions: {} });
-      return r;
-    });
-    check('a face never opened on this device counts everything', chipOf(entBtns(never)[0]).textContent === '3 new', chipOf(entBtns(never)[0])?.textContent);
-
-    const blocked = withStorage(fakeStorage(null, { broken: true }), () => {
-      const r = new El('div');
-      ent.render(r, counted, { id: 'entertainment', actions: {} });
-      return r;
-    });
-    check('storage that throws counts everything rather than nothing', chipOf(entBtns(blocked)[1]).textContent === '3 new', chipOf(entBtns(blocked)[1])?.textContent);
-
-    const junk = withStorage({ getItem: () => 'not json at all', setItem() {} }, () => {
-      const r = new El('div');
-      ent.render(r, counted, { id: 'entertainment', actions: {} });
-      return r;
-    });
-    check('unparseable storage counts everything', chipOf(entBtns(junk)[0]).textContent === '3 new', chipOf(entBtns(junk)[0])?.textContent);
-
-    // A stamp that is a date-only string rather than an instant — written by
-    // some older build, or a hand edit. Comparing a business date against it
-    // would be a day wrong forever, so it reads as "never opened here".
-    const badStamp = withStorage(fakeStorage({ watching: ymd(-10) }), () => {
-      const r = new El('div');
-      ent.render(r, counted, { id: 'entertainment', actions: {} });
-      return r;
-    });
-    check('a stamp that is not an instant is not trusted', chipOf(entBtns(badStamp)[0]).textContent === '3 new', chipOf(entBtns(badStamp)[0])?.textContent);
-
-    // No localStorage on the object at all — Node, and any browser that has
-    // taken it away. An unguarded reach here is a ReferenceError on a phone.
-    const none = withStorage(undefined, () => {
-      const r = new El('div');
-      let threw = null;
-      try { ent.render(r, counted, { id: 'entertainment', actions: {} }); } catch (e) { threw = e; }
-      return { r, threw };
-    });
-    check('no localStorage at all never throws', !none.threw, none.threw && none.threw.message);
-    check('and still counts everything as new', chipOf(entBtns(none.r)[0]).textContent === '3 new');
-
-    // -- opening a face -------------------------------------------------------
-    console.log('\nentertainment — opening a face');
-    const store = fakeStorage({ watching: SINCE, podcasts: SINCE });
-    const panel2 = fakePanel();
-    const opened = withStorage(store, () => {
-      const r = new El('div');
-      ent.render(r, counted, { id: 'entertainment', actions: panel2.actions });
-      const btn = entBtns(r)[0];
-      const chip = chipOf(btn);
-      tap(btn);
-      return { r, btn, chip };
-    });
-    check('a tap opens the sheet', panel2.calls.length === 1);
-    check('titled with the glyph and the face', panel2.last.title === '📺 Watching', panel2.last.title);
-    check('opening stamps the face on this device', !!withStorage(store, () => store.parsed)?.watching);
-    check('and leaves the other face alone', withStorage(store, () => store.parsed).podcasts === SINCE);
-    check('the chip goes quiet on the spot', opened.chip.className.includes('hidden'));
-
-    // An older shell with no panel action: inert, and nothing is marked seen
-    // either — a face cannot be "opened" if it never opened.
-    const store2 = fakeStorage({ watching: SINCE });
-    const inertEnt = withStorage(store2, () => {
-      const r = new El('div');
-      let threw = null;
-      try {
-        ent.render(r, counted, { id: 'entertainment', actions: {} });
-        tap(entBtns(r)[0]);
-      } catch (e) { threw = e; }
-      return threw;
-    });
-    check('a tap with no panel action never reaches the page', !inertEnt, inertEnt && inertEnt.message);
-    check('and does not mark an unopened face as seen', withStorage(store2, () => store2.parsed).watching === SINCE);
-
+  {
     // -- the watching sheet ---------------------------------------------------
     console.log('\nentertainment — the Watching sheet');
     const watchTile = entTile({
       watching: {
-        // Deliberately stale, so the only row that can read as new is the one
-        // whose own episode aired since — not every row falling back to a
-        // face that happened to refresh this morning.
         updated_at: daysAgoIso(40),
         items: [
           {
@@ -1303,13 +447,7 @@ async function main() {
       attribution: 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
     });
 
-    const wPanel = fakePanel();
-    withStorage(fakeStorage({ watching: SINCE }), () => {
-      const r = new El('div');
-      ent.render(r, watchTile, { id: 'entertainment', actions: wPanel.actions });
-      tap(entBtns(r)[0]);
-    });
-    const wSheet = wPanel.last.body;
+    const wSheet = faceBody('watching', watchTile.data);
     const wText = textOf(wSheet);
     check('one row per show', countOf(wSheet, 'ent-row') === 3, String(countOf(wSheet, 'ent-row')));
     check('the next episode reads S{n}E{m} · {name}', /S3E4 · A Clerical Error/.test(wText));
@@ -1335,22 +473,16 @@ async function main() {
 
     // The two wordings the chip exists for, on their own payload so the row
     // counts above stay readable.
-    const soonPanel = fakePanel();
-    withStorage(fakeStorage(null), () => {
-      const r = new El('div');
-      ent.render(r, entTile({
-        watching: {
-          updated_at: daysAgoIso(1),
-          items: [
-            { title: 'Drops today', platform: 'Hulu', link: 'https://example.com/a', next: { season: 1, episode: 2, name: 'Tonight', air_date: ymd(0) }, days: 0 },
-            { title: 'Drops tomorrow', platform: 'Hulu', link: 'https://example.com/b', next: { season: 1, episode: 3, name: 'Then', air_date: ymd(1) }, days: 1 },
-          ],
-        },
-        podcasts: null, top5: null, listening: null,
-      }), { id: 'entertainment', actions: soonPanel.actions });
-      tap(entBtns(r)[0]);
+    const soonSheet = faceBody('watching', {
+      watching: {
+        updated_at: daysAgoIso(1),
+        items: [
+          { title: 'Drops today', platform: 'Hulu', link: 'https://example.com/a', next: { season: 1, episode: 2, name: 'Tonight', air_date: ymd(0) }, days: 0 },
+          { title: 'Drops tomorrow', platform: 'Hulu', link: 'https://example.com/b', next: { season: 1, episode: 3, name: 'Then', air_date: ymd(1) }, days: 1 },
+        ],
+      },
     });
-    const soonPills = soonPanel.last.body.querySelectorAll('.pill');
+    const soonPills = soonSheet.querySelectorAll('.pill');
     check('an episode landing today reads "airs today"', soonPills[0].textContent === 'airs today', soonPills[0].textContent);
     check('and is red, exactly as a bill due today is', soonPills[0].className.includes('pill-bad'));
     check('an episode landing tomorrow reads "tomorrow"', soonPills[1].textContent === 'tomorrow', soonPills[1].textContent);
@@ -1361,7 +493,6 @@ async function main() {
     check('and opens in a new tab, safely', wSheet.querySelectorAll('A').every((a) => a.getAttribute('target') === '_blank' && /noopener/.test(a.getAttribute('rel') || '')));
     check('a javascript: link is never a link', !wSheet.querySelectorAll('A').some((a) => /javascript/i.test(a.getAttribute('href') || '')));
     check('but that row still renders', /Northbound/.test(wText));
-    check('the episode that aired since last open is marked new', countOf(wSheet, 'ent-new-mark') === 1, String(countOf(wSheet, 'ent-new-mark')));
     check('a face error is reported, not swallowed', /tmdb timed out/.test(wText));
     check('TMDB is credited in the footer', /not endorsed or certified by TMDB/.test(wText));
 
@@ -1382,13 +513,7 @@ async function main() {
       listening: null,
     });
 
-    const pPanel = fakePanel();
-    withStorage(fakeStorage({ podcasts: daysAgoIso(5) }), () => {
-      const r = new El('div');
-      ent.render(r, podTile, { id: 'entertainment', actions: pPanel.actions });
-      tap(entBtns(r)[1]);
-    });
-    const pSheet = pPanel.last.body;
+    const pSheet = faceBody('podcasts', podTile.data);
     const pText = textOf(pSheet);
     const heads = pSheet.querySelectorAll('.ent-group-head').map((h) => h.textContent);
     const titles = pSheet.querySelectorAll('.ent-row-title').map((t) => t.textContent);
@@ -1399,10 +524,9 @@ async function main() {
     check('a missing duration is simply absent', !/null min|NaN/.test(pText));
     check('the published date is rendered from its parts', /Sun Mar 1\b/.test(pText));
     check('and never shifts a day', !/Feb 28/.test(pText));
-    check('only episodes published since the last open are marked new', countOf(pSheet, 'ent-new-mark') === 2, String(countOf(pSheet, 'ent-new-mark')));
     check('a row links to the episode', pSheet.querySelectorAll('A').some((a) => a.getAttribute('href') === 'https://example.com/fork-1'));
     check('a javascript: episode url is inert', !pSheet.querySelectorAll('A').some((a) => /javascript/i.test(a.getAttribute('href') || '')));
-    check('the footer says what "new" actually means, once', (pText.match(/not unheard/g) || []).length === 1);
+    check('there is no badge left to explain, so nothing says "new"', !/\bnew\b/i.test(pText.replace(/newe\w+/g, '')));
 
     // -- the top 5 sheet ------------------------------------------------------
     console.log('\nentertainment — the Top 5 sheet');
@@ -1440,13 +564,7 @@ async function main() {
       attribution: 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
     });
 
-    const tPanel = fakePanel();
-    withStorage(fakeStorage({ top5: daysAgoIso(5) }), () => {
-      const r = new El('div');
-      ent.render(r, top5Tile, { id: 'entertainment', actions: tPanel.actions });
-      tap(entBtns(r)[2]);
-    });
-    const tSheet = tPanel.last.body;
+    const tSheet = faceBody('top5', top5Tile.data);
     const tText = textOf(tSheet);
     const tRows = tSheet.querySelectorAll('.ent-row');
     const ranks = tSheet.querySelectorAll('.ent-rank').map((n) => n.textContent);
@@ -1508,41 +626,11 @@ async function main() {
     check('without handing the page a handle back', tLinks.every((a) => /noopener/.test(a.getAttribute('rel') || '')));
     check('a film with no link still renders as a row', /The Long Quiet/.test(tText) && tRows.length === 5);
 
-    // E8: no per-item arrival stamp, so the whole face rides its updated_at —
-    // and `week_of` is emphatically not an arrival.
-    check('a stale face marks nothing new', countOf(tSheet, 'ent-new-mark') === 0, String(countOf(tSheet, 'ent-new-mark')));
-    const freshTop = JSON.parse(JSON.stringify(top5Tile.data));
-    freshTop.top5.updated_at = daysAgoIso(1);
-    const tFresh = fakePanel();
-    const freshBoard = withStorage(fakeStorage({ top5: daysAgoIso(5) }), () => {
-      const r = new El('div');
-      ent.render(r, entTile(freshTop), { id: 'entertainment', actions: tFresh.actions });
-      tap(entBtns(r)[2]);
-      return r;
-    });
-    check('a face refreshed since the last open marks all five', countOf(tFresh.last.body, 'ent-new-mark') === 5, String(countOf(tFresh.last.body, 'ent-new-mark')));
-    check('and the button counts the same five', chipOf(entBtns(freshBoard)[2])?.textContent === '5 new', chipOf(entBtns(freshBoard)[2])?.textContent);
-
     // A face with no picks at all: a plain message, and the credit still stands.
-    const tEmpty = fakePanel();
-    withStorage(fakeStorage(null), () => {
-      const r = new El('div');
-      ent.render(r, entTile({ watching: null, podcasts: null, listening: null, top5: { updated_at: daysAgoIso(1), week_of: '2026-09-14', items: [] } }), { id: 'entertainment', actions: tEmpty.actions });
-      tap(entBtns(r)[2]);
-    });
-    check('an empty Top 5 opens to a plain message', /No picks this week/.test(textOf(tEmpty.last.body)));
-    check('and still credits TMDB', /Data from TMDB/.test(textOf(tEmpty.last.body)));
-    check('and draws no rows', countOf(tEmpty.last.body, 'ent-row') === 0);
-
-    // Unchanged: a top5 the engine has not published is still the greyed
-    // "soon" button, not an empty sheet.
-    const stillSoon = withStorage(fakeStorage(null), () => {
-      const r = new El('div');
-      ent.render(r, shipped, { id: 'entertainment', actions: {} });
-      return r;
-    });
-    check('a null top5 face is still greyed, wearing "soon"', entBtns(stillSoon)[2].className.includes('ent-btn-soon') && entBtns(stillSoon)[2].querySelector('.ent-soon').textContent === 'soon');
-    check('and still cannot be tapped', entBtns(stillSoon)[2].getAttribute('disabled') === 'disabled');
+    const tEmpty = faceBody('top5', { top5: { updated_at: daysAgoIso(1), week_of: '2026-09-14', items: [] } });
+    check('an empty Top 5 opens to a plain message', /No picks this week/.test(textOf(tEmpty)));
+    check('and still credits TMDB', /Data from TMDB/.test(textOf(tEmpty)));
+    check('and draws no rows', countOf(tEmpty, 'ent-row') === 0);
 
     // -- the listening sheet --------------------------------------------------
     console.log('\nentertainment — the Listening sheet');
@@ -1616,13 +704,7 @@ async function main() {
       attribution: 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
     });
 
-    const lPanel = fakePanel();
-    withStorage(fakeStorage({ listening: daysAgoIso(5) }), () => {
-      const r = new El('div');
-      ent.render(r, listenTile, { id: 'entertainment', actions: lPanel.actions });
-      tap(entBtns(r)[3]);
-    });
-    const lSheet = lPanel.last.body;
+    const lSheet = faceBody('listening', listenTile.data);
     const lText = textOf(lSheet);
     const lRows = lSheet.querySelectorAll('.ent-row');
     const lTitles = lSheet.querySelectorAll('.ent-row-title').map((n) => n.textContent);
@@ -1681,99 +763,22 @@ async function main() {
     check('the footer counts the series watched', /17 series watched · Audible catalog/.test(lText), lText.slice(-120));
     check('and TMDB is not credited on a face with no TMDB in it', !/TMDB/.test(lText));
 
-    // E8: no per-item arrival, so the face rides its own updated_at — and a
-    // release date, which is in the FUTURE, is emphatically not an arrival.
-    check('a stale face marks nothing new', countOf(lSheet, 'ent-new-mark') === 0, String(countOf(lSheet, 'ent-new-mark')));
-    const LISTEN_SRC = fs.readFileSync(path.join(__dirname, '..', 'docs', 'tiles', 'entertainment.js'), 'utf8');
-    check('the module reads no arrival stamp for listening', !/\blistening:\s*\(i\)/.test(LISTEN_SRC));
-    const freshListen = JSON.parse(JSON.stringify(listenTile.data));
-    freshListen.listening.updated_at = daysAgoIso(1);
-    const lFresh = fakePanel();
-    const lFreshBoard = withStorage(fakeStorage({ listening: daysAgoIso(5) }), () => {
-      const r = new El('div');
-      ent.render(r, entTile(freshListen), { id: 'entertainment', actions: lFresh.actions });
-      tap(entBtns(r)[3]);
-      return r;
-    });
-    check('a face refreshed since the last open marks all four', countOf(lFresh.last.body, 'ent-new-mark') === 4, String(countOf(lFresh.last.body, 'ent-new-mark')));
-    check('and the button counts the same four', chipOf(entBtns(lFreshBoard)[3])?.textContent === '4 new', chipOf(entBtns(lFreshBoard)[3])?.textContent);
-
     // Nothing coming: a plain sentence, and the footer still stands.
-    const lEmpty = fakePanel();
-    withStorage(fakeStorage(null), () => {
-      const r = new El('div');
-      ent.render(r, entTile({ watching: null, podcasts: null, top5: null, listening: { updated_at: daysAgoIso(1), status: 'ok', series_checked: 17, items: [] } }), { id: 'entertainment', actions: lEmpty.actions });
-      tap(entBtns(r)[3]);
-    });
-    check('an empty Listening opens to a plain message', /Nothing upcoming in your series\./.test(textOf(lEmpty.last.body)));
-    check('and still names the catalog', /17 series watched · Audible catalog/.test(textOf(lEmpty.last.body)));
-    check('and draws no rows', countOf(lEmpty.last.body, 'ent-row') === 0);
+    const lEmpty = faceBody('listening', { listening: { updated_at: daysAgoIso(1), status: 'ok', series_checked: 17, items: [] } });
+    check('an empty Listening opens to a plain message', /Nothing upcoming in your series\./.test(textOf(lEmpty)));
+    check('and still names the catalog', /17 series watched · Audible catalog/.test(textOf(lEmpty)));
+    check('and draws no rows', countOf(lEmpty, 'ent-row') === 0);
 
-    // Unchanged: a listening face the engine has not published is the greyed
-    // "soon" button, exactly as before.
-    check('a null listening face is still greyed, wearing "soon"', entBtns(stillSoon)[3].className.includes('ent-btn-soon') && entBtns(stillSoon)[3].querySelector('.ent-soon').textContent === 'soon');
-    check('and still cannot be tapped', entBtns(stillSoon)[3].getAttribute('disabled') === 'disabled');
+    // -- empty ------------------------------------------------------------------
+    console.log('\nentertainment — empty faces');
+    const bareWatch = faceBody('watching', { watching: { items: [] } });
+    const barePod = faceBody('podcasts', { podcasts: { items: [] } });
+    check('an empty watching face is a plain message', /Nothing on the shelf/.test(textOf(bareWatch)));
+    check('an empty podcasts face is a plain message', /No new episodes/.test(textOf(barePod)));
+    check('and neither draws a row', countOf(bareWatch, 'ent-row') === 0 && countOf(barePod, 'ent-row') === 0);
 
-    // -- empty and grown ------------------------------------------------------
-    console.log('\nentertainment — empty faces and schema growth');
-    const emptyPanel = fakePanel();
-    withStorage(fakeStorage(null), () => {
-      const r = new El('div');
-      ent.render(r, shipped, { id: 'entertainment', actions: emptyPanel.actions });
-      tap(entBtns(r)[0]);
-      tap(entBtns(r)[1]);
-    });
-    check('an empty watching face opens to a plain message', /Nothing on the shelf/.test(textOf(emptyPanel.calls[0].body)));
-    check('an empty podcasts face opens to a plain message', /No new episodes/.test(textOf(emptyPanel.calls[1].body)));
-    check('and neither draws a row', countOf(emptyPanel.calls[0].body, 'ent-row') === 0 && countOf(emptyPanel.calls[1].body, 'ent-row') === 0);
-
-    // Rule 9 in this tile's own terms: a face the engine invents next month
-    // gets a button and a readable sheet without a page deploy.
-    const grownPanel = fakePanel();
-    const grown = withStorage(fakeStorage(null), () => {
-      const r = new El('div');
-      ent.render(r, entTile({
-        watching: null, podcasts: null, top5: null, listening: null,
-        concerts: { updated_at: daysAgoIso(1), items: [{ title: 'A show at a made-up hall', venue: 'The Mock Room', link: 'https://example.com/gig' }] },
-        sources: { tv: 'TMDB' },
-        attribution: 'Data from TMDB',
-      }), { id: 'entertainment', actions: grownPanel.actions });
-      tap(entBtns(r)[4]);
-      return r;
-    });
-    check('an unknown populated face still gets a button', entLabels(grown).join('|') === 'Watching|Podcasts|Top 5|Listening|concerts', entLabels(grown).join('|'));
-    check('and opens to what arrived', /A show at a made-up hall/.test(textOf(grownPanel.last.body)) && /The Mock Room/.test(textOf(grownPanel.last.body)));
-    check('payload metadata is not mistaken for a face', !entLabels(grown).includes('sources') && !entLabels(grown).includes('attribution'));
-
-    // -- the faint line -------------------------------------------------------
-    const footRoot = withStorage(fakeStorage(null), () => {
-      const r = new El('div');
-      ent.render(r, entTile({
-        watching: { updated_at: daysAgoIso(3), items: [] },
-        podcasts: { updated_at: new Date(Date.now() - 60000).toISOString(), items: [] },
-        top5: null, listening: null,
-      }), { id: 'entertainment', actions: {} });
-      return r;
-    });
-    check('one faint line under the grid', countOf(footRoot, 'tile-foot') === 1);
-    check('and it reports the OLDEST populated face', /3d ago/.test(textOf(footRoot)), textOf(footRoot));
-    const noFoot = withStorage(fakeStorage(null), () => {
-      const r = new El('div');
-      ent.render(r, entTile({ watching: null, podcasts: null, top5: null, listening: null }), { id: 'entertainment', actions: {} });
-      return r;
-    });
-    check('no populated face means no line at all', countOf(noFoot, 'tile-foot') === 0);
-
-    // -- the owner is never named ---------------------------------------------
     const ENT_SRC = fs.readFileSync(path.join(__dirname, '..', 'docs', 'tiles', 'entertainment.js'), 'utf8');
-    check('the module never reaches for me.name', !/\bme\b\s*[.?[]/.test(ENT_SRC));
-    const named = withStorage(fakeStorage(null), () => {
-      const r = new El('div');
-      ent.render(r, watchTile, { id: 'entertainment', actions: {}, me: { name: 'Matt', role: 'owner' } });
-      return r;
-    });
-    check('and a name in ctx never lands on the board', !/Matt/.test(textOf(named)));
-    check('nor does the storage key leak into the page', !new RegExp(LS_KEY).test(textOf(named)));
+    check('the module is builders only: no card, no storage', !/export function render|localStorage|ent-btn|ent-new-mark/.test(ENT_SRC));
   }
 
   // -- today_games: the league menu and its slate ----------------------------

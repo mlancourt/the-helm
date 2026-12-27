@@ -59,8 +59,8 @@ export const REGISTRY = {
   doc: { band: 'DAILY', position: 27, module: './tiles/doc.js', title: 'Health' },
   nutrition: { band: 'DAILY', dataOnly: true },
   weather: { band: 'LIVE', position: 40, module: './tiles/weather.js', title: 'Weather', feed: 'weather' },
-  newsstand: { band: 'HOURLY', position: 50, module: './tiles/newsstand.js', title: '📰 Newsstand' },
-  entertainment: { band: 'DAILY', position: 60, module: './tiles/entertainment.js', title: 'Entertainment' },
+  newsstand: { band: 'HOURLY', position: 50, module: './tiles/newsstand.js', title: 'Downlink' },
+  entertainment: { band: 'DAILY', dataOnly: true }, // Downlink-Feed-Spec DL1
   today_games: { band: 'LIVE', position: 80, module: './tiles/today_games.js', title: "Today's Games", feed: 'live' },
   bets_live: { band: 'LIVE', position: 90, module: './tiles/bets_live.js', title: 'Open Bets', feed: 'live' },
   // The look-back to `bets_live`'s sweat, and directly under it.
