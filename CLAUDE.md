@@ -267,6 +267,8 @@ CORS: allow `https://helm.lannyai.com` (the page, v1.30.0), `https://mlancourt.g
 
 **v1.71.0 (2026-12-27) — the Health card takes in nutrition (`doc`, HV1–HV19, helm-v112).** Matt, 2026-12-27: both tiles under the header Health, in a hot-pink bracketed frame, laid out like a vitals report, with nothing either tile showed lost. Vault spec `Health-Vitals-Spec.md`. `doc` draws both payloads: the two scores side by side in a readout, the stats as cells, the meters, both weeks and months, and one sheet with the watch week and then the food. `nutrition` leaves the board as a card (`dataOnly`) while its payload stays in the snapshot as it was; `tiles/nutrition.js` stays as the renderer of the food blocks. `--vitals` is the fifth bracketed card's lamp, on its brackets and title only. Gone: the Nutrition title and emoji, and the faint `watch data through` line, now the footer's warn tone. `Helm Console` already had every glyph, so neither font changed. Page only: no payload, engine, Worker, `agent/`, origin or fetch change.
 
+**v1.71.1 (2026-12-27) — the week and month lines are named (`doc`, helm-v113).** Both engines send the same words (`This week: …`, `December: …`), so in the WEEK block each tally line and the fuel week strips carry a small readout tag, `VITALS` or `FUEL`, in a two-column row (`.doc-tally-row`). The strings themselves are printed as sent; no engine change. JS, one CSS rule and one test.
+
 Every tile supports **the `?` button / right-click → "Explain"** → opens `ask` with `tile_id` + that tile's `data` pinned.
 
 ## agent/ — the brain (Phase 2, vault spec `Brain-Service-Spec.md`, A1–A10)

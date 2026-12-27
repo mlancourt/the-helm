@@ -164,6 +164,7 @@ function all(n, out = []) {
   check('sub_text absent → nothing drawn', ['steps', 'energy', 'sleep'].every((id) => !lineOf(root, id).querySelector('.doc-sub')));
   const tallies = root.querySelectorAll('.doc-tally');
   check('week.text then month.text in the quiet style, in the WEEK block', tallies.length === 2 && text(tallies[0]) === F.week.text && text(tallies[1]) === F.month.text && all(blockOf(root, 'WEEK')).includes(tallies[1]));
+  check('every week and month line is named, VITALS or FUEL, in the readout style', root.querySelectorAll('.doc-tally-row').length >= 2 && root.querySelectorAll('.doc-tally-row').every((n) => /^(VITALS|FUEL)$/.test(text(n.childNodes[0])) && has(n.childNodes[0], 'readout')));
   check('the face lists no week days (that is the sheet)', !root.querySelector('.doc-week-day'));
 
   // -- the vitals report ---------------------------------------------------------------
@@ -195,7 +196,7 @@ function all(n, out = []) {
     const noRows = clone(T.doc); noRows.data.rows = [];
     check('  …no rows → no grid', !render(noRows, T.nutrition).root.querySelector('.doc-grid'));
     const wk = blockOf(r.root, 'WEEK');
-    check('HV12: the watch week, the food week and its strips, then the two months, all verbatim', wk.childNodes.slice(1).map(text).join('#') === [D.week.text, N.week.text + N.week.rows.map((x) => x.icon + x.lights).join(''), D.month.text, N.month_text].join('#'));
+    check('HV12: the watch week, the food week and its strips, then the two months, all verbatim, each named', wk.childNodes.slice(1).map(text).join('#') === ['VITALS' + D.week.text, 'FUEL' + N.week.text + N.week.rows.map((x) => x.icon + x.lights).join(''), 'VITALS' + D.month.text, 'FUEL' + N.month_text].join('#'));
     for (const [name, drop] of [['week.text', (d) => { delete d.week.text; }], ['the food week', (d, n) => { n.week = null; }], ['month', (d) => { d.month = null; }], ['month_text', (d, n) => { n.month_text = null; }]]) {
       const d = clone(T.doc); const n = clone(T.nutrition); drop(d.data, n.data);
       check(`  …${name} missing → one line fewer, the rest as they were`, blockOf(render(d, n).root, 'WEEK').childNodes.length === wk.childNodes.length - 1);

@@ -242,14 +242,19 @@ function tally(v, which) {
 
 const monthLine = (data) => tally(obj(data && data.month) && data.month.text, 'month');
 
+/** Whose line it is: both engines send the same words for a week and a month, so each line is named. */
+function tagged(tag, line) {
+  return line ? el('div', { cls: 'doc-tally-row' }, [el('span', { cls: 'readout doc-tally-tag', text: tag }), line]) : null;
+}
+
 /** HV12: both weeks, then both months; nothing at all when neither payload has any of it. */
 function weekSection(data, fuel) {
   const week = obj(data && data.week) || {};
   const kids = [
-    tally(week.text, 'week'),
-    fuel ? weekBlock(fuel) : null,
-    monthLine(data),
-    tally(fuel && fuel.month_text, 'fuel-month'),
+    tagged('VITALS', tally(week.text, 'week')),
+    tagged('FUEL', fuel ? weekBlock(fuel) : null),
+    tagged('VITALS', monthLine(data)),
+    tagged('FUEL', tally(fuel && fuel.month_text, 'fuel-month')),
   ].filter(Boolean);
   return kids.length ? section('WEEK', str(week.week_label), kids) : null;
 }
