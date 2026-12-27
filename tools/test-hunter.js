@@ -378,8 +378,8 @@ global.Audio = FakeAudio;
     const frame = rules.find((x) => /::before$/.test(x.sel) && x.sel.includes('[data-tile="hunter"]') && /clip-path/.test(x.body));
     check('HS3: four 12px brackets, 2px, in the lamp colour, one shared rule', !!frame && frame.sel.includes('[data-tile="yeoman"]') && /border: 2px solid var\(--lamp\)/.test(frame.body)
       && ['0 12px', '100% 12px', '100% calc(100% - 12px)', '0 calc(100% - 12px)'].every((x) => frame.body.includes(x)));
-    check('HS12: one readout rule, mono, 11px, uppercase, dim', rules.filter((x) => x.sel === '.readout').length === 1
-      && /font: 11px[^;]*monospace;[\s\S]*uppercase;[\s\S]*var\(--text-dim\)/.test(rules.find((x) => x.sel === '.readout').body));
+    check('HS12: one readout rule, the console face over mono, 11px, uppercase, dim', rules.filter((x) => x.sel === '.readout').length === 1
+      && /font: 11px[^;]*'Helm Console',[^;]*monospace;[\s\S]*uppercase;[\s\S]*var\(--text-dim\)/.test(rules.find((x) => x.sel === '.readout').body));
     const mine = rules.filter((x) => /hunter/.test(x.sel));
     const moving = mine.filter((x) => /animation:|transition:/.test(x.body)).map((x) => `${x.sel}:${/none/.test(x.body)}`);
     check('HS13: one animation, the dot, and it is off under reduced motion', moving.join() === '.hunter-dot:false,.hunter-dot:true'

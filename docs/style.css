@@ -1,7 +1,7 @@
 /* The Helm — one stylesheet. No CDN, no framework, no request off this origin.
    Phone-first: single column, then a grid once there's room.
 
-   The one typeface is inlined below rather than linked, so "no web fonts" in
+   The two typefaces are inlined below rather than linked, so "no web fonts" in
    the sense rule 4 means it — no external call — still holds. */
 
 /* ------------------------------------------------------------- wordmark face
@@ -11,25 +11,45 @@
    licence and the command that rebuilds this blob.
 
    Inlined as base64, not fetched: rule 4 allows the page exactly two external
-   calls — the Worker and ESPN — and a font request would be a third. 2.4 KB
+   calls — the Worker and ESPN — and a font request would be a third. 1.8 KB
    raw, so it costs less than the icons and arrives with the stylesheet, which
    means no flash of a substituted wordmark on one bar of LTE.
 
-   It carries THIRTY characters and no more — T h e H l m v, a space, a
-   full stop, the ten digits, C O M S (v1.60.0, CM2), U N E R (v1.67.0, HS4)
-   and A L D (v1.68.0, CA3). Enough for "The Helm", a version string and three
-   card titles — Hunter, Comms and Calendar, set uppercase — and
+   It carries NINETEEN characters and no more — T h e H l m v, a space, a
+   full stop and the ten digits. Enough for "The Helm" and a version string and
    nothing else. Every other glyph falls through to the system stack mid-word,
-   which is why this face reaches the wordmark and those three titles alone and
-   must never reach body text. (The digits are currently unused; see
-   .version-chip below for why.) */
+   which is why this face reaches the wordmark alone and must never reach body
+   text. The three station titles it carried until v1.69.0 are set in
+   'Helm Console' now. (The digits are currently unused; see .version-chip
+   below for why.) */
 @font-face {
   font-family: 'Helm Display';
-  src: url(data:font/woff2;base64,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) format('woff2');
+  src: url(data:font/woff2;base64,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) format('woff2');
   font-weight: 600;
   font-style: normal;
   /* swap, not block: if the blob is ever corrupted the wordmark must still
      read in the fallback rather than sit invisible for three seconds. */
+  font-display: swap;
+}
+
+/* -------------------------------------------------------------- console face
+
+   "Helm Console" — a subset of Audiowide (SIL OFL 1.1), the wide rounded
+   display face of film and arcade readouts. Matt, 2026-12-26: Audiowide on the
+   bracketed tiles' headers and labels, the words he reads left in the system
+   face. Licence and rebuild command in docs/fonts/.
+
+   Inlined for the same reason as the wordmark face; 8.1 KB raw. It carries
+   printable ASCII and · › ‘ ’ ° – — … × • so a label never falls through to
+   another face mid-word. It has one weight and no tabular figures, so it is
+   for the chrome of the three bracketed cards — their titles and `.readout`
+   labels — and never for a sentence or a clock that ticks by the second (the
+   calendar's next-up line moves once a minute, which is fine). */
+@font-face {
+  font-family: 'Helm Console';
+  src: url(data:font/woff2;base64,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) format('woff2');
+  font-weight: 400;
+  font-style: normal;
   font-display: swap;
 }
 
@@ -318,7 +338,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 /* The two stations: Comms (WT14/WT15) and Hunter (HS2–HS4), and the Calendar
    (CA2/CA3), whose lamp is plain --text. Every other card wears the accent in
-   the system face; these wear their own lamp, the ship's wordmark face and a
+   the system face; these wear their own lamp, the console face and a
    bracketed frame. `--lamp` is whichever one the card carries. */
 .card[data-tile="hunter"] { --lamp: var(--hunter); }
 .card[data-tile="calendar"] { --lamp: var(--text); }
@@ -351,8 +371,8 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 /* The readout (HS12): data or state, never decoration. */
 .readout {
-  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  letter-spacing: 0.08em;
+  font: 11px/1.4 'Helm Console', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-dim);
 }
@@ -362,11 +382,12 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card[data-tile="calendar"] .card-title,
 .card[data-tile="hunter"] .card-title,
 .card[data-tile="yeoman"] .card-title {
-  /* 'Helm Display' carries the capitals of exactly these three titles (HS4, CM2, CA3; docs/fonts/README.md) */
-  font-family: 'Helm Display', 'Avenir Next Condensed', 'Helvetica Neue Condensed', 'Roboto Condensed', 'Segoe UI Semibold', -apple-system, sans-serif;
-  font-size: 19px;
-  line-height: 1.05;
-  letter-spacing: 0.14em;
+  /* 'Helm Console' (Audiowide); a wide face, so it is set smaller and tighter than the wordmark was */
+  font-family: 'Helm Console', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--lamp);
 }
@@ -1460,7 +1481,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .cal-face { display: flex; flex-direction: column; gap: 14px; }
 .cal-tappable { cursor: pointer; }
 .cal-tappable:focus-visible { outline: 1px solid var(--brass); outline-offset: 3px; border-radius: var(--r-sm); }
-/* The title never gives way; the longest readout beside a status pill still fits one 390px line. */
+/* The title never gives way; the longest readout fits one 375px line, and beside a stale pill it ends in an ellipsis (the title is wider in the console face, v1.69.0). */
 .card[data-tile="calendar"] .card-title { flex: 0 0 auto; white-space: nowrap; }
 .cal-next { display: block; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-quiet { margin: 0; font-size: 13px; color: var(--text-faint); }
@@ -3346,7 +3367,8 @@ button:active:not(:disabled) { opacity: 0.6; }
 .hunter-lit { background: var(--lamp); }
 @media (max-width: 639px) { .hunter-bar:not(:nth-child(4n + 1)) { display: none; } }
 @media (min-width: 640px) and (max-width: 1039px) { .hunter-bar:nth-child(even) { display: none; } }
-.hunter-clock { flex: 0 0 auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* the console face has no tabular figures, so the clock that ticks by the second keeps the mono stack */
+.hunter-clock { flex: 0 0 auto; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
 .hunter-foot { display: flex; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); white-space: nowrap; }
 .panel[data-tile="hunter"] .spoken-btn { color: var(--hunter); }
 .panel[data-tile="hunter"] .spoken-btn.spoken-off { color: var(--text-faint); }
@@ -3493,7 +3515,8 @@ button:active:not(:disabled) { opacity: 0.6; }
 .wren-attn { clear: right; } /* a flex list would sit beside the badge at half width, under a one-line lead */
 .wren-more { font-size: 13px; }
 .wren-carried-line { margin: 0 0 6px; font-size: 13px; color: var(--text-faint); }
-.wren-silent-line { color: var(--warn); }
+/* a sentence, so it keeps the mono stack: the console face is for labels */
+.wren-silent-line { color: var(--warn); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.08em; }
 .wren-chip { display: inline-block; margin-right: 6px; padding: 0 5px; font-size: 11px; line-height: 16px; border-radius: var(--r-sm); vertical-align: 1px; color: var(--text-faint); background: var(--bg-chip); border: 1px solid var(--edge); }
 
 .wren-tabs { display: flex; gap: 4px; margin-bottom: 10px; border-bottom: 1px solid var(--line-soft); }

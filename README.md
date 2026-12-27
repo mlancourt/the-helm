@@ -391,6 +391,11 @@ wordmark on one bar of LTE. Provenance, licence and the rebuild command are in
 and a version string — so adding a character to the wordmark means rebuilding
 it; anything outside the set falls through to the system stack mid-word.
 
+A second inlined face, **Helm Console** (a subset of Audiowide, SIL OFL 1.1,
+about 8 KB), sets the titles and the small uppercase labels of the three
+bracketed cards: Hunter, Comms and Calendar. Nothing else wears it. Both faces
+are described in `docs/fonts/README.md`.
+
 The version lives in **one place**: `APP_VERSION` in `docs/config.js`. The chip
 beside the wordmark prints `v` + major.minor; the Ship Status footer prints the
 whole thing. `test-shell` fails if either is ever typed out by hand.

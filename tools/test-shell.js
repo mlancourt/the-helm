@@ -352,21 +352,37 @@ console.log('\nsubhead never contains me.name');
   check('every url() in style.css is inline data', urls.every((u) => u.startsWith('data:')), urls.filter((u) => !u.startsWith('data:')).join(', '));
 
   const faces = [...CSS.matchAll(/@font-face\s*\{([\s\S]*?)\}/g)].map((m) => m[1]);
-  check('there is exactly one @font-face', faces.length === 1, `found ${faces.length}`);
-  const b64 = (CSS.match(/base64,([A-Za-z0-9+/=]+)\)/) || [])[1] || '';
-  const bytes = Buffer.from(b64, 'base64').length;
-  check(`the inlined face is ${bytes} bytes`, bytes > 0);
-  check('and it is under the 15 KB ceiling', bytes <= 15 * 1024, `${bytes} bytes`);
-  check('it is a woff2', /^wOF2/.test(Buffer.from(b64, 'base64').subarray(0, 4).toString('latin1')));
-  check('the face declares a fallback-friendly display', /font-display:\s*swap/.test(faces[0] || ''));
+  // Two faces since v1.69.0 (Matt, 2026-12-26): the wordmark's, and the console face of the three bracketed cards.
+  check('there are exactly two @font-face rules', faces.length === 2, `found ${faces.length}`);
+  check('they are Helm Display and Helm Console', /'Helm Display'/.test(faces[0] || '') && /'Helm Console'/.test(faces[1] || ''));
+  const blobs = [...CSS.matchAll(/base64,([A-Za-z0-9+/=]+)\)/g)].map((m) => Buffer.from(m[1], 'base64'));
+  check('each face is one inlined blob', blobs.length === 2, `found ${blobs.length}`);
+  for (const [i, blob] of blobs.entries()) {
+    check(`inlined face ${i + 1} is ${blob.length} bytes`, blob.length > 0);
+    check('and it is under the 15 KB ceiling', blob.length <= 15 * 1024, `${blob.length} bytes`);
+    check('it is a woff2', /^wOF2/.test(blob.subarray(0, 4).toString('latin1')));
+    check('the face declares a fallback-friendly display', /font-display:\s*swap/.test(faces[i] || ''));
+  }
   check('the wordmark names a system fallback after it', /\.wordmark\s*\{[\s\S]*?font-family:[^;]*sans-serif/.test(CSS));
-  // WT15/CM2/HS4/CA3: the face reaches three card titles — Calendar, Hunter and Comms — and it still names a
+  // The three bracketed titles — Calendar, Hunter and Comms — wear the console face, and still name a
   // system fallback, so a corrupt blob leaves the title readable.
   check(
-    "the Calendar, Hunter and Comms titles are set in 'Helm Display' with a sans-serif fallback",
-    /\.card\[data-tile="calendar"\] \.card-title,\s*\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Display',[^;]*sans-serif/.test(CSS)
+    "the Calendar, Hunter and Comms titles are set in 'Helm Console' with a sans-serif fallback",
+    /\.card\[data-tile="calendar"\] \.card-title,\s*\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Console',[^;]*sans-serif/.test(CSS)
   );
-  check('the face is not applied to body text', !/^\s*(html, body|body)\s*\{[^}]*Helm Display/m.test(CSS));
+  check("the readout is the console face over a mono fallback", /\.readout\s*\{[^}]*font:[^;]*'Helm Console',[^;]*monospace/.test(CSS));
+  // One weight and no tabular figures: the per-second clock and Comms' silent sentence keep the mono stack,
+  // by rules that come after `.readout` (same specificity, so source order decides).
+  for (const sel of ['.hunter-clock', '.wren-silent-line']) {
+    const at = CSS.search(new RegExp(`\\${sel}\\s*\\{[^}]*font-family:[^;]*monospace`));
+    check(`${sel} keeps the mono stack, after .readout`, at > CSS.search(/\.readout\s*\{/) && CSS.search(/\.readout\s*\{/) > 0);
+  }
+  check(
+    'the console face is named nowhere else',
+    (CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/'Helm Console'/g) || []).length === 3
+  );
+  check('Helm Display is the wordmark alone', (CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/'Helm Display'/g) || []).length === 2);
+  check('neither face is applied to body text', !/^\s*(html, body|body)\s*\{[^}]*Helm (Display|Console)/m.test(CSS));
 
   check('index.html links nothing off-origin', !/<link[^>]+href=["']https?:/i.test(HTML));
   check('index.html loads no external script', !/<script[^>]+src=["']https?:/i.test(HTML));
