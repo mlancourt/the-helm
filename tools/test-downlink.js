@@ -470,7 +470,7 @@ const SIX = () => [story('a', 10), story('b', 20), story('c', 30), story('d', 40
   {
     const CSS = read('docs', 'style.css').replace(/\/\*[\s\S]*?\*\//g, '');
     const rules = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim().replace(/\s+/g, ' '), body: m[2].trim() }));
-    check('DL3: --downlink is #ff1f4b', /--downlink: #ff1f4b;/.test(CSS));
+    check('DL3: --downlink is #2e8bff', /--downlink: #2e8bff;/.test(CSS));
     const uses = rules.filter((r) => /var\(--downlink\)/.test(r.body));
     check('DL3: its one use is this card’s and this sheet’s lamp', uses.length === 1 && uses[0].sel === '.card[data-tile="newsstand"], .panel[data-tile="newsstand"]' && uses[0].body === '--lamp: var(--downlink);', uses.map((r) => r.sel).join(' | '));
     const lamp = rules.filter((r) => /var\(--lamp\)/.test(r.body) && /newsstand|\.dl-/.test(r.sel)).map((r) => (/\.dl-/.test(r.sel) ? r.sel : r.sel.split(', ').filter((x) => /newsstand/.test(x)).join('+')));

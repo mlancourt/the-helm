@@ -94,7 +94,7 @@
   /* Weather's lamp (WS1) — lemon, clear of --warn and --brass; brackets and title only (test-weather scans it). */
   --wx: #f5ff1e;
   /* Downlink's lamp (DL3): the news card's brackets, its titles, an unseen dot and the open tab's edge. */
-  --downlink: #ff1f4b;
+  --downlink: #2e8bff;
   /* Central Wagering's lamp (CW3): the brackets, the titles, LEDGER › and the strip's selected day.
      Never a figure, pill, bar, dot, play or count (test-wagering scans it). */
   --wager: #ff7a1a;
