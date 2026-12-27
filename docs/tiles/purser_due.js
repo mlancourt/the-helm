@@ -192,7 +192,7 @@ function notesSheet(data) {
   if (!notes.length) return null;
   const label = words(obj(data.heads_up).label);
   return el('div', { cls: 'purser-from' }, [
-    el('h3', { cls: 'purser-sec-head', text: label ? `From Hunter · ${label}` : 'From Hunter' }),
+    el('h3', { cls: 'readout purser-sec-head', text: label ? `From Hunter · ${label}` : 'From Hunter' }),
     ...notes.map(noteSheetRow),
   ]);
 }
@@ -332,7 +332,7 @@ function totalsBlock(totals) {
     if (v === null) continue;
     rows.push(
       el('div', { cls: 'purser-total' }, [
-        el('span', { cls: 'purser-total-label', text: label }),
+        el('span', { cls: 'readout purser-total-label', text: label }),
         el('span', { cls: 'purser-total-value', text: usd(v) }),
       ])
     );
@@ -343,7 +343,7 @@ function totalsBlock(totals) {
     if (v === null) continue;
     rows.push(
       el('div', { cls: 'purser-total' }, [
-        el('span', { cls: 'purser-total-label', text: key }),
+        el('span', { cls: 'readout purser-total-label', text: key }),
         el('span', { cls: 'purser-total-value', text: usd(v) }),
       ])
     );
@@ -400,7 +400,7 @@ function unscheduledSection(data) {
   const rows = arr(data.unscheduled);
   if (!rows.length) return null;
   return el('div', { cls: 'purser-sec' }, [
-    el('h3', { cls: 'purser-sec-head', text: 'No pay day set' }),
+    el('h3', { cls: 'readout purser-sec-head', text: 'No pay day set' }),
     ...rows.map(unscheduledRow),
   ]);
 }

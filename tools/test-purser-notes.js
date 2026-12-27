@@ -141,6 +141,7 @@ const GOLDEN = {
       ['unknown keys alongside', { purser_mood: 'cheerful', heads_up: null, money_out: null, budget_pace: { dining: 0.8 } }],
     ]) {
       const got = drawBoth(mod, { ...data, ...extra }, El);
+      got.sheet = got.sheet.replace(/class="readout purser-/g, 'class="purser-'); // MS5 (v1.77.0): the one class added since the golden
       check(`${name} · ${label}: face markup identical`, got.face === GOLDEN[name].face, got.face.slice(0, 160));
       check(`${name} · ${label}: sheet markup identical`, got.sheet === GOLDEN[name].sheet && got.title === GOLDEN[name].title, got.sheet.slice(0, 160));
     }
@@ -177,6 +178,9 @@ const GOLDEN = {
     check('  a quiet chip with kind, verbatim', text(s.querySelector('.purser-note-kind')) === QN.kind);
     check('  the body', text(s.querySelector('.purser-from-body')) === QN.body);
     check('  each evidence line, in the faint style', s.querySelectorAll('.purser-from-evidence').map(text).join('|') === QN.evidence.join('|'));
+    // MS5: the heads and the totals' labels wear the readout; nothing else on the face or the sheet does.
+    const worn = [r.root, s].flatMap((n) => n.querySelectorAll('.readout')).map((n) => n.className);
+    check('MS5: every section head and total label is in the readout style, and only they are', worn.length === count(s, 'purser-sec-head') + count(s, 'purser-total-label') && count(s, 'purser-sec-head') > 1 && count(s, 'purser-total-label') > 3 && worn.every((c) => /^readout purser-(sec-head|total-label)$/.test(c)), worn.join(' | '));
     check('the existing sheet follows: totals right after the notes', firstClass(kids(s)[1]) === 'purser-totals', firstClass(kids(s)[1]));
     check('  and the ledger line still closes it', /ledger current through/.test(text(kids(s)[kids(s).length - 1])));
   }

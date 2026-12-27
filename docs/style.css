@@ -42,7 +42,7 @@
    Inlined for the same reason as the wordmark face; 8.1 KB raw. It carries
    printable ASCII and · › ‘ ’ ° – — … × • so a label never falls through to
    another face mid-word. It has one weight and no tabular figures, so it is
-   for the chrome of the eight bracketed cards — their titles and `.readout`
+   for the chrome of the ten bracketed cards — their titles and `.readout`
    labels — and never for a sentence or a clock that ticks by the second (the
    calendar's next-up line moves once a minute, which is fine). */
 @font-face {
@@ -100,6 +100,8 @@
   --wager: #ff7a1a;
   /* Cards' lamp (CT1): pale tan, clear of --brass, --wager and --wx (test-shell scans it). */
   --cardstock: #e6cfa9;
+  /* Money's lamp (MS1): mint, clear of --wren and --good; brackets and titles only (test-shell scans it). */
+  --mint: #00f5a0;
   --good: #30d158;
   --warn: #ffd60a;
   --bad: #ff453a;
@@ -139,7 +141,7 @@
    half pixel. One size is off it by ruling: the weather tile's temperature,
    60 (WF11). Set by eye and off the scale on purpose: glyph sizes (emoji,
    dots, the × and ↻), text inside an SVG, and the display-face titles
-   (the wordmark; Hunter, Comms, Calendar, Architect, Health and Weather). Control sizes, not type (HS15): Hunter's
+   (the wordmark and the ten bracketed cards'). Control sizes, not type (HS15): Hunter's
    56px transmit button and the 12px frame brackets. Bars and tracks 2–3px tall keep literal radii — that
    is geometry, not a corner. */
 
@@ -355,7 +357,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 /* The two stations: Comms (WT14/WT15) and Hunter (HS2–HS4), the Calendar
    (CA2/CA3), whose lamp is plain --text, the Architect (AT2–AT4), Health
    (HV2–HV4), Weather (WS1–WS4), Downlink (DL2–DL4), Central Wagering
-   (CW2–CW4) and Cards (CT1–CT4). Every other card wears the accent in the system face; these wear their own lamp, the console face and a
+   (CW2–CW4), Cards (CT1–CT4) and Money (MS1–MS4). Every other card wears the accent in the system face; these wear their own lamp, the console face and a
    bracketed frame. `--lamp` is whichever one the card carries. */
 .card[data-tile="hunter"] { --lamp: var(--hunter); }
 .card[data-tile="calendar"] { --lamp: var(--text); }
@@ -369,6 +371,8 @@ button:active:not(:disabled) { opacity: 0.6; }
 .panel[data-tile="doc"] { --lamp: var(--vitals); }
 .card[data-tile="newsstand"],
 .panel[data-tile="newsstand"] { --lamp: var(--downlink); }
+.card[data-tile="purser_due"],
+.panel[data-tile="purser_due"] { --lamp: var(--mint); }
 .card[data-tile="weather"],
 .panel[data-tile="weather"] { --lamp: var(--wx); }
 .card[data-tile="yeoman"] { --lamp: var(--wren); background: color-mix(in srgb, var(--wren) 6%, var(--bg-raise)); }
@@ -384,6 +388,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card[data-tile="doc"],
 .card[data-tile="hunter"],
 .card[data-tile="newsstand"],
+.card[data-tile="purser_due"],
 .card[data-tile="weather"],
 .card[data-tile="yeoman"] { position: relative; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .card[data-tile="bets_live"]::before,
@@ -393,6 +398,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card[data-tile="doc"]::before,
 .card[data-tile="hunter"]::before,
 .card[data-tile="newsstand"]::before,
+.card[data-tile="purser_due"]::before,
 .card[data-tile="weather"]::before,
 .card[data-tile="yeoman"]::before {
   content: '';
@@ -424,6 +430,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .panel[data-tile="cards"] .panel-title,
 .panel[data-tile="doc"] .panel-title,
 .panel[data-tile="newsstand"] .panel-title,
+.panel[data-tile="purser_due"] .panel-title,
 .panel[data-tile="weather"] .panel-title,
 .card[data-tile="bets_live"] .card-title,
 .card[data-tile="calendar"] .card-title,
@@ -432,6 +439,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card[data-tile="doc"] .card-title,
 .card[data-tile="hunter"] .card-title,
 .card[data-tile="newsstand"] .card-title,
+.card[data-tile="purser_due"] .card-title,
 .card[data-tile="weather"] .card-title,
 .card[data-tile="yeoman"] .card-title {
   /* 'Helm Console' (Audiowide); a wide face, so it is set smaller and tighter than the wordmark was */
@@ -1737,7 +1745,6 @@ button:active:not(:disabled) { opacity: 0.6; }
   padding: 6px 0; border-bottom: 1px solid var(--line-soft);
 }
 .purser-total:last-child { border-bottom: 0; }
-.purser-total-label { font-size: 12px; color: var(--text-dim); }
 .purser-total-value { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .purser-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
@@ -1751,12 +1758,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 }
 
 .purser-sec { margin-bottom: 18px; padding-right: 3px; }
-.purser-sec-head {
-  margin: 0 0 8px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-faint);
-}
+.purser-sec-head { margin: 0 0 8px; }
 .purser-uns-row { display: flex; align-items: center; gap: 9px; padding: 6px 0; }
 .purser-why { font-size: 11px; color: var(--text-faint); margin-top: 1px; }
 

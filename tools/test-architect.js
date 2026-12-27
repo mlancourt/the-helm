@@ -326,7 +326,7 @@ const has = (n, c) => !!n && n.classList.contains(c);
   {
     const rules = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((x) => ({ sel: x[1].trim(), body: x[2] }));
     const scoped = (id) => (sel) => sel.split(',').every((p) => new RegExp(`^\\.(card|panel)\\[data-tile="${id}"\\]`).test(p.trim()));
-    for (const [token, id] of [['architect', 'captains_log'], ['hunter', 'hunter'], ['wren', 'yeoman'], ['vitals', 'doc'], ['wx', 'weather']]) {
+    for (const [token, id] of [['architect', 'captains_log'], ['hunter', 'hunter'], ['wren', 'yeoman'], ['vitals', 'doc'], ['wx', 'weather'], ['mint', 'purser_due']]) {
       const uses = rules.filter((x) => new RegExp(`--${token}\\b`).test(x.body));
       check(`every --${token} use is :root or under its own card or sheet`, uses.length >= 2 && uses.every((x) => x.sel === ':root' || scoped(id)(x.sel)), uses.map((x) => x.sel).join(' | '));
     }

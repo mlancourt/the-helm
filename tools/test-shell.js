@@ -386,7 +386,7 @@ console.log('\nsubhead never contains me.name');
   check('every url() in style.css is inline data', urls.every((u) => u.startsWith('data:')), urls.filter((u) => !u.startsWith('data:')).join(', '));
 
   const faces = [...CSS.matchAll(/@font-face\s*\{([\s\S]*?)\}/g)].map((m) => m[1]);
-  // Two faces since v1.69.0 (Matt, 2026-12-26): the wordmark's, and the console face of the nine bracketed cards.
+  // Two faces since v1.69.0 (Matt, 2026-12-26): the wordmark's, and the console face of the ten bracketed cards.
   check('there are exactly two @font-face rules', faces.length === 2, `found ${faces.length}`);
   check('they are Helm Display and Helm Console', /'Helm Display'/.test(faces[0] || '') && /'Helm Console'/.test(faces[1] || ''));
   const blobs = [...CSS.matchAll(/base64,([A-Za-z0-9+/=]+)\)/g)].map((m) => Buffer.from(m[1], 'base64'));
@@ -398,15 +398,16 @@ console.log('\nsubhead never contains me.name');
     check('the face declares a fallback-friendly display', /font-display:\s*swap/.test(faces[i] || ''));
   }
   // The weather sheet's title carries a place name from the payload (WS4), so the console face must hold
-  // whatever a place can be spelled with.
-  const missing = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ·,.'’-–/()&"].filter((ch) => !woff2Chars(blobs[1]).has(ch.codePointAt(0)));
-  check('the console face holds every character a title can print', missing.length === 0, missing.join(''));
+  // whatever a place can be spelled with. Money's sheet heads carry a date label and its totals can print a
+  // payload key (MS5), so `_` and `:` are in the list too.
+  const missing = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ·,.'’-–/()&_:"].filter((ch) => !woff2Chars(blobs[1]).has(ch.codePointAt(0)));
+  check('the console face holds every character a title or a Money label can print', missing.length === 0, missing.join(''));
   check('the wordmark names a system fallback after it', /\.wordmark\s*\{[\s\S]*?font-family:[^;]*sans-serif/.test(CSS));
-  // The nine bracketed titles — Central Wagering, Calendar, Architect, Cards, Health, Hunter, Downlink, Weather and Comms — wear the console face, and still name a
+  // The ten bracketed titles — Central Wagering, Calendar, Architect, Cards, Health, Hunter, Downlink, Money, Weather and Comms — wear the console face, and still name a
   // system fallback, so a corrupt blob leaves the title readable.
   check(
-    "the Calendar, Architect, Cards, Health, Hunter, Downlink, Weather and Comms titles are set in 'Helm Console' with a sans-serif fallback",
-    /\.card\[data-tile="calendar"\] \.card-title,\s*\.card\[data-tile="captains_log"\] \.card-title,\s*\.card\[data-tile="cards"\] \.card-title,\s*\.card\[data-tile="doc"\] \.card-title,\s*\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="newsstand"\] \.card-title,\s*\.card\[data-tile="weather"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Console',[^;]*sans-serif/.test(CSS)
+    "the Calendar, Architect, Cards, Health, Hunter, Downlink, Money, Weather and Comms titles are set in 'Helm Console' with a sans-serif fallback",
+    /\.card\[data-tile="calendar"\] \.card-title,\s*\.card\[data-tile="captains_log"\] \.card-title,\s*\.card\[data-tile="cards"\] \.card-title,\s*\.card\[data-tile="doc"\] \.card-title,\s*\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="newsstand"\] \.card-title,\s*\.card\[data-tile="purser_due"\] \.card-title,\s*\.card\[data-tile="weather"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Console',[^;]*sans-serif/.test(CSS)
   );
   check("the readout is the console face over a mono fallback", /\.readout\s*\{[^}]*font:[^;]*'Helm Console',[^;]*monospace/.test(CSS));
   // One weight and no tabular figures: the per-second clock and Comms' silent sentence keep the mono stack,
@@ -436,6 +437,20 @@ console.log('\nsubhead never contains me.name');
     check('no colour literal outside :root', !rules.some((r) => !r.sel.includes(':root') && /#[0-9a-f]{3,8}\b/i.test(r.body)));
     check('CT5: the two retired chip rules are gone', !/cards-count-(shop|keep)/.test(CSS));
     check('CT8: the cells are the book\'s rule, not a copy', rules.filter((r) => r.sel.includes('.stat')).length === 1 && rules.filter((r) => r.sel.some((s) => /data-tile="cards"\] \.stat$/.test(s))).every((r) => r.body.trim() === 'flex-basis: auto; padding-inline: 8px;'));
+  }
+  // Money's lamp (Money-Station-Spec MS1–MS5): the brackets and the two titles, nothing else.
+  {
+    const rules = [...CSS.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim().split(/,\s*/), body: m[2].trim() }));
+    const uses = rules.filter((r) => /--mint\b/.test(r.body));
+    check('MS1: --mint is #00f5a0, read only by this card and its panel', uses.length === 2 && uses[0].sel.join() === ':root' && /--mint: #00f5a0;/.test(uses[0].body)
+      && uses[1].sel.join() === '.card[data-tile="purser_due"],.panel[data-tile="purser_due"]' && uses[1].body === '--lamp: var(--mint);');
+    const lamps = rules.filter((r) => /var\(--lamp\)/.test(r.body)).flatMap((r) => r.sel).filter((s) => /purser/.test(s));
+    check('MS2, MS4, MS6: the lamp is on the brackets and the two titles alone', lamps.join() === '.card[data-tile="purser_due"]::before,.panel[data-tile="purser_due"] .panel-title,.card[data-tile="purser_due"] .card-title', lamps.join());
+    check('MS3: a plain line at --r-sm, by the shared rule', rules.some((r) => r.sel.includes('.card[data-tile="purser_due"]') && r.body === 'position: relative; border: 1px solid var(--line); border-radius: var(--r-sm);'));
+    const own = rules.filter((r) => r.sel.some((s) => /\.purser|data-tile="purser_due"\]$/.test(s)));
+    check('no glow, gradient or motion of its own', own.length > 10 && !own.some((r) => /gradient|shadow|animation|transition/.test(r.body)));
+    const labels = own.filter((r) => r.sel.some((s) => /purser-(sec-head|total-label)/.test(s)));
+    check('MS5: the heads and labels keep the readout\'s own face and colour', labels.length > 0 && !labels.some((r) => /font|color/.test(r.body)));
   }
   check('neither face is applied to body text', !/^\s*(html, body|body)\s*\{[^}]*Helm (Display|Console)/m.test(CSS));
 
