@@ -47,7 +47,7 @@ Astigmatic. SIL Open Font License 1.1; the full licence is in
 renamed in its name table and in the stylesheet.
 
 Matt, 2026-12-26: Audiowide on the bracketed tiles' headers and labels. It sets
-the titles of the five bracketed cards (Hunter, Comms, Calendar, Architect, Health) and the
+the titles of the six bracketed cards (Hunter, Comms, Calendar, Architect, Health, Weather) and the
 `.readout` labels, and nothing else. It has one weight and its figures are not
 tabular (a 1 is far narrower than a 0), so it never sets a sentence and never a
 clock that ticks by the second. (The calendar's next-up line moves once a

@@ -373,7 +373,7 @@ function statsRow(view, data) {
   const rh = num(now.rh);
   const stat = (label, value) =>
     el('div', { cls: 'wx-stat' }, [
-      el('span', { cls: 'wx-stat-label', text: label }),
+      el('span', { cls: 'readout wx-stat-label', text: label }),
       el('span', { cls: 'wx-stat-value', text: value || '—' }),
     ]);
   return el('div', { cls: 'wx-stats' }, [
@@ -492,11 +492,11 @@ function sheetBody(view, data) {
     body.appendChild(radarBox(data.radar, { full: true }));
 
     if (view.alerts.length) {
-      body.appendChild(el('h3', { cls: 'wx-sheet-head', text: 'Active alerts' }));
+      body.appendChild(el('h3', { cls: 'readout wx-sheet-head', text: 'Active alerts' }));
       for (const a of view.alerts) body.appendChild(alertDetail(a));
     }
 
-    body.appendChild(el('h3', { cls: 'wx-sheet-head', text: 'Seven days' }));
+    body.appendChild(el('h3', { cls: 'readout wx-sheet-head', text: 'Seven days' }));
     if (!view.days.length) {
       body.appendChild(empty('No forecast in hand.'));
     } else {

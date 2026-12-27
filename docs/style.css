@@ -42,7 +42,7 @@
    Inlined for the same reason as the wordmark face; 8.1 KB raw. It carries
    printable ASCII and · › ‘ ’ ° – — … × • so a label never falls through to
    another face mid-word. It has one weight and no tabular figures, so it is
-   for the chrome of the five bracketed cards — their titles and `.readout`
+   for the chrome of the six bracketed cards — their titles and `.readout`
    labels — and never for a sentence or a clock that ticks by the second (the
    calendar's next-up line moves once a minute, which is fine). */
 @font-face {
@@ -91,6 +91,8 @@
      Its brackets and its title, nothing else: never a value, bar, light or
      delta (test-doc scans it). */
   --vitals: #ff2e97;
+  /* Weather's lamp (WS1) — lemon, clear of --warn and --brass; brackets and title only (test-weather scans it). */
+  --wx: #f5ff1e;
   --good: #30d158;
   --warn: #ffd60a;
   --bad: #ff453a;
@@ -130,7 +132,7 @@
    half pixel. One size is off it by ruling: the weather tile's temperature,
    60 (WF11). Set by eye and off the scale on purpose: glyph sizes (emoji,
    dots, the × and ↻), text inside an SVG, and the display-face titles
-   (the wordmark; Hunter, Comms, Calendar, Architect and Health). Control sizes, not type (HS15): Hunter's
+   (the wordmark; Hunter, Comms, Calendar, Architect, Health and Weather). Control sizes, not type (HS15): Hunter's
    56px transmit button and the 12px frame brackets. Bars and tracks 2–3px tall keep literal radii — that
    is geometry, not a corner. */
 
@@ -344,8 +346,8 @@ button:active:not(:disabled) { opacity: 0.6; }
 }
 
 /* The two stations: Comms (WT14/WT15) and Hunter (HS2–HS4), the Calendar
-   (CA2/CA3), whose lamp is plain --text, the Architect (AT2–AT4) and Health
-   (HV2–HV4). Every other card wears the accent in
+   (CA2/CA3), whose lamp is plain --text, the Architect (AT2–AT4), Health
+   (HV2–HV4) and Weather (WS1–WS4). Every other card wears the accent in
    the system face; these wear their own lamp, the console face and a
    bracketed frame. `--lamp` is whichever one the card carries. */
 .card[data-tile="hunter"] { --lamp: var(--hunter); }
@@ -354,6 +356,8 @@ button:active:not(:disabled) { opacity: 0.6; }
 .panel[data-tile="captains_log"] { --lamp: var(--architect); }
 .card[data-tile="doc"],
 .panel[data-tile="doc"] { --lamp: var(--vitals); }
+.card[data-tile="weather"],
+.panel[data-tile="weather"] { --lamp: var(--wx); }
 .card[data-tile="yeoman"] { --lamp: var(--wren); background: color-mix(in srgb, var(--wren) 6%, var(--bg-raise)); }
 
 /* The frame (HS3, HS14): a plain line, and brackets on its corners — one
@@ -364,11 +368,13 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card[data-tile="captains_log"],
 .card[data-tile="doc"],
 .card[data-tile="hunter"],
+.card[data-tile="weather"],
 .card[data-tile="yeoman"] { position: relative; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .card[data-tile="calendar"]::before,
 .card[data-tile="captains_log"]::before,
 .card[data-tile="doc"]::before,
 .card[data-tile="hunter"]::before,
+.card[data-tile="weather"]::before,
 .card[data-tile="yeoman"]::before {
   content: '';
   position: absolute;
@@ -396,10 +402,12 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card-readout:empty { display: none; }
 
 .panel[data-tile="doc"] .panel-title,
+.panel[data-tile="weather"] .panel-title,
 .card[data-tile="calendar"] .card-title,
 .card[data-tile="captains_log"] .card-title,
 .card[data-tile="doc"] .card-title,
 .card[data-tile="hunter"] .card-title,
+.card[data-tile="weather"] .card-title,
 .card[data-tile="yeoman"] .card-title {
   /* 'Helm Console' (Audiowide); a wide face, so it is set smaller and tighter than the wordmark was */
   font-family: 'Helm Console', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -1335,7 +1343,8 @@ button:active:not(:disabled) { opacity: 0.6; }
   border-top: 1px solid var(--line-soft);
   border-bottom: 1px solid var(--line-soft);
 }
-.wx-stat-label { display: block; font-size: 11px; color: var(--text-faint); }
+/* one line: at 375px DEW POINT is a hair wider than its column, and may lean into the gap */
+.wx-stat-label { display: block; white-space: nowrap; }
 .wx-stat-value { display: block; margin-top: 2px; font-size: 14px; line-height: 1.25; color: var(--text); font-variant-numeric: tabular-nums; }
 
 /* -- the hourly curve (WF4). The cap keeps its text from ballooning. -- */
@@ -1431,12 +1440,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 .wx-radar-full { margin-bottom: 12px; }
 
-.wx-sheet-head {
-  margin: 16px 0 8px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-faint);
-}
+.wx-sheet-head { margin: 16px 0 8px; }
 
 .wx-sheet-alert {
   display: block;

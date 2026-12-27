@@ -707,6 +707,7 @@ const liveState = (over = {}) => ({
     wx.render(root, cfgTile(), { id: 'weather', actions: {}, weather: liveState() });
     check('the now-line always says where it came from', /KTST · 9:45 AM/.test(textOf(oneOf(root, 'wx-hero'))));
     const stats = root.querySelectorAll('.wx-stat').map(textOf);
+    check('WS5: every stat label is in the readout style, no value is', root.querySelectorAll('.wx-stat-label').every((n) => n.classList.contains('readout')) && !root.querySelectorAll('.wx-stat-value').some((n) => n.classList.contains('readout')));
     check('the stats are wind, humidity, dew point and sunset', stats.join('|') === 'Wind5 mph N|Humidity71%|Dew point49°|Sunset6:57 PM', stats.join('|'));
   }
   {
@@ -845,6 +846,17 @@ const liveState = (over = {}) => ({
     const accent = rules.filter((r) => /--brass/.test(r.body) && !/:focus-visible/.test(r.sel));
     check('every accent rule is scoped to the weather tile', accent.length === 4 && accent.every((r) => r.sel.startsWith('[data-tile="weather"] ')), accent.map((r) => r.sel).join(' | '));
     check('no gradient, animation or background image', !rules.some((r) => /gradient|animation|url\(/.test(r.body)));
+    // WS1–WS8: the shared frame in its own lamp, on the brackets and the titles only.
+    const all = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim().replace(/\s+/g, ' '), body: m[2].trim() }));
+    const mine = (sel) => sel.split(', ').filter((p) => p.includes('[data-tile="weather"]')).join();
+    const uses = all.filter((r) => /var\(--wx\)/.test(r.body));
+    check("WS1: --wx is #f5ff1e, and its one use is this card's lamp", /--wx: #f5ff1e;/.test(css) && uses.length === 1 && uses[0].sel === '.card[data-tile="weather"], .panel[data-tile="weather"]' && uses[0].body === '--lamp: var(--wx);');
+    const lamp = all.filter((r) => /var\(--lamp\)/.test(r.body) && /data-tile="weather"|\.wx-/.test(r.sel)).map((r) => mine(r.sel));
+    check('WS2, WS4, WS6: the lamp is on the brackets and the two titles, nothing else', lamp.join('|') === '.card[data-tile="weather"]::before|.panel[data-tile="weather"] .panel-title,.card[data-tile="weather"] .card-title', lamp.join('|'));
+    check('WS3: the shared frame, a plain line at --r-sm', all.some((r) => mine(r.sel) === '.card[data-tile="weather"]' && r.body === 'position: relative; border: 1px solid var(--line); border-radius: var(--r-sm);'));
+    const tone = (sel) => all.find((r) => r.sel === sel).body;
+    check('WS2: a Watch is still --warn and a Warning --bad', /[; ]color: var\(--warn\)/.test(tone('.wx-alert-watch')) && /[; ]color: var\(--bad\)/.test(tone('.wx-alert-warn')));
+    check('WS5: the labels keep the readout\'s own face and colour', ['.wx-stat-label', '.wx-sheet-head'].every((s) => !/font|color/.test(tone(s))));
     check('60px is used once, on the temperature', rules.filter((r) => /font-size: 60px/.test(r.body)).map((r) => r.sel).join() === '.wx-now-temp');
   }
 
@@ -916,6 +928,7 @@ const liveState = (over = {}) => ({
     oneOf(root, 'wx').listeners.click[0]({});
     check('the sheet is titled with the place', panel.last.title === 'Weather · Testville', panel.last.title);
     const body = panel.last.body;
+    check('WS5: both section heads are in the readout style', body.querySelectorAll('.wx-sheet-head').map((n) => `${n.className}:${n.textContent}`).join('|') === 'readout wx-sheet-head:Active alerts|readout wx-sheet-head:Seven days');
     check('the radar leads it, full width', countOf(body, 'wx-radar-full') === 1);
     check('then the alert in full', /Line one/.test(textOf(body)) && /Invented instruction/.test(textOf(body)));
     check('then the seven days with their detail', /Invented live prose/.test(textOf(body)));

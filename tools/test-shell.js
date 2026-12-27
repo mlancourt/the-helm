@@ -27,6 +27,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const zlib = require('node:zlib');
 
 let pass = 0;
 const failures = [];
@@ -46,6 +47,39 @@ const HTML = read('docs', 'index.html');
 const APP = read('docs', 'app.js');
 const CONFIG = read('docs', 'config.js');
 const SW = read('docs', 'sw.js');
+
+/** The code points a woff2's format 4 cmap covers: enough to prove a subset holds a string. */
+function woff2Chars(b) {
+  let p = 48;
+  const num = () => { let v = 0, c; do { c = b[p++]; v = v * 128 + (c & 127); } while (c & 128); return v; };
+  let at = 0, cmapAt = -1;
+  for (let i = 0; i < b.readUInt16BE(12); i++) {
+    const flags = b[p++];
+    const known = flags & 63; // 0 is cmap, 10 glyf, 11 loca
+    if (known === 63) p += 4;
+    const orig = num();
+    const transformed = known === 10 || known === 11 ? flags >> 6 === 0 : flags >> 6 !== 0;
+    if (known === 0) cmapAt = at;
+    at += transformed ? num() : orig;
+  }
+  const c = zlib.brotliDecompressSync(b.subarray(p, p + b.readUInt32BE(20))).subarray(cmapAt);
+  const out = new Set();
+  for (let i = 0; i < c.readUInt16BE(2); i++) {
+    const t = c.subarray(c.readUInt32BE(8 + i * 8));
+    if (t.readUInt16BE(0) !== 4) continue;
+    const segs = t.readUInt16BE(6);
+    for (let s = 0; s < segs; s += 2) {
+      const [end, start] = [t.readUInt16BE(14 + s), t.readUInt16BE(16 + segs + s)];
+      const [delta, rangeAt] = [t.readUInt16BE(16 + segs * 2 + s), 16 + segs * 3 + s];
+      const range = t.readUInt16BE(rangeAt);
+      for (let ch = start; ch <= end && ch !== 0xffff; ch++) {
+        const g = range ? t.readUInt16BE(rangeAt + range + (ch - start) * 2) : ch + delta;
+        if (g & 0xffff) out.add(ch);
+      }
+    }
+  }
+  return out;
+}
 
 // ------------------------------------------------------------ css parsing
 
@@ -352,7 +386,7 @@ console.log('\nsubhead never contains me.name');
   check('every url() in style.css is inline data', urls.every((u) => u.startsWith('data:')), urls.filter((u) => !u.startsWith('data:')).join(', '));
 
   const faces = [...CSS.matchAll(/@font-face\s*\{([\s\S]*?)\}/g)].map((m) => m[1]);
-  // Two faces since v1.69.0 (Matt, 2026-12-26): the wordmark's, and the console face of the three bracketed cards.
+  // Two faces since v1.69.0 (Matt, 2026-12-26): the wordmark's, and the console face of the six bracketed cards.
   check('there are exactly two @font-face rules', faces.length === 2, `found ${faces.length}`);
   check('they are Helm Display and Helm Console', /'Helm Display'/.test(faces[0] || '') && /'Helm Console'/.test(faces[1] || ''));
   const blobs = [...CSS.matchAll(/base64,([A-Za-z0-9+/=]+)\)/g)].map((m) => Buffer.from(m[1], 'base64'));
@@ -363,12 +397,16 @@ console.log('\nsubhead never contains me.name');
     check('it is a woff2', /^wOF2/.test(blob.subarray(0, 4).toString('latin1')));
     check('the face declares a fallback-friendly display', /font-display:\s*swap/.test(faces[i] || ''));
   }
+  // The weather sheet's title carries a place name from the payload (WS4), so the console face must hold
+  // whatever a place can be spelled with.
+  const missing = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ·,.'’-–/()&"].filter((ch) => !woff2Chars(blobs[1]).has(ch.codePointAt(0)));
+  check('the console face holds every character a title can print', missing.length === 0, missing.join(''));
   check('the wordmark names a system fallback after it', /\.wordmark\s*\{[\s\S]*?font-family:[^;]*sans-serif/.test(CSS));
-  // The four bracketed titles — Calendar, Architect, Hunter and Comms — wear the console face, and still name a
+  // The six bracketed titles — Calendar, Architect, Health, Hunter, Weather and Comms — wear the console face, and still name a
   // system fallback, so a corrupt blob leaves the title readable.
   check(
-    "the Calendar, Architect, Hunter and Comms titles are set in 'Helm Console' with a sans-serif fallback",
-    /\.card\[data-tile="calendar"\] \.card-title,\s*\.card\[data-tile="captains_log"\] \.card-title,\s*\.card\[data-tile="doc"\] \.card-title,\s*\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Console',[^;]*sans-serif/.test(CSS)
+    "the Calendar, Architect, Health, Hunter, Weather and Comms titles are set in 'Helm Console' with a sans-serif fallback",
+    /\.card\[data-tile="calendar"\] \.card-title,\s*\.card\[data-tile="captains_log"\] \.card-title,\s*\.card\[data-tile="doc"\] \.card-title,\s*\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="weather"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Console',[^;]*sans-serif/.test(CSS)
   );
   check("the readout is the console face over a mono fallback", /\.readout\s*\{[^}]*font:[^;]*'Helm Console',[^;]*monospace/.test(CSS));
   // One weight and no tabular figures: the per-second clock and Comms' silent sentence keep the mono stack,
