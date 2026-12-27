@@ -350,6 +350,8 @@ function wssTrafficPayload({ gscDown = false, status = 'ok', weekly = 'toned' } 
     units: { ctr: '%', err5xx_pct: '%', position: 'rank' },
     lower_is_better: ['position', 'err5xx', 'err5xx_pct', 'threats'],
     weekly: weekly ? wssTrafficWeekly(weekly) : null,
+    // Every device's impressions for the same week, in a row's own shape (WSS-Station-Spec WH8).
+    impressions_week: { key: 'impressions', label: 'Impressions', w: 11410, p: 13070, avg: 14531.25, ratio: 0.79, delta: -1660, lower_is_better: false },
     source: '01-WSS/Projects/Website-Migration/State/traffic-pulse.json',
     ...(status === 'stale' ? { stale_since: addDays(TODAY, -2) } : {}),
   };
@@ -1056,14 +1058,14 @@ function wssGmPayload(kind = 'plan') {
     ? [
         row('revenue', 'Revenue', '$84K', 'quarter to date', '+6% vs last year', 'good'),
         row('rental', 'Rental', '$21K', 'quarter to date · 25% of revenue · 13 of 28 on rent', '+12% vs last year', 'good'),
-        row('parts_service', 'Parts and service', '$9,412', 'quarter to date', M + '4% vs last year', 'warn'),
+        row('placements_new', 'New placements', '2', 'this year', M + '1 vs last year', 'warn'),
         row('equipment', 'Equipment', '$96K', 'last 90 days', M + '18% vs last year', 'bad'),
         row('profit', 'Profit', '$6,880', `${prevMon}, closed`, '+9% vs last year', 'good'),
       ]
     : [
         row('revenue', 'Revenue', '$101K', 'quarter to date', '94% of plan pace', 'warn'),
         row('rental', 'Rental', '$24K', 'quarter to date · 24% of revenue · 14 of 30 on rent', '111% of plan pace', 'good'),
-        row('parts_service', 'Parts and service', '$0', 'quarter to date', 'nothing to grade against', null),
+        row('placements_new', 'New placements', '1', 'this year', 'nothing to grade against', null),
         row('equipment', 'Equipment', '$180K', 'last 90 days', '90% of target', 'warn'),
         row('profit', 'Profit', '$11K', `closed through ${prevMon}`, '110% of plan', 'good'),
       ];
@@ -1074,7 +1076,7 @@ function wssGmPayload(kind = 'plan') {
     ['checking', `Checking $40K at ${prevMon} month-end · target at least $25K`],
     ['line_of_credit', 'Line of credit $10K · peak $10K this year · peak at most $100K · year-end at most $20K'],
     ['units_on_rent', 'Units on rent 14 of 30 · target at least 16 by 3/31'],
-    ['placements_new', 'New long-term placements 1 this year · target at least 3 by 3/31'],
+    ['parts_service', 'Parts and service $0 · quarter to date · nothing to grade against'],
     ['contracted_base', 'Contracted base $15K per 28 days · 12 agreements · largest customer 40%'],
     ['close_rate', 'Close rate rental 50% · new machines 70% · last 90 days · targets 55% / 75%'],
     ['leads', 'Leads 70 · 80% quoted · last 90 days · targets 72 / 82% quoted'],
@@ -1110,6 +1112,37 @@ function wssGmSnapshot(kind) {
     t.error = `kpi.json is 50 h old — last written ${wssGmPayload('stale').as_of_label}`;
     snap.tiles.wss_gm = t;
   } else snap.tiles.wss_gm = tile('DAILY', wssGmPayload(kind));
+  return snap;
+}
+
+/**
+ * The WSS card's faces (WSS-Station-Spec WH4–WH10). The default snapshot is a
+ * normal day: an unsent and a bounced invoice, a held bill, a mixed week and
+ * twelve tape items. `-clear` has nothing to chase; the `-gone` ones drop a
+ * payload out of the snapshot altogether.
+ */
+const WSS_LANES = { score: 'wss_gm', invoices: 'wss_invoices', bills: 'wss_ap', pulse: 'wss_traffic', tape: 'wss_tape' };
+const WSS_FACES = ['clear', 'no-impressions', 'above', 'no-average', 'eight', 'three', 'quiet', 'stale', 'failed', 'gone', ...Object.keys(WSS_LANES).map((k) => `${k}-gone`)];
+
+function wssSnapshot(face) {
+  const snap = snapshot();
+  const t = snap.tiles;
+  const pulse = t.wss_traffic.data;
+  const tape = t.wss_tape.data;
+  const week = [pulse.impressions_week, ...pulse.weekly.rows];
+  if (face === 'clear') {
+    t.wss_invoices = tile('DAILY', wssInvoicesPayload('empty'));
+    t.wss_ap = tile('DAILY', wssApPayload('empty'));
+  }
+  if (face === 'no-impressions') delete pulse.impressions_week;
+  if (face === 'above') for (const r of week) r.ratio = 1.12;
+  if (face === 'no-average') for (const r of week) Object.assign(r, { avg: null, ratio: null });
+  if (face === 'eight' || face === 'three') tape.items = tape.items.slice(0, face === 'eight' ? 8 : 3);
+  if (face === 'quiet') Object.assign(tape, { items: [], by_actor: [], count: 0 });
+  if (face === 'stale') for (const id of Object.values(WSS_LANES)) Object.assign(t[id], { status: 'stale', error: `mock: ${id} is two days old` });
+  if (face === 'failed') for (const id of Object.values(WSS_LANES).slice(1)) Object.assign(t[id], { status: 'error', error: `mock: ${id} could not be read`, data: null });
+  if (face === 'gone') for (const id of Object.values(WSS_LANES)) delete t[id];
+  else if (face.endsWith('-gone')) delete t[WSS_LANES[face.slice(0, -5)]];
   return snap;
 }
 
@@ -3832,6 +3865,7 @@ const MODES = [
   ['--doc-no-fuel', () => vitalsSnapshot('no-fuel')],
   ['--doc-both-gone', () => vitalsSnapshot('both-gone')],
   // 📈 WSS's other faces (K13, Page rules). The default snapshot carries a plan year mid-quarter with a note.
+  ...WSS_FACES.map((f) => [`--wss-${f}`, () => wssSnapshot(f)]),
   ['--gm-noplan', () => wssGmSnapshot('noplan')],
   ['--gm-nullrow', () => wssGmSnapshot('nullrow')],
   ['--gm-stale', () => wssGmSnapshot('stale')],

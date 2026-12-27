@@ -386,7 +386,7 @@ console.log('\nsubhead never contains me.name');
   check('every url() in style.css is inline data', urls.every((u) => u.startsWith('data:')), urls.filter((u) => !u.startsWith('data:')).join(', '));
 
   const faces = [...CSS.matchAll(/@font-face\s*\{([\s\S]*?)\}/g)].map((m) => m[1]);
-  // Two faces since v1.69.0 (Matt, 2026-12-26): the wordmark's, and the console face of the ten bracketed cards.
+  // Two faces since v1.69.0 (Matt, 2026-12-26): the wordmark's, and the console face of the eleven bracketed cards.
   check('there are exactly two @font-face rules', faces.length === 2, `found ${faces.length}`);
   check('they are Helm Display and Helm Console', /'Helm Display'/.test(faces[0] || '') && /'Helm Console'/.test(faces[1] || ''));
   const blobs = [...CSS.matchAll(/base64,([A-Za-z0-9+/=]+)\)/g)].map((m) => Buffer.from(m[1], 'base64'));
@@ -400,14 +400,14 @@ console.log('\nsubhead never contains me.name');
   // The weather sheet's title carries a place name from the payload (WS4), so the console face must hold
   // whatever a place can be spelled with. Money's sheet heads carry a date label and its totals can print a
   // payload key (MS5), so `_` and `:` are in the list too.
-  const missing = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ·,.'’-–/()&_:"].filter((ch) => !woff2Chars(blobs[1]).has(ch.codePointAt(0)));
-  check('the console face holds every character a title or a Money label can print', missing.length === 0, missing.join(''));
+  const missing = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ·,.'’-–/()&_:+›"].filter((ch) => !woff2Chars(blobs[1]).has(ch.codePointAt(0)));
+  check('the console face holds every character a title, a Money label or a WSS link can print', missing.length === 0, missing.join(''));
   check('the wordmark names a system fallback after it', /\.wordmark\s*\{[\s\S]*?font-family:[^;]*sans-serif/.test(CSS));
-  // The ten bracketed titles — Central Wagering, Calendar, Architect, Cards, Health, Hunter, Downlink, Money, Weather and Comms — wear the console face, and still name a
+  // The eleven bracketed titles — Central Wagering, Calendar, Architect, Cards, Health, Hunter, Downlink, Money, Weather, WSS and Comms — wear the console face, and still name a
   // system fallback, so a corrupt blob leaves the title readable.
   check(
-    "the Calendar, Architect, Cards, Health, Hunter, Downlink, Money, Weather and Comms titles are set in 'Helm Console' with a sans-serif fallback",
-    /\.card\[data-tile="calendar"\] \.card-title,\s*\.card\[data-tile="captains_log"\] \.card-title,\s*\.card\[data-tile="cards"\] \.card-title,\s*\.card\[data-tile="doc"\] \.card-title,\s*\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="newsstand"\] \.card-title,\s*\.card\[data-tile="purser_due"\] \.card-title,\s*\.card\[data-tile="weather"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Console',[^;]*sans-serif/.test(CSS)
+    "the Calendar, Architect, Cards, Health, Hunter, Downlink, Money, Weather, WSS and Comms titles are set in 'Helm Console' with a sans-serif fallback",
+    /\.card\[data-tile="calendar"\] \.card-title,\s*\.card\[data-tile="captains_log"\] \.card-title,\s*\.card\[data-tile="cards"\] \.card-title,\s*\.card\[data-tile="doc"\] \.card-title,\s*\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="newsstand"\] \.card-title,\s*\.card\[data-tile="purser_due"\] \.card-title,\s*\.card\[data-tile="weather"\] \.card-title,\s*\.card\[data-tile="wss_gm"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Console',[^;]*sans-serif/.test(CSS)
   );
   check("the readout is the console face over a mono fallback", /\.readout\s*\{[^}]*font:[^;]*'Helm Console',[^;]*monospace/.test(CSS));
   // One weight and no tabular figures: the per-second clock and Comms' silent sentence keep the mono stack,
@@ -452,6 +452,20 @@ console.log('\nsubhead never contains me.name');
     const labels = own.filter((r) => r.sel.some((s) => /purser-(sec-head|total-label)/.test(s)));
     check('MS5: the heads and labels keep the readout\'s own face and colour', labels.length > 0 && !labels.some((r) => /font|color/.test(r.body)));
   }
+  // WSS's lamp (WSS-Station-Spec WH2, WH3): the brackets, the titles and the card's links, nothing else.
+  {
+    const rules = [...CSS.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim().split(/,\s*/), body: m[2].trim() }));
+    const uses = rules.filter((r) => /--wss\b/.test(r.body));
+    check('WH2: --wss is #e0303a, read only by this card and its panel', uses.length === 2 && uses[0].sel.join() === ':root' && /--wss: #e0303a;/.test(uses[0].body)
+      && uses[1].sel.join() === '.card[data-tile="wss_gm"],.panel[data-tile="wss_gm"]' && uses[1].body === '--lamp: var(--wss);');
+    const lamps = rules.filter((r) => /var\(--lamp\)/.test(r.body)).flatMap((r) => r.sel).filter((s) => /"wss_gm"|\.wss-|\.gm-|\.inv-|\.ap-|\.pulse-|\.tape-|\.stat/.test(s));
+    check('WH2, WH11: the lamp is on the brackets, the titles and the links alone', lamps.join() === '.card[data-tile="wss_gm"]::before,.panel[data-tile="wss_gm"] .panel-title,.card[data-tile="wss_gm"] .card-title,.wss-link', lamps.join());
+    check('WH3: a plain line at --r-sm, by the shared rule', rules.some((r) => r.sel.includes('.card[data-tile="wss_gm"]') && r.body === 'position: relative; border: 1px solid var(--line); border-radius: var(--r-sm);'));
+    check('the bracketed cards are eleven', rules.find((r) => r.sel.includes('.card[data-tile="wss_gm"]::before')).sel.length === 11);
+    const own = rules.filter((r) => r.sel.some((s) => /\.wss-|\.gm-|data-tile="wss_gm"\]$/.test(s)));
+    check('no glow, gradient or motion of its own', own.length > 10 && !own.some((r) => /gradient|shadow|animation|transition/.test(r.body)));
+    check('the retired cards\' own scopes are gone', !/data-tile="wss_(ap|invoices|traffic|tape)"/.test(CSS));
+  }
   check('neither face is applied to body text', !/^\s*(html, body|body)\s*\{[^}]*Helm (Display|Console)/m.test(CSS));
 
   check('index.html links nothing off-origin', !/<link[^>]+href=["']https?:/i.test(HTML));
@@ -484,7 +498,7 @@ console.log('\nsubhead never contains me.name');
     const ORDER = [
       'hunter', 'yeoman', 'calendar', 'captains_log', 'doc', 'weather', 'newsstand',
       'bets_live',
-      'purser_due', 'wss_tape', 'wss_traffic', 'wss_ap', 'wss_invoices', 'wss_gm', 'cards', 'ship_status',
+      'purser_due', 'wss_gm', 'cards', 'ship_status',
     ];
 
     // The tens, and the first tile to cash them in. `captains_log` was slotted
@@ -519,9 +533,11 @@ console.log('\nsubhead never contains me.name');
     // (Downlink-Feed-Spec DL1).
     // Reminders (20) and Lake Country (70) left the board on 2026-12-26: the
     // calendar draws them (Calendar-Agenda-Spec CA1). Their tens stay empty.
+    // Crew Tape (130), Site Pulse (132), Vendor Bills (134) and Invoices Out
+    // (135) are empty since 2026-12-27: WSS draws them (WSS-Station-Spec WH1).
     // Cards moved from 110 to 139 on 2026-12-27 (Cards-Station-Spec CT11):
     // second to last, straight above Ship Status. 110 is empty.
-    const INSERTS = { hunter: 5, yeoman: 7, captains_log: 25, doc: 27, wss_traffic: 132, wss_ap: 134, wss_invoices: 135, wss_gm: 136, cards: 139 };
+    const INSERTS = { hunter: 5, yeoman: 7, captains_log: 25, doc: 27, wss_gm: 136, cards: 139 };
     const anchored = (id) => REGISTRY[id].position % 10 === 0 || id in INSERTS;
 
     // -- the registry ------------------------------------------------------
@@ -589,14 +605,15 @@ console.log('\nsubhead never contains me.name');
     check('tileCard was found', cardSrc.length > 0);
 
     const noop = () => {};
+    const shellModules = new Map();
     const shellState = { snapshot: null, pending: [], live: null, weather: null, error: null };
     const tileCard = new Function(
       'el', 'pill', 'empty', 'clear', 'genericCard', 'ago', 'ctTime',
-      'actions', 'modules', 'moduleNs', 'attachExplain', 'state',
+      'actions', 'modules', 'moduleNs', 'attachExplain', 'state', 'tileActions',
       `${ownsSrc}\n${cardSrc}\nreturn tileCard;`
     )(
       dom.el, dom.pill, dom.empty, dom.clear, dom.genericCard, fmt.ago, fmt.ctTime,
-      { openAsk: noop }, new Map(), new Map(), noop, shellState
+      { openAsk: noop }, shellModules, new Map(), noop, shellState, noop
     );
 
     {
@@ -687,6 +704,19 @@ console.log('\nsubhead never contains me.name');
     const thin = { schema: 1, generated_at: '2026-09-20T12:00:00.000Z', tiles: { purser_due: tile('DAILY') } };
     shellState.snapshot = thin;
     renderAll();
+    {
+      // WH10: WSS without its own payload still draws the other four, so its module is called.
+      const without = fullSnapshot();
+      delete without.tiles.wss_gm;
+      const seen = [];
+      shellModules.set('wss_gm', (body, tile, ctx) => { seen.push(tile.status, ctx.snapshot); });
+      shellState.snapshot = without;
+      renderAll();
+      check('WH10: WSS is still drawn without its own payload, and handed the snapshot', seen.length === 2 && seen[0] === 'missing' && seen[1] === without);
+      shellModules.delete('wss_gm');
+      shellState.snapshot = thin;
+      renderAll();
+    }
     check('a snapshot with one tile still renders the whole board', titles().length === ORDER.length, String(titles().length));
     check('and the missing ones keep their slots, greyed', titles().join(' | ') === ORDER.map((id) => REGISTRY[id].title).join(' | '));
     {
@@ -718,14 +748,14 @@ console.log('\nsubhead never contains me.name');
     {
       // CA1: reminders and local_events are data the calendar draws, and AT1:
       // open_items is data the Architect's card draws, HV1: nutrition is
-      // data the Health card draws, CW1: today_games and bets_ledger Central Wagering's, DN1: dinner is the calendar's too. No card of
+      // data the Health card draws, CW1: today_games and bets_ledger Central Wagering's, DN1: dinner is the calendar's too, WH1: four are WSS's. No card of
       // any kind — not a generic one, not a grey "missing" one — in any snapshot.
-      const DATA_ONLY = ['reminders', 'local_events', 'open_items', 'nutrition', 'dinner', 'entertainment', 'today_games', 'bets_ledger'];
+      const DATA_ONLY = ['reminders', 'local_events', 'open_items', 'nutrition', 'dinner', 'entertainment', 'today_games', 'bets_ledger', 'wss_invoices', 'wss_ap', 'wss_traffic', 'wss_tape'];
       const idsOn = () => boardEl.querySelectorAll('.grid')[0].childNodes.map((c) => c.getAttribute('data-tile'));
       const full = fullSnapshot();
       const without = (...ids) => ({ ...full, tiles: Object.fromEntries(Object.entries(full.tiles).filter(([id]) => !ids.includes(id))) });
-      check('CA1, AT1, HV1, DN1, DL1, CW1: the registry marks exactly the eight', Object.keys(REGISTRY).filter((id) => REGISTRY[id].dataOnly).sort().join() === 'bets_ledger,dinner,entertainment,local_events,nutrition,open_items,reminders,today_games');
-      for (const [name, snap] of [['all present', full], ['reminders missing', without('reminders')], ['local_events missing', without('local_events')], ['open_items missing', without('open_items')], ['nutrition missing', without('nutrition')], ['dinner missing', without('dinner')], ['entertainment missing', without('entertainment')], ['today_games missing', without('today_games')], ['bets_ledger missing', without('bets_ledger')], ['all missing', without(...DATA_ONLY)], ['an older snapshot', thin]]) {
+      check('CA1, AT1, HV1, DN1, DL1, CW1, WH1: the registry marks exactly the twelve', Object.keys(REGISTRY).filter((id) => REGISTRY[id].dataOnly).sort().join() === [...DATA_ONLY].sort().join());
+      for (const [name, snap] of [['all present', full], ['reminders missing', without('reminders')], ['local_events missing', without('local_events')], ['open_items missing', without('open_items')], ['nutrition missing', without('nutrition')], ['dinner missing', without('dinner')], ['entertainment missing', without('entertainment')], ['today_games missing', without('today_games')], ['bets_ledger missing', without('bets_ledger')], ...DATA_ONLY.slice(8).map((id) => [`${id} missing`, without(id)]), ['all missing', without(...DATA_ONLY)], ['an older snapshot', thin]]) {
         shellState.snapshot = snap;
         renderAll();
         check(`CA1: ${name} — no card for any, the rest in order`, idsOn().join(' ') === ORDER.join(' '), idsOn().join(' '));

@@ -56,7 +56,7 @@ const has = (n, c) => !!n && n.classList.contains(c);
     const root = new El('div');
     const opened = [];
     const actions = { openPanel: (title, build) => opened.push({ title, build }) };
-    mod.render(root, tile, { id: 'wss_ap', actions });
+    mod.billsFace(root, tile, { id: 'wss_gm', actions });
     return {
       root,
       opened,
@@ -75,12 +75,9 @@ const has = (n, c) => !!n && n.classList.contains(c);
   // -- the registry ------------------------------------------------------------
   console.log('\nregistry + ship');
   const REG = read('docs', 'tiles', '_registry.js');
-  check(
-    'AP1: wss_ap, DAILY, position 134, 🧾 Vendor Bills, no feed',
-    /wss_ap:\s*\{\s*band:\s*'DAILY',\s*position:\s*134,\s*module:\s*'\.\/tiles\/wss_ap\.js',\s*title:\s*'🧾 Vendor Bills'\s*\}/.test(REG)
-  );
+  check('WH1: wss_ap is data only, drawn by the WSS card', /wss_ap: \{ band: 'DAILY', dataOnly: true \}/.test(REG));
   const { REGISTRY } = await import('../docs/tiles/_registry.js');
-  check('Site Pulse 132 and Ship Status 140 did not move', REGISTRY.wss_traffic.position === 132 && REGISTRY.ship_status.position === 140);
+  check('Ship Status 140 did not move', REGISTRY.ship_status.position === 140);
   check('the SW precaches the module', /'\.\/tiles\/wss_ap\.js'/.test(read('docs', 'sw.js')));
   {
     const cv = Number((read('docs', 'sw.js').match(/CACHE_VERSION = 'helm-v(\d+)'/) || [])[1]);
@@ -227,9 +224,9 @@ const has = (n, c) => !!n && n.classList.contains(c);
   {
     const t = mock('--ap-error');
     const r = render(t);
-    check('error: the module draws nothing — the shell owns the pill, the error line and the grey', r.root.childNodes.length === 0);
+    check('error: the module draws nothing — the card says so (WH10)', r.root.childNodes.length === 0);
     check('error: greys() is exactly true', mod.greys(t) === true);
-    check('error: the fixture carries the error text the shell prints', /ap-seen\.json/.test(t.error) && t.status === 'error');
+    check('error: the fixture carries the error text the card prints', /ap-seen\.json/.test(t.error) && t.status === 'error');
     check('error: the shell paints that line (the module does not claim it)', !/wss_ap/.test((read('docs', 'app.js').match(/function ownsErrorLine[\s\S]*?\n\}/) || [''])[0]));
     const st = clone(normal); st.status = 'stale';
     check('stale: greys() true, and the last data still renders', mod.greys(st) === true && !!render(st).root.querySelector('.ap-head'));
@@ -288,11 +285,11 @@ const has = (n, c) => !!n && n.classList.contains(c);
     const block = CSS.slice(start, end).replace(/\/\*[\s\S]*?\*\//g, '');
     const rules = [...block.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
     const toned = rules.filter((r) => /var\(--(good|warn|bad|info)\)/.test(r.body));
-    const SCOPED = /^\.(card|panel)\[data-tile="wss_ap"\] \.ap-(dot|num)-(held|stuck)$/;
+    const SCOPED = /^\.(card|panel)\[data-tile="wss_gm"\] \.ap-(dot|num)-(held|stuck)$/;
     check('tone tokens only on the held and stuck marks, scoped to this tile', toned.length > 0 && toned.every((r) => r.sel.split(',').every((s) => SCOPED.test(s.trim()))), toned.map((r) => r.sel).join(' | '));
     check('held marks wear --warn, stuck marks wear --bad, nothing else', toned.every((r) => (/held/.test(r.sel) ? /var\(--warn\)/.test(r.body) && !/--bad/.test(r.body) : /var\(--bad\)/.test(r.body) && !/--warn/.test(r.body))));
     check('no --good or --info anywhere in the block', !/--good|--info/.test(block));
-    check('the card scopes all four marks', ['ap-dot-held', 'ap-num-held', 'ap-dot-stuck', 'ap-num-stuck'].every((c) => new RegExp(`\\.card\\[data-tile="wss_ap"\\] \\.${c}`).test(block)));
+    check('the card scopes all four marks', ['ap-dot-held', 'ap-num-held', 'ap-dot-stuck', 'ap-num-stuck'].every((c) => new RegExp(`\\.card\\[data-tile="wss_gm"\\] \\.${c}`).test(block)));
     check('no colour literals in the block', !/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(block));
     check('no rule outside the block styles an ap- class', ![...(CSS.slice(0, start) + CSS.slice(end + 10)).matchAll(/([^{}]+)\{/g)].some((m) => /\.ap-/.test(m[1])));
   }

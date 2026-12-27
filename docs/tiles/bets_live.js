@@ -1180,9 +1180,9 @@ const sheetTitle = (game) => `${game.away.abbr} @ ${game.home.abbr}`;
 
 /**
  * Make a node a button to a finger, a keyboard and a screen reader. A role
- * rather than a <button>: this covers most of the card.
+ * rather than a <button>: this covers most of the card. The WSS card uses it too.
  */
-function tappable(node, open) {
+export function tappable(node, open) {
   node.classList.add('bets-tap');
   node.setAttribute('role', 'button');
   node.setAttribute('tabindex', '0');

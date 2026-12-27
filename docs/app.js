@@ -515,6 +515,9 @@ function tileCard(id, entry, tile) {
   // as rule 9's "missing". The Yeoman now has a producer (Wren, WT3), so this
   // only covers a snapshot the engine wrote before it — or a run it skipped.
   if (!tile && entry?.band === 'ASK') tile = { band: 'ASK', status: 'ok', error: null, data: null };
+  // The WSS card draws four more payloads, so its own being absent must not
+  // take them with it (WH10): the module is still called, and says so.
+  if (!tile && id === 'wss_gm') tile = { status: 'missing', error: null, data: null };
   const title = entry?.title || id;
   const status = tile?.status || (tile ? 'ok' : 'missing');
   const degraded = status === 'error' || status === 'stale' || status === 'missing';

@@ -3,7 +3,8 @@
  *
  * The vendor bills the WSS fleet engine created in QuickBooks, the invoices it
  * is holding and why, and anything that landed and was never billed. Vault
- * spec `AP-Bills-Tile-Spec.md`, AP1–AP12. Read-only.
+ * spec `AP-Bills-Tile-Spec.md`, AP1–AP12. Read-only. A section of the WSS card
+ * since 2026-12-27 (WSS-Station-Spec WH7), which hands in the head.
  *
  * THE FACE (AP2–AP4) is rows, Site Pulse's rhythm:
  *   - the headline is the LAST DAY THE ENGINE BILLED ANYTHING before today
@@ -211,19 +212,18 @@ export function greys(tile) {
   return !!tile && (tile.status === 'error' || tile.status === 'stale');
 }
 
-export function render(root, tile, ctx) {
-  // Rule 8: an error tile is the shell's — its pill, its error line, its grey.
+export function billsFace(root, tile, ctx, head) {
+  // A failed payload is the card's to say (WH10).
   if (tile && tile.status === 'error') return;
   const data = obj(tile && tile.data) || {};
 
   if (data.status === 'empty') {
+    if (head) root.appendChild(head);
     root.appendChild(el('p', { cls: 'ap-quiet', text: 'Nothing to review.' }));
     return;
   }
 
-  const face = el('div', { cls: 'ap-face' });
-  const head = headline(data.last_day);
-  if (head) face.appendChild(head);
+  const face = el('div', { cls: 'ap-face' }, [head, headline(data.last_day)]);
   const lines = faceRows(data);
   if (lines.length) face.appendChild(el('div', { cls: 'ap-lines' }, lines));
 

@@ -1770,7 +1770,7 @@ async function main() {
   // on every row that actor touched — so those are asserted as a relationship
   // rather than against a fixed palette slot.
   console.log('\nwss_tape — the Crew Tape');
-  const tape = mods.get('wss_tape');
+  const tape = await import('../docs/tiles/wss_tape.js'); // data-only since v1.78.0: the WSS card's section (WH9)
   const tapeTap = (btn) => btn.listeners.click[0]({ stopPropagation() {} });
   const tapeRows = (node) => node.querySelectorAll('.tape-row');
   const tapeChips = (node) => node.querySelectorAll('.tape-chip');
@@ -1813,7 +1813,7 @@ async function main() {
 
     const panel = fakePanel();
     const board = new El('div');
-    tape.render(board, tapeTile(day), { id: 'wss_tape', actions: panel.actions });
+    tape.tapeFace(board, tapeTile(day), { id: 'wss_gm', actions: panel.actions });
 
     // -- the glance ----------------------------------------------------------
     check('one chip per actor, in the payload’s order', tapeChips(board).map((c) => c.querySelector('.tape-chip-name').textContent).join('|') === 'Rae|Kit|Odis', tapeChips(board).map((c) => c.textContent).join('|'));
@@ -1824,7 +1824,7 @@ async function main() {
     check('five rows reach the board', tapeRows(board).length === 5, String(tapeRows(board).length));
     check('newest first, untouched', tapeRows(board).map((r) => r.querySelector('.tape-time').textContent).join() === TIMES.slice(0, 5).join(), tapeRows(board).map((r) => r.querySelector('.tape-time').textContent).join());
     check('the rest is behind one button', !!tapeMore(board));
-    check('which counts every row it is hiding', tapeMore(board).textContent === '+7 more', tapeMore(board).textContent);
+    check('which counts every row it is hiding', tapeMore(board).textContent === '+7 MORE ›', tapeMore(board).textContent);
 
     // -- a row reads time · actor · id who · summary -------------------------
     const r0 = tapeRows(board)[0];
@@ -1839,14 +1839,12 @@ async function main() {
     check('two different actors are not the same colour by accident', new Set(['Rae', 'Kit', 'Odis'].map(chipAccent)).size === 3, ['Rae', 'Kit', 'Odis'].map(chipAccent).join());
     // The accent is a pure hash, so it must survive a second render unchanged.
     const again = new El('div');
-    tape.render(again, tapeTile(day), { id: 'wss_tape', actions: {} });
+    tape.tapeFace(again, tapeTile(day), { id: 'wss_gm', actions: {} });
     check('and the same name lands on the same accent every render', accentOf(again.querySelectorAll('.tape-chip')[0]) === chipAccent('Rae'));
 
-    // -- the footer ----------------------------------------------------------
-    check('a muted footer says how fresh the tape is', /as of 16:38 CT/.test(textOf(board)), textOf(board));
-    const noRun = new El('div');
-    tape.render(noRun, tapeTile({ ...day, last_fleet_run_ct: null }), { id: 'wss_tape', actions: {} });
-    check('with no run time the footer is omitted entirely', !/as of/.test(textOf(noRun)) && countOf(noRun, 'tape-asof') === 0);
+    // -- the head's note ------------------------------------------------------
+    check('the head says how fresh the tape is', tape.tapeAsOf(day) === 'as of 16:38 CT', tape.tapeAsOf(day));
+    check('with no run time it says nothing', tape.tapeAsOf({ ...day, last_fleet_run_ct: null }) === '' && tape.tapeAsOf(null) === '');
 
     // -- the sheet -----------------------------------------------------------
     tapeTap(tapeMore(board));
@@ -1856,21 +1854,22 @@ async function main() {
     check('the sheet holds the whole day, not just the remainder', tapeRows(sheet).length === 12, String(tapeRows(sheet).length));
     check('in the same order', tapeRows(sheet).map((r) => r.querySelector('.tape-time').textContent).join() === TIMES.join());
     check('with the same chips at the top of it', tapeChips(sheet).map((c) => c.textContent).join('|') === 'Rae 5|Kit 4|Odis 3', tapeChips(sheet).map((c) => c.textContent).join('|'));
+    check('and how fresh it is at the foot', sheet.querySelector('.tape-asof').textContent === 'as of 16:38 CT');
     check('the board is unchanged by opening it', tapeRows(board).length === 5);
 
     // A day that fits needs no way into a sheet that would hold the same rows.
     const short = new El('div');
-    tape.render(short, tapeTile({ ...day, count: 3, items: day.items.slice(0, 3) }), { id: 'wss_tape', actions: {} });
+    tape.tapeFace(short, tapeTile({ ...day, count: 3, items: day.items.slice(0, 3) }), { id: 'wss_gm', actions: {} });
     check('a day that fits offers no button', !tapeMore(short) && tapeRows(short).length === 3);
     // Exactly five is still a day that fits.
     const five = new El('div');
-    tape.render(five, tapeTile({ ...day, count: 5, items: day.items.slice(0, 5) }), { id: 'wss_tape', actions: {} });
+    tape.tapeFace(five, tapeTile({ ...day, count: 5, items: day.items.slice(0, 5) }), { id: 'wss_gm', actions: {} });
     check('and neither does a day of exactly five', !tapeMore(five) && tapeRows(five).length === 5);
 
     // -- what a row does with a missing part ---------------------------------
     console.log('\nwss_tape — ragged rows');
     const ragged = new El('div');
-    tape.render(ragged, tapeTile({
+    tape.tapeFace(ragged, tapeTile({
       ...day,
       count: 5,
       items: [
@@ -1880,7 +1879,7 @@ async function main() {
         item('11:27', '', { id: 'S1101', who: 'Invented Plating' }),
         item('', 'Kit', { id: '', who: '', summary: 'reserve set for the week' }),
       ],
-    }), { id: 'wss_tape', actions: {} });
+    }), { id: 'wss_gm', actions: {} });
     const rr = tapeRows(ragged);
     check('a closed ticket renders its id alone', countOf(rr[0], 'tape-who') === 0 && rr[0].querySelector('.tape-id').textContent === 'S1042');
     check('and prints no empty slot where the customer was', bare(rr[0].querySelector('.tape-what')) === 'S1042', bare(rr[0].querySelector('.tape-what')));
@@ -1892,65 +1891,64 @@ async function main() {
     check('and a row with neither an id nor a customer still renders', countOf(rr[4], 'tape-what') === 0 && /reserve set for the week/.test(rr[4].textContent), rr[4].textContent);
     // An item with nothing to say is a timestamp on a blank line, not an event.
     const hollow = new El('div');
-    tape.render(hollow, tapeTile({ ...day, count: 2, items: [item('09:00', 'Kit', { id: '', summary: '' }), item('08:00', 'Rae')] }), { id: 'wss_tape', actions: {} });
+    tape.tapeFace(hollow, tapeTile({ ...day, count: 2, items: [item('09:00', 'Kit', { id: '', summary: '' }), item('08:00', 'Rae')] }), { id: 'wss_gm', actions: {} });
     check('an item with neither an id nor a summary is dropped', tapeRows(hollow).length === 1);
 
     // The engine caps a summary at 140 characters; the board cannot recover if
     // it ever does not, so the module holds the same line.
     const long = new El('div');
-    tape.render(long, tapeTile({ ...day, count: 1, items: [item('09:00', 'Kit', { summary: 'x'.repeat(400) })] }), { id: 'wss_tape', actions: {} });
+    tape.tapeFace(long, tapeTile({ ...day, count: 1, items: [item('09:00', 'Kit', { summary: 'x'.repeat(400) })] }), { id: 'wss_gm', actions: {} });
     check('a runaway summary is clipped rather than left to push the board', long.querySelector('.tape-summary').textContent.length <= 141, String(long.querySelector('.tape-summary').textContent.length));
     check('and says it was clipped', /…$/.test(long.querySelector('.tape-summary').textContent));
 
     // -- a quiet day ---------------------------------------------------------
     console.log('\nwss_tape — a quiet day');
     const quiet = new El('div');
-    tape.render(quiet, tapeTile({ title: 'Crew Tape', date: ymd(0), count: 0, by_actor: [], items: [], yesterday: day.yesterday, last_fleet_run_ct: '06:10' }), { id: 'wss_tape', actions: {} });
+    tape.tapeFace(quiet, tapeTile({ title: 'Crew Tape', date: ymd(0), count: 0, by_actor: [], items: [], yesterday: day.yesterday, last_fleet_run_ct: '06:10' }), { id: 'wss_gm', actions: {} });
     check('an empty day says so plainly', /quiet so far/.test(textOf(quiet)));
     check('and lays out no rows', tapeRows(quiet).length === 0 && !tapeMore(quiet));
     check('with one muted line of yesterday', quiet.querySelector('.tape-yesterday').textContent === 'yesterday: 9 · Rae 4 · Kit 3 · Mission Control 2', quiet.querySelector('.tape-yesterday').textContent);
-    check('the footer still says how fresh the tape is', /as of 06:10 CT/.test(textOf(quiet)));
+    {
+      const qs = new El('div');
+      tape.tapeSheet(tapeTile({ count: 0, items: [], yesterday: day.yesterday })).build(qs);
+      check('its sheet says the same', /quiet so far/.test(textOf(qs)) && countOf(qs, 'tape-yesterday') === 1);
+    }
 
     for (const [label, yesterday] of [['a quiet yesterday too', { date: ymd(-1), count: 0, by_actor: [] }], ['no yesterday at all', undefined], ['a yesterday of junk', { count: 'lots' }]]) {
       const alone = new El('div');
-      tape.render(alone, tapeTile({ count: 0, items: [], yesterday }), { id: 'wss_tape', actions: {} });
+      tape.tapeFace(alone, tapeTile({ count: 0, items: [], yesterday }), { id: 'wss_gm', actions: {} });
       check(`${label} leaves "quiet so far" standing alone`, /quiet so far/.test(textOf(alone)) && countOf(alone, 'tape-yesterday') === 0, textOf(alone));
     }
     // A count the parser got wrong must not out-vote the items themselves.
     const counted = new El('div');
-    tape.render(counted, tapeTile({ ...day, count: 0 }), { id: 'wss_tape', actions: {} });
+    tape.tapeFace(counted, tapeTile({ ...day, count: 0 }), { id: 'wss_gm', actions: {} });
     check('a wrong count never hides rows the payload does carry', tapeRows(counted).length === 5 && !/quiet so far/.test(textOf(counted)));
     const uncounted = new El('div');
-    tape.render(uncounted, tapeTile({ count: 12, items: [], yesterday: day.yesterday }), { id: 'wss_tape', actions: {} });
+    tape.tapeFace(uncounted, tapeTile({ count: 12, items: [], yesterday: day.yesterday }), { id: 'wss_gm', actions: {} });
     check('and a count with no items still reads as quiet', /quiet so far/.test(textOf(uncounted)));
 
     // -- stale vs error ------------------------------------------------------
     console.log('\nwss_tape — stale vs error');
     const stale = new El('div');
-    tape.render(stale, tapeTile(day, 'stale', 'the 16:38 run half-finished'), { id: 'wss_tape', actions: {} });
+    tape.tapeFace(stale, tapeTile(day, 'stale', 'the 16:38 run half-finished'), { id: 'wss_gm', actions: {} });
     check('a stale tape still renders its rows', tapeRows(stale).length === 5);
     check('with a small warning mark beside them', countOf(stale, 'tape-warn') === 1);
     check('whose tooltip is the reason', stale.querySelector('.tape-warn').getAttribute('title') === 'the 16:38 run half-finished');
     const stale2 = new El('div');
-    tape.render(stale2, tapeTile(day, 'stale', null), { id: 'wss_tape', actions: {} });
+    tape.tapeFace(stale2, tapeTile(day, 'stale', null), { id: 'wss_gm', actions: {} });
     check('and with no reason given, the mark still explains itself', !!stale2.querySelector('.tape-warn').getAttribute('title'));
 
-    const bad = new El('div');
-    tape.render(bad, tapeTile(day, 'error', 'no run report for today'), { id: 'wss_tape', actions: {} });
-    check('an error tile lays out no rows of its own', tapeRows(bad).length === 0 && tapeChips(bad).length === 0);
-    check('no way into a sheet that would be a lie', !tapeMore(bad));
-    check('it falls back to the rule-9 generic card', countOf(bad, 'generic') === 1);
-    check('which surfaces what the payload did carry', /count/.test(textOf(bad)) && /last_fleet_run_ct/.test(textOf(bad)));
+    // An errored or missing tape is the card's to say (WH10): tools/test-wss-gm.js.
 
     // -- rule 9: the payload is allowed to grow ------------------------------
     const grown = new El('div');
-    tape.render(grown, tapeTile({
+    tape.tapeFace(grown, tapeTile({
       ...day,
       count: 1,
       items: [{ ...item('14:57', 'Rae'), shift: 'second', applied_by_run: 'run-2026-09-17-1638' }],
       window: { from: ymd(0) },
       schema_note: 'v2 someday',
-    }), { id: 'wss_tape', actions: {} });
+    }), { id: 'wss_gm', actions: {} });
     check('an unknown key on the payload changes nothing', tapeRows(grown).length === 1 && !/v2 someday/.test(textOf(grown)));
     check('and an unknown key on an item changes nothing', !/second|run-2026/.test(textOf(grown)), textOf(grown));
 
@@ -1958,7 +1956,7 @@ async function main() {
     const inertTape = new El('div');
     let tapeThrew = null;
     try {
-      tape.render(inertTape, tapeTile(day), { id: 'wss_tape', actions: {} });
+      tape.tapeFace(inertTape, tapeTile(day), { id: 'wss_gm', actions: {} });
       tapeTap(tapeMore(inertTape));
     } catch (e) { tapeThrew = e; }
     check('a tap with no panel action never reaches the page', !tapeThrew, tapeThrew && tapeThrew.message);

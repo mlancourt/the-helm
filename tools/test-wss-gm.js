@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
- * The Helm — wss_gm ("📈 WSS"). Node, zero deps, on the shared DOM shim.
+ * The Helm — wss_gm ("WSS"). Node, zero deps, on the shared DOM shim.
  *
  *   node tools/test-wss-gm.js
  *
- * Vault spec `WSS-GM-Tile-Spec.md`, K1–K14. The rulings with teeth:
+ * Vault specs `WSS-Station-Spec.md` (WH1–WH12: one card, five payloads) and
+ * `WSS-GM-Tile-Spec.md` (K1–K14). The rulings with teeth:
  *
+ *   WH4  three cells, revenue / rental / profit, whatever else rows[] holds.
+ *   WH10 one bad payload never blanks another section.
  *   K11  the page prints value_text / basis_text / vs_text / every more[] line
  *        as sent; result reaches a class through ONE lookup and an unknown or
  *        null value is no tone. No arithmetic, no number formatting, no dates.
@@ -40,7 +43,8 @@ function check(name, cond, detail) {
 
 const ROOT = path.join(__dirname, '..');
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
-const mock = (flag) => JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'make-mock-data.js'), ...(flag ? [flag] : [])], { encoding: 'utf8' })).tiles.wss_gm;
+const snap = (flag) => JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'make-mock-data.js'), ...(flag ? [flag] : [])], { encoding: 'utf8' }));
+const mock = (flag) => snap(flag).tiles.wss_gm;
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const text = (n) => (n ? n.textContent : '');
 const has = (n, c) => !!n && n.classList.contains(c);
@@ -59,11 +63,13 @@ function all(n, out = []) {
   const CODE = SRC.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
   const CSS = read('docs', 'style.css');
 
+  /** The scorecard alone: `root` is the card's first section. The whole card is `card()` below. */
   function render(tile) {
-    const root = new El('div');
+    const whole = new El('div');
     const opened = [];
     const actions = { openPanel: (title, build) => opened.push({ title, build }) };
-    mod.render(root, tile, { id: 'wss_gm', actions });
+    mod.render(whole, tile, { id: 'wss_gm', actions });
+    const root = whole.childNodes[0];
     return {
       root,
       opened,
@@ -83,16 +89,8 @@ function all(n, out = []) {
   // -- the registry ------------------------------------------------------------
   console.log('\nregistry + ship');
   const REG = read('docs', 'tiles', '_registry.js');
-  check(
-    "wss_gm: DAILY, position 136, '📈 WSS', no feed",
-    /wss_gm:\s*\{\s*band:\s*'DAILY',\s*position:\s*136,\s*module:\s*'\.\/tiles\/wss_gm\.js',\s*title:\s*'📈 WSS'\s*\}/.test(REG)
-  );
+  check('WH1: wss_gm is DAILY, position 136, WSS, no emoji, no feed', /wss_gm: \{ band: 'DAILY', position: 136, module: '\.\/tiles\/wss_gm\.js', title: 'WSS' \}/.test(REG));
   const { REGISTRY } = await import('../docs/tiles/_registry.js');
-  const order = Object.entries(REGISTRY).sort((a, b) => a[1].position - b[1].position).map(([id]) => id);
-  // 📤 Invoices Out took 135 on 2026-12-01 (Invoices-Out IO1), between Vendor Bills and this tile.
-  check('after wss_ap and wss_invoices, and nothing moved (134 · 135 · 136 · 140)',
-    order[order.indexOf('wss_ap') + 1] === 'wss_invoices' && order[order.indexOf('wss_invoices') + 1] === 'wss_gm' &&
-      REGISTRY.wss_ap.position === 134 && REGISTRY.ship_status.position === 140);
   check('no other tile sits at 136', Object.values(REGISTRY).filter((e) => e.position === 136).length === 1);
   check('the SW precaches the module', /'\.\/tiles\/wss_gm\.js'/.test(read('docs', 'sw.js')));
   {
@@ -114,35 +112,43 @@ function all(n, out = []) {
     face && face.tagName === 'DIV' && face.getAttribute('role') === 'button' && face.getAttribute('tabindex') === '0');
   check('no button / input / textarea / select on the face', ['button', 'input', 'textarea', 'select'].every((t) => root.querySelectorAll(t).length === 0));
   check('head: as_of_label verbatim', text(root.querySelector('.gm-asof')) === F.as_of_label);
-  check('head: "vs plan {plan_year}"', text(root.querySelector('.gm-basis-word')) === `vs plan ${F.plan_year}`, text(root.querySelector('.gm-basis-word')));
-  const lines = root.querySelectorAll('.gm-line');
-  check('one row per rows[] entry, in payload order', lines.map((n) => n.className.match(/gm-line-(\w+)/)[1]).join(' ') === F.rows.map((r) => r.id).join(' '));
-  check('labels verbatim', lines.map((n) => text(n.querySelector('.gm-label'))).join('|') === F.rows.map((r) => r.label).join('|'));
-  check('values verbatim, in the big-value cell', lines.map((n) => text(n.querySelector('.gm-value'))).join('|') === F.rows.map((r) => r.value_text).join('|'));
-  check('basis_text verbatim, faint', lines.map((n) => text(n.querySelector('.gm-basis'))).join('|') === F.rows.map((r) => r.basis_text).join('|'));
-  check('vs_text verbatim', lines.map((n) => text(n.querySelector('.gm-vs'))).join('|') === F.rows.map((r) => r.vs_text).join('|'));
-  check('good / warn tones from result', vsTone(root, 'rental') === 'good' && vsTone(root, 'revenue') === 'warn' && vsTone(root, 'equipment') === 'warn' && vsTone(root, 'profit') === 'good');
-  check('result null → vs_text printed, no tone', vsTone(root, 'parts_service') === 'none' && text(lineOf(root, 'parts_service').querySelector('.gm-vs')) === 'nothing to grade against');
-  check('the value never wears a tone (its class is exactly gm-value)', lines.every((n) => n.querySelector('.gm-value').className === 'gm-value'));
-  check('tones land on vs_text and NOTHING else', all(root).filter((n) => TONED.test(n.className || '')).every((n) => has(n, 'gm-vs')));
-  check('the note: label · kind faint, then the text', text(root.querySelector('.gm-note-meta')) === `${F.note.label} · ${F.note.kind}` && text(root.querySelector('.gm-note')) === F.note.text);
+  const cellsOf = (r) => r.querySelectorAll('.stat');
+  const part = (c, q) => text(c.querySelector(q));
+  const want = ['revenue', 'rental', 'profit'].map((id) => F.rows.find((r) => r.id === id));
+  check('WH4: three cells from a five-row payload: revenue, rental, profit', F.rows.length === 5 && cellsOf(root).map((c) => part(c, '.stat-label')).join('|') === want.map((r) => r.label).join('|'));
+  check('value, basis and vs verbatim', cellsOf(root).every((c, i) => part(c, '.stat-value') === want[i].value_text && part(c, '.gm-basis') === want[i].basis_text && part(c, '.gm-vs') === want[i].vs_text));
+  check('each vs line wears its own result', cellsOf(root).map((c) => c.querySelector('.gm-vs').className).join('|') === want.map((r) => `gm-vs gm-vs-${r.result}`).join('|'));
+  check('the value never wears a tone, and tones land on vs_text and NOTHING else', cellsOf(root).every((c) => c.className.trim() === 'stat') && all(root).filter((n) => TONED.test(n.className || '')).every((n) => has(n, 'gm-vs')));
+  check('WH4: placements and equipment are not on the face', !/New placements|Equipment/.test(text(root).replace(F.note.text, '')));
+  for (const id of ['revenue', 'rental', 'profit']) {
+    const x = clone(full); x.data.rows = x.data.rows.filter((r) => r.id !== id);
+    check(`no ${id} row → no cell for it, the other two stand`, cellsOf(render(x).root).length === 2);
+  }
+  check('WH6: SCORECARD › says the face opens', text(root.querySelector('.wss-link')) === 'SCORECARD ›');
+  check('the note: label · kind faint, then the text', text(root.querySelector('.gm-note-meta')) === `${F.note.label} · ${F.note.kind}` && text(root.querySelector('.gm-note')) === F.note.text && face.childNodes.indexOf(root.querySelector('.gm-note')) > face.childNodes.indexOf(root.querySelector('.bets-stats')));
   check('the face prints no more[] line', !root.querySelector('.gm-more') && !F.more.some((m) => text(root).includes(m.text)));
 
   // -- the sheet -------------------------------------------------------------------
   console.log('\nthe sheet');
   const body = sheet();
-  check('the tap opens the panel titled 📈 WSS', opened.length === 1 && opened[0].title === '📈 WSS');
+  check('the tap opens the panel titled WSS', opened.length === 1 && opened[0].title === 'WSS');
+  check('head: as of, and "vs plan {plan_year}"', text(body.querySelector('.gm-asof')) === F.as_of_label && text(body.querySelector('.gm-basis-word')) === `vs plan ${F.plan_year}`);
+  const lines = body.querySelectorAll('.gm-line');
+  check('WH6: one row per rows[] entry, in payload order, placements and equipment among them', lines.map((n) => n.className.match(/gm-line-(\w+)/)[1]).join(' ') === F.rows.map((r) => r.id).join(' ') && !!lineOf(body, 'placements_new') && !!lineOf(body, 'equipment'));
+  check('label, value, basis and vs verbatim', lines.every((n, i) => part(n, '.gm-label') === F.rows[i].label && part(n, '.gm-value') === F.rows[i].value_text && part(n, '.gm-basis') === F.rows[i].basis_text && part(n, '.gm-vs') === (F.rows[i].vs_text || '')));
+  check('good / warn tones from result', F.rows.every((r) => vsTone(body, r.id) === (r.result || 'none')));
+  check('the value never wears a tone (its class is exactly gm-value)', lines.every((n) => n.querySelector('.gm-value').className === 'gm-value'));
   const more = body.querySelectorAll('.gm-more');
   check('every more[] line, verbatim, in payload order', more.map(text).join('|') === F.more.map((m) => m.text).join('|'), more.map(text).join('|'));
-  check('sections in order: more → note (no unmapped when it is null)', body.querySelectorAll('.gm-sec').map((n) => n.className.match(/gm-sec-(\w+)/)[1]).join(' ') === 'more note');
+  check('sections in order: rows → more → note (no unmapped when it is null)', body.querySelectorAll('.gm-sec').map((n) => n.className.match(/gm-sec-(\w+)/)[1]).join(' ') === 'rows more note');
   check('the note again, in full', text(body.querySelector('.gm-sec-note').querySelector('.gm-note')) === F.note.text && has(body.querySelector('.gm-sec-note').querySelector('.gm-note'), 'gm-note-full'));
-  check('the sheet has no buttons or inputs, and no tone', ['button', 'input', 'textarea', 'select'].every((t) => body.querySelectorAll(t).length === 0) && all(body).every((n) => !TONED.test(n.className || '')));
+  check('the sheet has no buttons or inputs, and no tone but a vs line\'s', ['button', 'input', 'textarea', 'select'].every((t) => body.querySelectorAll(t).length === 0) && all(body).filter((n) => TONED.test(n.className || '')).every((n) => has(n, 'gm-vs')));
   check('the contracted-base line carries the share, never a name', /largest customer \d+%$/.test(F.more.find((m) => m.id === 'contracted_base').text));
   {
     const u = mock('--gm-unmapped');
     const b = render(u).sheet();
     check('unmapped_text: one faint line after more[], verbatim', text(b.querySelector('.gm-unmapped')) === u.data.unmapped_text &&
-      b.querySelectorAll('.gm-sec').map((n) => n.className.match(/gm-sec-(\w+)/)[1]).join(' ') === 'more unmapped note');
+      b.querySelectorAll('.gm-sec').map((n) => n.className.match(/gm-sec-(\w+)/)[1]).join(' ') === 'rows more unmapped note');
     check('… and it stays off the face', !render(u).root.querySelector('.gm-unmapped'));
   }
 
@@ -151,10 +157,10 @@ function all(n, out = []) {
   {
     const np = mock('--gm-noplan');
     const r = render(np);
-    check('plan_year null → "vs last year"', text(r.root.querySelector('.gm-basis-word')) === 'vs last year');
-    check('rows still verbatim, the bad tone reaches vs_text', vsTone(r.root, 'equipment') === 'bad' && text(lineOf(r.root, 'equipment').querySelector('.gm-vs')) === np.data.rows[3].vs_text);
+    check('plan_year null → "vs last year"', text(r.sheet().querySelector('.gm-basis-word')) === 'vs last year');
+    check('rows still verbatim, the bad tone reaches vs_text', vsTone(r.sheet(), 'equipment') === 'bad' && text(lineOf(r.sheet(), 'equipment').querySelector('.gm-vs')) === np.data.rows[3].vs_text);
     check('note null → nothing drawn, and the sheet has no note section', !r.root.querySelector('.gm-note') && !r.root.querySelector('.gm-note-meta') && !/note/i.test(text(r.root)) && !r.sheet().querySelector('.gm-sec-note'));
-    const nr = render(mock('--gm-nullrow'));
+    const nr = { root: render(mock('--gm-nullrow')).sheet() };
     check('vs_text null → no vs element, nothing toned in that row', !lineOf(nr.root, 'equipment').querySelector('.gm-vs') && all(lineOf(nr.root, 'equipment')).every((n) => !TONED.test(n.className || '')));
     check('… its value prints as sent', text(lineOf(nr.root, 'equipment').querySelector('.gm-value')) === '—');
     const ln = mock('--gm-longnote');
@@ -162,7 +168,7 @@ function all(n, out = []) {
     check('a long note renders whole on the face (the CSS clamps it, the page cuts nothing)', text(lr.root.querySelector('.gm-note')) === ln.data.note.text && ln.data.note.text.length > 600);
     check('… and the face note is clamped by the stylesheet, the sheet\'s is not', /\.gm-note\s*\{[^}]*-webkit-line-clamp:\s*4/.test(CSS) && /\.gm-note-full\s*\{[^}]*-webkit-line-clamp:\s*unset/.test(CSS));
     const yr = clone(full); yr.data.plan_year = '2027';
-    check('a plan_year that is not a number reads "vs last year" (no number parsed)', text(render(yr).root.querySelector('.gm-basis-word')) === 'vs last year');
+    check('a plan_year that is not a number reads "vs last year" (no number parsed)', text(render(yr).sheet().querySelector('.gm-basis-word')) === 'vs last year');
   }
 
   // -- stale / empty / error ---------------------------------------------------------
@@ -173,7 +179,7 @@ function all(n, out = []) {
     check('the mock is stale with a reason', st.status === 'stale' && /h old/.test(st.error));
     check('stale: the last numbers still print, byte-identical to ok', (() => {
       const ok = clone(st); ok.status = 'ok';
-      return text(r.root) === text(render(ok).root) && lineOf(r.root, 'revenue') && text(lineOf(r.root, 'revenue').querySelector('.gm-value')) === st.data.rows[0].value_text;
+      return text(r.root) === text(render(ok).root) && part(cellsOf(r.root)[0], '.stat-value') === st.data.rows[0].value_text;
     })());
     check('stale: the module draws no pill of its own (the shell\'s amber pill + reason line)', !r.root.querySelector('.pill') && !r.root.querySelector('.card-error'));
     check('the shell greys and pills a stale tile amber', /const degraded = status === 'error' \|\| status === 'stale'/.test(read('docs', 'app.js')) && /pill\(status, status === 'error' \? 'bad' : 'warn'\)/.test(read('docs', 'app.js')));
@@ -181,7 +187,7 @@ function all(n, out = []) {
     check('empty → exactly one faint line, "No numbers yet."', e.root.childNodes.length === 1 && text(e.root) === 'No numbers yet.' && has(e.root.childNodes[0], 'gm-quiet'));
     check('  …no face, no tap target', !e.root.querySelector('.gm-face') && e.opened.length === 0);
     const er = render({ band: 'DAILY', status: 'error', error: 'kpi.json unreadable (JSONDecodeError)', data: {} });
-    check('error → the module draws nothing (the shell owns pill, line and grey)', er.root.childNodes.length === 0);
+    check('error with nothing else either → the generic card', !!er.root && !er.root.querySelector('.gm-face'));
   }
 
   // -- the tone lookup ----------------------------------------------------------------
@@ -190,7 +196,7 @@ function all(n, out = []) {
     const x = clone(full); x.data.rows[0].result = bad;
     let r, threw = null;
     try { r = render(x); } catch (e) { threw = e; }
-    check(`result ${JSON.stringify(bad)} → no tone, no throw`, !threw && r && vsTone(r.root, 'revenue') === 'none', threw && threw.message);
+    check(`result ${JSON.stringify(bad)} → no tone, no throw`, !threw && r && cellsOf(r.root)[0].querySelector('.gm-vs').className === 'gm-vs' && vsTone(r.sheet(), 'revenue') === 'none', threw && threw.message);
   }
 
   // -- K14: text is untrusted ------------------------------------------------------------
@@ -205,7 +211,7 @@ function all(n, out = []) {
     const r = render(evil);
     const b = r.sheet();
     check('markup in the note, a label, an unmapped line and a more line prints as text',
-      text(r.root.querySelector('.gm-note')) === evil.data.note.text && text(lineOf(r.root, 'revenue').querySelector('.gm-label')) === tag &&
+      text(r.root.querySelector('.gm-note')) === evil.data.note.text && part(cellsOf(r.root)[0], '.stat-label') === tag && text(lineOf(b, 'revenue').querySelector('.gm-label')) === tag &&
       text(b.querySelector('.gm-unmapped')) === evil.data.unmapped_text && text(b.querySelector('.gm-more')) === tag);
     check('no element was built from it', all(r.root).concat(all(b)).every((n) => n.tagName !== 'IMG'));
   }
@@ -232,11 +238,115 @@ function all(n, out = []) {
     const r = render(tileOf(shapes[7]));
     check('a number where text is expected vanishes (no number formatting)', !/101000|101,000|94/.test(text(r.root)));
     check('  …and that row wears no tone (no vs_text, no tone)', all(r.root).every((n) => !TONED.test(n.className || '')));
-    check('a bare-string more line prints; non-text entries vanish', text(r.sheet()) === 'a bare string line');
+    check('a bare-string more line prints; non-text entries vanish', text(r.sheet().querySelector('.gm-sec-more')) === 'a bare string line');
     const u = render(tileOf(shapes[8]));
     check('unknown keys are ignored', !/<b>x<\/b>|mystery/.test(text(u.root) + text(u.sheet())));
     check('NaN / undefined / null / [object never printed', !/NaN|undefined|null|\[object/.test(shapes.map((d) => { const x = render(tileOf(d)); return text(x.root) + (x.root.querySelector('.gm-face') ? text(x.sheet()) : ''); }).join('')));
     check('data null with status ok → the quiet line', text(render(tileOf(null)).root) === 'No numbers yet.');
+  }
+
+  // -- the whole card ------------------------------------------------------------------------
+  console.log('\nthe card: five payloads (WH1–WH12)');
+  const { shortDay } = await import('../docs/lib/fmt.js');
+  const { weekTone } = await import('../docs/tiles/wss_traffic.js');
+  const IDS = ['wss_gm', 'wss_invoices', 'wss_ap', 'wss_traffic', 'wss_tape'];
+  const NAMES = ['Scorecard', 'Invoices Out', 'Vendor Bills', 'Site Pulse', 'Crew Tape'];
+  /** The whole card off a snapshot; tap(node) builds the sheet that node opens. */
+  function card(s) {
+    const whole = new El('div');
+    const calls = [];
+    const own = s.tiles.wss_gm || { status: 'missing', error: null, data: null }; // the shell's stand-in
+    mod.render(whole, own, { id: 'wss_gm', snapshot: s, pending: [], actions: { openPanel: (title, build) => calls.push({ title, build }) } });
+    return {
+      whole,
+      secs: whole.childNodes,
+      tap(node) {
+        node.listeners.click[0]({ stopPropagation() {} });
+        const { title, build } = calls[calls.length - 1];
+        const b = new El('div');
+        build(b);
+        return { title, body: b };
+      },
+    };
+  }
+  const base = snap();
+  {
+    const before = JSON.stringify(base);
+    const c = card(base);
+    const T = base.tiles;
+    check('five sections, in the spec\'s order', c.secs.length === 5 && c.secs.map((n) => part(n, '.wss-name')).join('|') === '|Invoices Out|Vendor Bills|Site Pulse|Crew Tape');
+    check('WH1: the payloads are untouched by a render', JSON.stringify(base) === before);
+    check('WH7: an unsent and a bounced invoice, a held and an unbilled bill are all on the face',
+      /to send/.test(text(c.secs[1])) && !!c.secs[1].querySelector('.inv-num-warn') && !!c.secs[1].querySelector('.inv-num-bad') && /held/.test(text(c.secs[2])) && !!c.secs[2].querySelector('.ap-num-held') && /not billed/.test(text(c.secs[2])));
+    const p = T.wss_traffic.data;
+    const rows = [p.impressions_week, ...['clicks', 'leads'].map((k) => p.weekly.rows.find((r) => r.key === k))];
+    check('WH8: three pulse cells, each in weekTone\'s tone', cellsOf(c.secs[3]).map((n) => n.className).join('|') === rows.map((r) => `stat ${weekTone(r.ratio)}`).join('|') && cellsOf(c.secs[3]).map((n) => part(n, '.stat-label')).join('|') === 'Impressions|Clicks|Leads');
+    check('WH8: the head carries the week and the link', part(c.secs[3], '.wss-note') === `7 days to ${shortDay(p.weekly.window.end)}` && part(c.secs[3], '.wss-link') === 'FULL STATS ›');
+    check('WH9: five of twelve rows, and the rest by count', c.secs[4].querySelectorAll('.tape-row').length === 5 && part(c.secs[4], '.tape-more') === '+7 MORE ›' && part(c.secs[4], '.wss-note') === `as of ${T.wss_tape.data.last_fleet_run_ct} CT`);
+    // WH6–WH9, WH11: each section opens its own sheet, through the one openPanel the shell tags with this card's id.
+    const sheets = [['.gm-face', 'WSS', '.gm-line'], ['.inv-face', '📤 Invoices Out', '.inv-row'], ['.ap-face', '🧾 Vendor Bills', '.ap-row'], ['.wss-pulse', '📈 Site Pulse', '.pulse-line-clicks']];
+    for (const [q, title, holds] of sheets) {
+      const face = c.whole.querySelector(q);
+      const s = c.tap(face);
+      check(`${title}: a role=button section with a label, its own sheet`, face.getAttribute('role') === 'button' && face.getAttribute('tabindex') === '0' && !!face.getAttribute('aria-label') && s.title === title && !!s.body.querySelector(holds));
+    }
+    const viaHead = c.tap(c.secs[4].querySelector('.wss-head'));
+    const viaMore = c.tap(c.secs[4].querySelector('.tape-more'));
+    check('WH9: the tape\'s head and its link open one sheet, all twelve rows', [viaHead, viaMore].every((s) => s.title === 'Crew Tape' && s.body.querySelectorAll('.tape-row').length === 12));
+    const links = c.whole.querySelectorAll('.wss-link');
+    check('WH2: the lamp\'s class is on the three links and nothing else', links.map(text).join('|') === 'SCORECARD ›|FULL STATS ›|+7 MORE ›');
+  }
+  {
+    const tapeOf = (flag) => card(snap(flag)).secs[4];
+    const e = tapeOf('--wss-eight');
+    check('WH9: five of eight, +3 MORE ›', e.querySelectorAll('.tape-row').length === 5 && part(e, '.tape-more') === '+3 MORE ›');
+    const t = card(snap('--wss-three'));
+    check('WH9: three of three, no link, and the head still opens the sheet', t.secs[4].querySelectorAll('.tape-row').length === 3 && !t.secs[4].querySelector('.tape-more') && t.tap(t.secs[4].querySelector('.wss-head')).body.querySelectorAll('.tape-row').length === 3);
+    check('WH9: none → quiet so far', /quiet so far/.test(text(tapeOf('--wss-quiet'))));
+    check('WH8: no impressions_week → two cells', cellsOf(card(snap('--wss-no-impressions')).secs[3]).length === 2);
+    const q = card(snap('--wss-clear'));
+    check('WH7: nothing to chase → each says so under its own head', [1, 2].every((i) => part(q.secs[i], '.wss-name') === NAMES[i] && /Nothing to review\./.test(text(q.secs[i]))));
+  }
+
+  console.log('\neach section on its own payload (WH10)');
+  {
+    const good = card(base).secs.map(text);
+    for (const [i, id] of IDS.entries()) {
+      for (const how of ['missing', 'error', 'stale']) {
+        const s = clone(base);
+        if (how === 'missing') delete s.tiles[id];
+        else Object.assign(s.tiles[id], { status: how, error: `invented ${id} reason` }, how === 'error' ? { data: null } : {});
+        const { secs } = card(s);
+        const others = secs.every((n, j) => j === i || (text(n) === good[j] && !has(n, 'card-degraded')));
+        const mine = text(secs[i]);
+        const says = how === 'stale' ? has(secs[i], 'card-degraded') && mine.startsWith(good[i].slice(0, 20)) : mine.includes(`${NAMES[i]} unavailable`);
+        // The scorecard's own reason is the shell's line; the other four have no shell card to print theirs.
+        const why = how === 'missing' || mine.includes(`invented ${id} reason`) === (i > 0);
+        check(`${id} ${how}: its own section says so, the other four stand`, secs.length === 5 && others && says && why, mine.slice(0, 120));
+      }
+    }
+    const none = card(snap('--wss-gone')).whole;
+    check('all five gone → the generic card', none.childNodes.length > 0 && !none.querySelector('.wss-sec'));
+    check('the card itself never dims the sections', /\.card\[data-tile="wss_gm"\]\.card-degraded \{ opacity: 1; \}/.test(CSS));
+  }
+  {
+    // Rule 10, rule 9: markup in every section, then junk in every lane.
+    const tag = '<img src=x onerror=alert(1)>';
+    const s = clone(base);
+    s.tiles.wss_gm.data.rows[0].label = tag;
+    s.tiles.wss_invoices.data.needs[0].customer = tag;
+    s.tiles.wss_ap.data.last_day.label = tag;
+    s.tiles.wss_traffic.data.sources_status.gsc = { ok: false, last_good: null, error: tag };
+    s.tiles.wss_tape.data.items[0].who = tag;
+    const { whole, secs } = card(s);
+    check('rule 10: markup prints as text in every section', secs.every((n) => text(n).includes(tag)) && !all(whole).some((n) => n.tagName === 'IMG'));
+    let threw = null;
+    for (const junk of [null, 'x', 7, [], {}, { status: 'ok' }, { status: 'ok', data: 'x' }, { status: 'ok', data: [] }, { status: 'ok', data: { items: 'x', rows: 3, needs: {}, days: 'y', weekly: 4 } }]) {
+      const h = clone(base);
+      for (const id of IDS.slice(1)) h.tiles[id] = junk;
+      try { card(h); } catch (e) { threw = threw || e; }
+    }
+    check('rule 9: junk in the four lanes never throws', !threw, threw && threw.stack);
   }
 
   // -- source scans -------------------------------------------------------------------------
@@ -248,6 +358,7 @@ function all(n, out = []) {
   check('K11: no number formatting (toFixed, toLocaleString, Math., parseInt, parseFloat, Number(, String(', !/toFixed|toLocaleString|Math\.|parseInt|parseFloat|Number\(|String\(/.test(CODE));
   check('K11: no arithmetic operators in the code (+ - * / % += -= ++ --, and no .reduce)',
     !/\s[-*/%+]\s|[+-]=|\+\+|--(?!\w)|\.reduce\(/.test(CODE.replace(/'[^']*'|`[^`]*`/g, "''")));
+  check('WH12: no payload is reached into past its status, error and data (the tape\'s as-of is its own module\'s)', !/(invoices|bills|pulse|tape)\.data\./.test(CODE));
   check('K11: no comparison at all (< > <= >=)', !/[^=!]=?[<>]=?(?!=)/.test(CODE.replace(/'[^']*'|`[^`]*`/g, "''").replace(/=>/g, '')));
   check('K11: the tone words live in the one TONE lookup', (CODE.match(/'(good|warn|bad)'/g) || []).length === 3 && /const TONE = \{ good: 'good', warn: 'warn', bad: 'bad' \};/.test(CODE));
   check('K11: TONE is read in exactly one function', (CODE.match(/\bTONE\b/g) || []).length === 3);

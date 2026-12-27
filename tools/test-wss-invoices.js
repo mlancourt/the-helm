@@ -78,7 +78,7 @@ const tick = () => new Promise((r) => setImmediate(r));
     };
     // Every other action a tile could reach is a tripwire: the Ignore tap must use none of them.
     for (const k of ['ask', 'draft', 'top', 'fetchScoreboard', 'fetchSummary', 'refresh']) actions[k] = (...a) => calls.push([k, ...a]);
-    mod.render(root, tile, { id: 'wss_invoices', pending, actions });
+    mod.invoicesFace(root, tile, { id: 'wss_gm', pending, actions });
     return {
       root,
       calls,
@@ -100,13 +100,9 @@ const tick = () => new Promise((r) => setImmediate(r));
   // -- the registry + ship -------------------------------------------------------
   console.log('\nregistry + ship (IO1)');
   const REG = read('docs', 'tiles', '_registry.js');
-  check(
-    'IO1: wss_invoices, DAILY, position 135, 📤 Invoices Out, no feed',
-    /wss_invoices:\s*\{\s*band:\s*'DAILY',\s*position:\s*135,\s*module:\s*'\.\/tiles\/wss_invoices\.js',\s*title:\s*'📤 Invoices Out'\s*\}/.test(REG)
-  );
+  check('WH1: wss_invoices is data only, drawn by the WSS card', /wss_invoices: \{ band: 'DAILY', dataOnly: true \}/.test(REG));
   const { REGISTRY } = await import('../docs/tiles/_registry.js');
-  check('Vendor Bills 134 and 📈 WSS 136 did not move', REGISTRY.wss_ap.position === 134 && REGISTRY.wss_gm.position === 136);
-  check('no other tile sits at 135', Object.entries(REGISTRY).filter(([, e]) => e.position === 135).length === 1);
+  check('WSS 136 did not move', REGISTRY.wss_gm.position === 136);
   check('the SW precaches the module', /'\.\/tiles\/wss_invoices\.js'/.test(read('docs', 'sw.js')));
   {
     const cv = Number((read('docs', 'sw.js').match(/CACHE_VERSION = 'helm-v(\d+)'/) || [])[1]);
@@ -329,8 +325,8 @@ const tick = () => new Promise((r) => setImmediate(r));
   {
     const t = mock('--inv-error');
     const root = new El('div');
-    mod.render(root, t, { id: 'wss_invoices', actions: {} });
-    check('error: the module draws nothing (the shell owns the pill + line)', root.childNodes.length === 0);
+    mod.invoicesFace(root, t, { id: 'wss_gm', actions: {} });
+    check('error: the module draws nothing (the card says so, WH10)', root.childNodes.length === 0);
     check('error greys', mod.greys(t) === true);
   }
 
@@ -410,7 +406,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   const rules = block.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map((r) => r.trim()).filter(Boolean);
   const toned = rules.filter((r) => /var\(--(good|warn|bad)\)/.test(r));
   check('tone tokens only under this tile\'s card or sheet, on inv-num / inv-line-warn / inv-tone marks',
-    toned.length > 0 && toned.every((r) => r.split('{')[0].split(',').every((sel) => /^\s*\.(card|panel)\[data-tile="wss_invoices"\] \.inv-(num-|line-warn|tone-)/.test(sel))), toned.join(' || '));
+    toned.length > 0 && toned.every((r) => r.split('{')[0].split(',').every((sel) => /^\s*\.(card|panel)\[data-tile="wss_gm"\] \.inv-(num-|line-warn|tone-)/.test(sel))), toned.join(' || '));
   check('a pending row is dimmed by opacity, not a tone', /\.inv-row-pending\s*\{\s*opacity:/.test(block));
 
   console.log(`\n${pass} passed, ${failures.length} failed`);

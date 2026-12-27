@@ -68,20 +68,13 @@ export const REGISTRY = {
   today_games: { band: 'LIVE', dataOnly: true },
   bets_ledger: { band: 'DAILY', dataOnly: true },
   purser_due: { band: 'DAILY', position: 120, module: './tiles/purser_due.js', title: 'Money' },
-  wss_tape: { band: 'DAILY', position: 130, module: './tiles/wss_tape.js', title: 'Crew Tape' },
-  // Site Pulse (S1): with the WSS cluster, straight after the tape — the tape
-  // is what the crew did, the pulse is who showed up. 132, nothing moved.
-  wss_traffic: { band: 'DAILY', position: 132, module: './tiles/wss_traffic.js', title: '📈 Site Pulse' },
-  // Vendor Bills (AP1): the bill ledger's face, straight after Site Pulse —
-  // the WSS cluster's third. 134, nothing moved.
-  wss_ap: { band: 'DAILY', position: 134, module: './tiles/wss_ap.js', title: '🧾 Vendor Bills' },
-  // 📤 Invoices Out (Invoices-Out-Tile-Spec IO1): which invoices never went
-  // out, between Vendor Bills (134) and 📈 WSS (136) — money in beside money
-  // out. 135, nothing moved.
-  wss_invoices: { band: 'DAILY', position: 135, module: './tiles/wss_invoices.js', title: '📤 Invoices Out' },
-  // 📈 WSS (WSS-GM-Tile-Spec): the business's scorecard, straight after
-  // Vendor Bills — the WSS cluster's fourth. 136, nothing moved.
-  wss_gm: { band: 'DAILY', position: 136, module: './tiles/wss_gm.js', title: '📈 WSS' },
+  // WSS (WSS-Station-Spec WH1; id still `wss_gm`): the business's scorecard,
+  // and the four payloads it draws as well.
+  wss_gm: { band: 'DAILY', position: 136, module: './tiles/wss_gm.js', title: 'WSS' },
+  wss_invoices: { band: 'DAILY', dataOnly: true },
+  wss_ap: { band: 'DAILY', dataOnly: true },
+  wss_traffic: { band: 'DAILY', dataOnly: true },
+  wss_tape: { band: 'DAILY', dataOnly: true },
   cards: { band: 'HOURLY', position: 139, module: './tiles/cards.js', title: 'Cards' }, // Cards-Station-Spec CT11
   ship_status: { band: 'DAILY', position: 140, module: './tiles/ship_status.js', title: 'Ship Status' },
   // Off-board: the shell skips `ask` by id (it is the sheet), not by band or position.

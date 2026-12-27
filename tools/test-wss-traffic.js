@@ -7,7 +7,9 @@
  * Vault spec `Site-Pulse-Scoreboard-Spec.md` (SB1–SB12), amending
  * `Site-Pulse-Tile-Spec.md` (S1–S15). The rulings with teeth:
  *
- *   SB1–SB3 the face is the weekly scoreboard: one dated group, six rows in
+ *   WH8 (WSS-Station-Spec) the WSS card draws three cells — impressions,
+ *       clicks, leads — each in weekTone's tone, and opens this sheet.
+ *   SB1–SB3 the sheet opens with the weekly scoreboard: the old face's six rows in
  *           order, each dot · label over prev / avg · this 7 days · arrow, no
  *           sparkline.
  *   SB4 the tone is the script's ratio — this 7 days ÷ the 4-week average —
@@ -58,23 +60,22 @@ const cls = (node) => node.className;
   const CODE = SRC.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const CSS = read('docs', 'style.css');
 
-  /** Render a tile; returns {root, sheet()} — sheet() taps the face and builds the panel body. */
+  /**
+   * What the card is handed for a tile: `face` ({week, cells, lines, sheet}), sheet() builds the
+   * panel body, and `root` is where the old face lives now — the sheet's scoreboard (WH8), or the
+   * lines themselves when there is no sheet.
+   */
   function render(tile) {
-    const root = new El('div');
-    const opened = [];
-    const actions = { openPanel: (title, build) => opened.push({ title, build }) };
-    mod.render(root, tile, { id: 'wss_traffic', actions });
-    return {
-      root,
-      opened,
-      sheet() {
-        const face = root.querySelector('.pulse-face');
-        face.listeners.click[0]({});
-        const body = new El('div');
-        opened[opened.length - 1].build(body);
-        return body;
-      },
+    const face = mod.pulseFace(tile);
+    const sheet = () => {
+      const body = new El('div');
+      face.sheet.build(body);
+      return body;
     };
+    let root = new El('div');
+    if (face.sheet) root = sheet().querySelector('.pulse-sec-scoreboard');
+    else for (const n of face.lines) root.appendChild(n);
+    return { face, root, sheet };
   }
   const tileOf = (data, status = 'ok') => ({ band: 'DAILY', status, error: null, data });
 
@@ -84,7 +85,7 @@ const cls = (node) => node.className;
   const FACE_KEYS = ['clicks', 'clicks_net', 'mobile_clicks', 'mobile_impressions', 'organic_sessions', 'leads'];
   const LABELS = ['Clicks', 'Clicks, net of flagged', 'Mobile clicks', 'Mobile impressions', 'Organic sessions', 'Leads'];
   const rowOf = (w, key) => w.rows.find((r) => r.key === key);
-  const linesOf = (root) => root.querySelectorAll('.pulse-line');
+  const linesOf = (root) => root.querySelectorAll('.pulse-line').slice(0, 6); // the old face's six lead the sheet
   const lineOf = (root, key) => root.querySelector('.pulse-line-' + key);
   const valueOf = (root, key) => lineOf(root, key).querySelector('.pulse-value');
   const subOf = (root, key) => lineOf(root, key).querySelector('.pulse-sub7');
@@ -95,12 +96,9 @@ const cls = (node) => node.className;
   // -- the registry ------------------------------------------------------------
   console.log('\nregistry');
   const REG = read('docs', 'tiles', '_registry.js');
-  check(
-    'S1: wss_traffic, DAILY, position 132, 📈 Site Pulse',
-    /wss_traffic:\s*\{\s*band:\s*'DAILY',\s*position:\s*132,\s*module:\s*'\.\/tiles\/wss_traffic\.js',\s*title:\s*'📈 Site Pulse'/.test(REG)
-  );
+  check('WH1: wss_traffic is data only, drawn by the WSS card', /wss_traffic: \{ band: 'DAILY', dataOnly: true \}/.test(REG));
   const { REGISTRY } = await import('../docs/tiles/_registry.js');
-  check('Crew Tape 130 and Ship Status 140 did not move', REGISTRY.wss_tape.position === 130 && REGISTRY.ship_status.position === 140);
+  check('Ship Status 140 did not move', REGISTRY.ship_status.position === 140);
   check('the SW precaches the module', /'\.\/tiles\/wss_traffic\.js'/.test(read('docs', 'sw.js')));
   {
     const cv = Number((read('docs', 'sw.js').match(/CACHE_VERSION = 'helm-v(\d+)'/) || [])[1]);
@@ -109,14 +107,32 @@ const cls = (node) => node.className;
     check('APP_VERSION is at least 1.52.0', av[0] > 1 || (av[0] === 1 && av[1] >= 52), av.join('.'));
   }
 
-  // -- the face: the weekly scoreboard ---------------------------------------------
-  console.log('\nthe face — the weekly scoreboard (SB1–SB3)');
+  // -- the card's three cells -------------------------------------------------------
+  console.log('\nthe three cells (WH8)');
+  {
+    const cellsOf = (t) => mod.pulseFace(t).cells;
+    const f = mod.pulseFace(clean);
+    const im = D.impressions_week;
+    check('impressions, clicks, leads, in that order', f.cells.map((c) => c.label).join('|') === 'Impressions|Clicks|Leads');
+    check('each prints this week as the scoreboard does', f.cells.map((c) => c.value).join('|') === [im.w, rowOf(WK, 'clicks').w, rowOf(WK, 'leads').w].map(fmt).join('|'));
+    check('each wears weekTone of its own ratio', f.cells.map((c) => c.tone).join() === [im, rowOf(WK, 'clicks'), rowOf(WK, 'leads')].map((x) => mod.weekTone(x.ratio)).join() && new Set(f.cells.map((c) => c.tone)).size === 3);
+    const at = (ratio) => { const t = clone(clean); for (const x of [t.data.impressions_week, ...t.data.weekly.rows]) x.ratio = ratio; return cellsOf(t).map((c) => c.tone).join(); };
+    check('above its average, below it, and none', at(1.12) === 'good,good,good' && at(0.5) === 'bad,bad,bad' && at(null) === 'none,none,none');
+    check('the week, dated as the scoreboard dates it', f.week === '7 days to ' + shortDay(WK.window.end) && f.lines.length === 0);
+    const none = clone(clean); delete none.data.impressions_week;
+    const nul = clone(clean); nul.data.impressions_week = null;
+    check('no impressions_week, or null → two cells', [none, nul].every((t) => cellsOf(t).map((c) => c.label).join('|') === 'Clicks|Leads'));
+    const nw = clone(clean); nw.data.impressions_week.w = null; nw.data.weekly.rows = nw.data.weekly.rows.filter((x) => x.key !== 'leads');
+    check('a null w and a missing row print the dash', cellsOf(nw).map((c) => c.value).join('|') === '—|' + fmt(rowOf(WK, 'clicks').w) + '|—');
+    const down = mod.pulseFace(mockFile('pulse-gsc-down.json').tiles.wss_traffic);
+    check('Search Console down → its two cells are untoned dashes, and a line says why', down.cells.map((c) => c.value).join('|').startsWith('—|—|') && down.cells[0].tone === 'none' && down.lines.length === 1 && /^GSC · last good/.test(down.lines[0].textContent));
+    const na = mod.pulseFace(mockFile('pulse-no-weekly.json').tiles.wss_traffic);
+    check('no scoreboard → no cells, no week, its line, and the sheet still opens', na.cells.length === 0 && na.week === '' && na.lines[0].textContent === 'Weekly scoreboard not available · last never' && !!na.sheet);
+  }
+
+  // -- the sheet's scoreboard: what the old face drew -------------------------------
+  console.log('\nthe weekly scoreboard (SB1–SB3)');
   const { root } = render(clean);
-  const heads = root.querySelectorAll('.pulse-group-head');
-  check('SB1: one group head', heads.length === 1, String(heads.length));
-  check('SB1: "Search · 7 days to {window_end}"', heads[0].querySelector('.pulse-group-name').textContent === 'Search'
-    && heads[0].querySelector('.pulse-date').textContent === '7 days to ' + shortDay(WK.window.end), heads[0].textContent);
-  check('SB1: the S11 groups are gone (no GA4 group, no lag suffix)', !root.querySelector('.pulse-group-ga4') && !root.querySelector('.pulse-group-gsc') && !root.textContent.includes('lags'));
   const lines = linesOf(root);
   const labels = lines.map((n) => n.querySelector('.pulse-label').textContent);
   check('SB2: six rows, these labels, this order', labels.join('|') === LABELS.join('|'), labels.join('|'));
@@ -129,7 +145,6 @@ const cls = (node) => node.className;
   check('a fractional average keeps its digits and gains the thousands comma (4,120.75), the arrow too (▼ 1,340)', subOf(root, 'mobile_impressions').textContent === 'prev 3,950 · avg 4,120.75' && lineOf(root, 'mobile_impressions').querySelector('.pulse-arrow').textContent === '▼ 1,340');
   check('SB3: "prev {P} · avg {average}" under each label', subs.join('|') === FACE_KEYS.map((k) => 'prev ' + fmt(rowOf(WK, k).p) + ' · avg ' + fmt(rowOf(WK, k).avg)).join('|'), subs.join('|'));
   check('SB3: no sparkline on the face', root.querySelectorAll('svg').length === 0);
-  check('SB3: the sheet-only rows are not on the face', !lineOf(root, 'mobile_position') && !lineOf(root, 'desktop_clicks') && !lineOf(root, 'desktop_impressions'));
 
   // SB4: the tone.
   const want = { clicks: 'warn', clicks_net: 'good', mobile_clicks: 'warn', mobile_impressions: 'bad', organic_sessions: 'good', leads: 'good' };
@@ -148,7 +163,7 @@ const cls = (node) => node.className;
   });
   check('SB5: the arrow is the change vs the previous 7, ▲ up / ▼ down, magnitude as given', arrows.join('|') === wantArrows.join('|'), arrows.join('|'));
   check('SB5/S14: leads changed by 0 → no arrow node at all', rowOf(WK, 'leads').delta === 0 && lineOf(root, 'leads').querySelectorAll('.pulse-arrow').length === 0);
-  check('SB5: every arrow wears the one plain class, tooltip "vs the previous 7 days"', root.querySelectorAll('.pulse-arrow').every((n) => cls(n) === 'pulse-arrow' && n.getAttribute('title') === 'vs the previous 7 days'));
+  check('SB5: every arrow wears the one plain class, tooltip "vs the previous 7 days"', lines.flatMap((n) => n.querySelectorAll('.pulse-arrow')).every((n) => cls(n) === 'pulse-arrow' && n.getAttribute('title') === 'vs the previous 7 days'));
   check('no "– 0" anywhere on the face', !root.textContent.includes('– 0'));
 
   // SB9: the footer.
@@ -161,10 +176,8 @@ const cls = (node) => node.className;
   check('no GA4 gap line on a whole week', !root.querySelector('.pulse-gap'));
   check('no source is down', root.querySelectorAll('.pulse-src-down').length === 0 && root.querySelectorAll('.pulse-line-grey').length === 0);
 
-  const face = root.querySelector('.pulse-face');
-  check('the face is a role=button div, focusable', face.tagName === 'DIV' && face.getAttribute('role') === 'button' && face.getAttribute('tabindex') === '0');
-  check('S8: no buttons and no links on the face', root.querySelectorAll('button').length === 0 && root.querySelectorAll('a').length === 0);
-  check('S8: no dollar sign on the face', !root.textContent.includes('$'));
+  check('S8: no buttons and no links in it', root.querySelectorAll('button').length === 0 && root.querySelectorAll('a').length === 0);
+  check('S8: no dollar sign in it', !root.textContent.includes('$'));
 
   // -- weekTone: the one scoreboard colour -------------------------------------
   console.log('\nweekTone (SB4)');
@@ -220,7 +233,7 @@ const cls = (node) => node.className;
     const r = render(t).root;
     const gap = r.querySelector('.pulse-gap');
     check('one faint line under the rows: "GA4 missing 1 day in this window"', gap && gap.textContent === 'GA4 missing 1 day in this window', gap && gap.textContent);
-    check('  …inside the group, after the rows', r.querySelector('.pulse-group-weekly').childNodes.indexOf(gap) === 2);
+    check('  …straight after the rows', r.childNodes.indexOf(gap) === r.childNodes.indexOf(r.querySelector('.pulse-lines')) + 1);
     check('the two GA4 values still print', valueOf(r, 'organic_sessions').textContent === fmt(rowOf(t.data.weekly, 'organic_sessions').w) && valueOf(r, 'leads').textContent === fmt(rowOf(t.data.weekly, 'leads').w));
     check('  …untoned and with no arrow — the script sent no ratio and no change', ['organic_sessions', 'leads'].every((k) => toneIn(lineOf(r, k)) === 'none' && lineOf(r, k).querySelectorAll('.pulse-arrow').length === 0));
     const three = clone(t);
@@ -269,9 +282,8 @@ const cls = (node) => node.className;
     const r = render(nw).root;
     const na = r.querySelector('.pulse-weekly-na');
     check('no weekly → "Weekly scoreboard not available · last never"', na && na.textContent === 'Weekly scoreboard not available · last never', na && na.textContent);
-    check('  …in place of the rows: no rows, no group head', linesOf(r).length === 0 && !r.querySelector('.pulse-group-head'));
+    check('  …in place of the rows', linesOf(r).length === 0);
     check('  …and the footer still prints (yesterday, 5xx, CF)', r.querySelector('.pulse-footline').textContent === 'Yesterday ' + shortDay(D.latest.ga4.date) + ': 87 sessions · 5xx 0% · CF ' + shortDay(D.latest.cf.date));
-    check('  …still a tap target', r.querySelector('.pulse-face').getAttribute('role') === 'button');
     const removed = clone(clean);
     delete removed.data.weekly;
     check('the key removed from a copy (the Architect’s acceptance) → the same line, nothing thrown', render(removed).root.querySelector('.pulse-weekly-na').textContent === 'Weekly scoreboard not available · last never');
@@ -345,18 +357,18 @@ const cls = (node) => node.className;
   {
     const stale = mockFile('pulse-stale.json').tiles.wss_traffic;
     const r = render(stale).root;
-    const chip = r.querySelector('.pulse-stale');
+    const chip = render(stale).sheet().querySelector('.pulse-stale');
     check('stale → a chip "stale since {day}"', chip && chip.textContent === 'stale since ' + shortDay(stale.data.stale_since), chip && chip.textContent);
     check('stale still renders the last data — its six rows', linesOf(r).length === 6);
     const noSince = clone(stale);
     delete noSince.data.stale_since;
-    check('no stale_since → falls back to generated_at’s date', render(noSince).root.querySelector('.pulse-stale').textContent === 'stale since ' + shortDay(noSince.data.generated_at.slice(0, 10)));
-    check('a fresh tile has no stale chip', root.querySelectorAll('.pulse-stale').length === 0);
+    check('no stale_since → falls back to generated_at’s date', render(noSince).sheet().querySelector('.pulse-stale').textContent === 'stale since ' + shortDay(noSince.data.generated_at.slice(0, 10)));
+    check('a fresh tile has no stale chip', render(clean).sheet().querySelectorAll('.pulse-stale').length === 0);
 
     const emptyTile = mockFile('pulse-empty.json').tiles.wss_traffic;
     const e = render(emptyTile);
     check('empty → "No pulse yet — first run 6:15 AM."', e.root.textContent === 'No pulse yet — first run 6:15 AM.', e.root.textContent);
-    check('empty → no face and nothing to tap', !e.root.querySelector('.pulse-face'));
+    check('empty → no cells and nothing to tap', e.face.cells.length === 0 && e.face.sheet === null);
   }
 
   // -- the sheet ------------------------------------------------------------
@@ -364,7 +376,7 @@ const cls = (node) => node.className;
   {
     const r = render(clean);
     const body = r.sheet();
-    check('tapping the body opens it, titled 📈 Site Pulse', r.opened.length === 1 && r.opened[0].title === '📈 Site Pulse');
+    check('titled 📈 Site Pulse', r.face.sheet.title === '📈 Site Pulse');
     const secs = body.querySelectorAll('.pulse-sec').map((s) => cls(s).split(' ')[1]);
     check('SB10: the scoreboard and the flagged searches lead; everything the sheet had stays',
       secs.join(' ') === 'pulse-sec-scoreboard pulse-sec-flagged pulse-sec-sparks pulse-sec-err pulse-sec-queries pulse-sec-pages pulse-sec-channels pulse-sec-last7', secs.join(' '));
@@ -379,7 +391,7 @@ const cls = (node) => node.className;
     check('SB10: mobile position is toned off its ratio (avg ÷ W, 0.88 → warn)', toneIn(sOf('mobile_position')) === 'warn');
     const pa = sOf('mobile_position').querySelector('.pulse-arrow');
     check('S15: position slid (delta +0.6, lower is better) → "▼ 0.6", tooltip says so', pa.textContent === '▼ 0.6' && /lower is better, ▲ = improved/.test(pa.getAttribute('title')));
-    check('SB10: the six face rows read the same in the sheet', FACE_KEYS.every((k) => toneIn(sOf(k)) === toneIn(lineOf(root, k)) && sOf(k).querySelector('.pulse-value').textContent === valueOf(root, k).textContent));
+    check('WH8: the sheet opens with the six rows the old face drew', body.childNodes[0] === sb && sl.slice(0, 6).map((n) => cls(n).split(' ')[1]).join() === FACE_KEYS.map((k) => 'pulse-line-' + k).join());
     check('SB10: one faint line — "Desktop impressions include rank-tracker traffic"', sb.querySelectorAll('.pulse-foot').map((n) => n.textContent).includes('Desktop impressions include rank-tracker traffic'));
     check('the windows, dated', sb.querySelector('.pulse-windows').textContent === 'this 7 ' + shortDay(WK.window.start) + '–' + shortDay(WK.window.end)
       + ' · prev ' + shortDay(WK.prev_window.start) + '–' + shortDay(WK.prev_window.end) + ' · avg ' + shortDay(WK.avg_window.start) + '–' + shortDay(WK.avg_window.end) + ' ÷ 4');
@@ -475,7 +487,7 @@ const cls = (node) => node.className;
       let r = null;
       try {
         r = render(tileOf(data, status));
-        if (r.opened !== undefined && r.root.querySelector('.pulse-face')) r.sheet();
+        if (r.face.sheet) r.sheet();
       } catch (e) {
         threw = e;
       }
@@ -553,7 +565,7 @@ const cls = (node) => node.className;
   const wtStart = SRC.indexOf('export function weekTone(');
   const wtBody = SRC.slice(wtStart, SRC.indexOf('\n}\n', wtStart)).replace(/^.*\n/, '');
   check('SB4: weekTone reads its ratio argument only', wtStart > 0 && !/delta|prev|\.p\b|\.w\b|avg|dod|value|baseline/.test(wtBody));
-  check('SB4: weekTone has one caller — scoreRows, off row.ratio', CODE.split('weekTone(').length === 3 && /const tone = weekTone\(row \? row\.ratio : null\);/.test(SRC));
+  check('SB4, WH8: weekTone has two callers — scoreRows and weekCell, off row.ratio', CODE.split('weekTone(').length === 4 && /tone: weekTone\(down \|\| !row \? null : row\.ratio\)/.test(SRC) && /const tone = weekTone\(row \? row\.ratio : null\);/.test(SRC));
   check('SB9: dotTone has one caller — the footer’s 5xx', CODE.split('dotTone(').length === 3 && /dotTone\('err5xx_pct', em\.ratio/.test(SRC));
   const toneUses = [...SRC.matchAll(/pulse-(dot|value)-' \+ (\w+)/g)].map((m) => m[1] + ':' + m[2]);
   check('the dot and the value each take a tone variable, nothing else', toneUses.sort().join() === 'dot:tone,value:hot,value:tone', toneUses.join());
@@ -572,8 +584,8 @@ const cls = (node) => node.className;
     const bare = block.replace(/\/\*[\s\S]*?\*\//g, '');
     check('the Site Pulse block exists', start > 0 && end > start);
     check('S3/SB4: no rule in it mentions a day-over-day or previous-7 field', !/dod|delta|prev/.test(bare));
-    const scoped = [...CSS.matchAll(/\.card\[data-tile="wss_traffic"\][^{]*\{([^}]*)\}/g)].map((m) => m[1]).join('');
-    check('no .card[data-tile="wss_traffic"] rule mentions dod or delta', !/dod|delta/.test(scoped));
+    const scoped = [...CSS.matchAll(/\.card\[data-tile="wss_gm"\][^{]*\{([^}]*)\}/g)].map((m) => m[1]).join('');
+    check('no .card[data-tile="wss_gm"] rule mentions dod or delta', !/dod|delta/.test(scoped));
     const rules = [...bare.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
     const toned = rules.filter((r) => /var\(--(good|warn|bad)\)/.test(r.body));
     check('--good/--warn/--bad appear only on .pulse-dot-* and .pulse-value-* rules', toned.length === 6 && toned.every((r) => /^\.pulse-(dot|value)-(good|warn|bad)$/.test(r.sel)), toned.map((r) => r.sel).join(','));

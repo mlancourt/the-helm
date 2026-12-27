@@ -42,7 +42,7 @@
    Inlined for the same reason as the wordmark face; 8.1 KB raw. It carries
    printable ASCII and · › ‘ ’ ° – — … × • so a label never falls through to
    another face mid-word. It has one weight and no tabular figures, so it is
-   for the chrome of the ten bracketed cards — their titles and `.readout`
+   for the chrome of the eleven bracketed cards — their titles and `.readout`
    labels — and never for a sentence or a clock that ticks by the second (the
    calendar's next-up line moves once a minute, which is fine). */
 @font-face {
@@ -102,6 +102,8 @@
   --cardstock: #e6cfa9;
   /* Money's lamp (MS1): mint, clear of --wren and --good; brackets and titles only (test-shell scans it). */
   --mint: #00f5a0;
+  /* WSS's lamp (WH2): the brand red brightened for black; brackets, titles and the card's links only (test-wss-gm scans it). */
+  --wss: #e0303a;
   --good: #30d158;
   --warn: #ffd60a;
   --bad: #ff453a;
@@ -141,7 +143,7 @@
    half pixel. One size is off it by ruling: the weather tile's temperature,
    60 (WF11). Set by eye and off the scale on purpose: glyph sizes (emoji,
    dots, the × and ↻), text inside an SVG, and the display-face titles
-   (the wordmark and the ten bracketed cards'). Control sizes, not type (HS15): Hunter's
+   (the wordmark and the eleven bracketed cards'). Control sizes, not type (HS15): Hunter's
    56px transmit button and the 12px frame brackets. Bars and tracks 2–3px tall keep literal radii — that
    is geometry, not a corner. */
 
@@ -357,7 +359,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 /* The two stations: Comms (WT14/WT15) and Hunter (HS2–HS4), the Calendar
    (CA2/CA3), whose lamp is plain --text, the Architect (AT2–AT4), Health
    (HV2–HV4), Weather (WS1–WS4), Downlink (DL2–DL4), Central Wagering
-   (CW2–CW4), Cards (CT1–CT4) and Money (MS1–MS4). Every other card wears the accent in the system face; these wear their own lamp, the console face and a
+   (CW2–CW4), Cards (CT1–CT4), Money (MS1–MS4) and WSS (WH2–WH3). Every other card wears the accent in the system face; these wear their own lamp, the console face and a
    bracketed frame. `--lamp` is whichever one the card carries. */
 .card[data-tile="hunter"] { --lamp: var(--hunter); }
 .card[data-tile="calendar"] { --lamp: var(--text); }
@@ -375,6 +377,8 @@ button:active:not(:disabled) { opacity: 0.6; }
 .panel[data-tile="purser_due"] { --lamp: var(--mint); }
 .card[data-tile="weather"],
 .panel[data-tile="weather"] { --lamp: var(--wx); }
+.card[data-tile="wss_gm"],
+.panel[data-tile="wss_gm"] { --lamp: var(--wss); }
 .card[data-tile="yeoman"] { --lamp: var(--wren); background: color-mix(in srgb, var(--wren) 6%, var(--bg-raise)); }
 
 /* The frame (HS3, HS14): a plain line, and brackets on its corners — one
@@ -390,6 +394,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card[data-tile="newsstand"],
 .card[data-tile="purser_due"],
 .card[data-tile="weather"],
+.card[data-tile="wss_gm"],
 .card[data-tile="yeoman"] { position: relative; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .card[data-tile="bets_live"]::before,
 .card[data-tile="calendar"]::before,
@@ -400,6 +405,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card[data-tile="newsstand"]::before,
 .card[data-tile="purser_due"]::before,
 .card[data-tile="weather"]::before,
+.card[data-tile="wss_gm"]::before,
 .card[data-tile="yeoman"]::before {
   content: '';
   position: absolute;
@@ -432,6 +438,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .panel[data-tile="newsstand"] .panel-title,
 .panel[data-tile="purser_due"] .panel-title,
 .panel[data-tile="weather"] .panel-title,
+.panel[data-tile="wss_gm"] .panel-title,
 .card[data-tile="bets_live"] .card-title,
 .card[data-tile="calendar"] .card-title,
 .card[data-tile="captains_log"] .card-title,
@@ -441,6 +448,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card[data-tile="newsstand"] .card-title,
 .card[data-tile="purser_due"] .card-title,
 .card[data-tile="weather"] .card-title,
+.card[data-tile="wss_gm"] .card-title,
 .card[data-tile="yeoman"] .card-title {
   /* 'Helm Console' (Audiowide); a wide face, so it is set smaller and tighter than the wordmark was */
   font-family: 'Helm Console', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -575,6 +583,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .stat { flex: 1 1 28%; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; border-radius: var(--r-sm); background: var(--bg-chip); }
 .stat-value { font-size: 22px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .stat.good .stat-value { color: var(--good); }
+.stat.warn .stat-value { color: var(--warn); }
 .stat.bad  .stat-value { color: var(--bad); }
 
 .games { display: flex; flex-direction: column; gap: 12px; }
@@ -2550,25 +2559,8 @@ button.dl-tag { cursor: pointer; }
 .tape-chip.tape-a4 { background: color-mix(in srgb, var(--tape-a4) 18%, var(--bg-raise)); border-color: var(--edge); }
 .tape-chip.tape-a5 { background: color-mix(in srgb, var(--tape-a5) 18%, var(--bg-raise)); border-color: var(--edge); }
 
-/* The way into the rest of the day. Same control as Lake Country's, because it
-   opens the same sheet and should not read as a different kind of button. */
-.tape-more {
-  display: block;
-  width: 100%;
-  margin-top: 9px;
-  padding: 7px 10px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--edge);
-  background: var(--bg-chip);
-  color: var(--text-dim);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.tape-more:hover { color: var(--text); border-color: var(--edge); }
-.tape-more:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+/* The way into the rest of the day: one of the WSS card's links (WH2). */
+.tape-more { display: block; margin-left: auto; padding: 10px 0 0 10px; border: 0; background: none; cursor: pointer; }
 
 .tape-yesterday { margin-top: 2px; }
 .tape-stale { display: flex; align-items: center; gap: 6px; }
@@ -2583,7 +2575,8 @@ button.dl-tag { cursor: pointer; }
 /* ------------------------------------------------------------ wss_traffic ("Site Pulse")
 
    The website's search, a week at a time (Site-Pulse-Scoreboard-Spec SB1–SB9).
-   The face is the weekly scoreboard: one dated group, six rows, every row the
+   The WSS card draws three of its figures in the shared stat cell; its sheet
+   opens with the weekly scoreboard, every row the
    same four columns — dot · label over prev / avg · this 7 days · arrow — so
    the values share one right edge, and no sparkline. The tone tokens appear
    ONLY on .pulse-dot-* and .pulse-value-* (SB4), chosen by one weekTone() off
@@ -2592,12 +2585,9 @@ button.dl-tag { cursor: pointer; }
    against the previous 7 days, last, faint and never coloured (SB5), and the
    prev / avg line is faint text. test-wss-traffic scans this block. */
 
-.pulse-face { display: flex; flex-direction: column; gap: 10px; }
-.pulse-tappable { cursor: pointer; }
-.pulse-tappable:focus-visible { outline: 1px solid var(--brass); outline-offset: 3px; border-radius: var(--r-sm); }
-
 .pulse-stale {
-  align-self: flex-start;
+  display: inline-block;
+  margin-bottom: 10px;
   font-size: 11px;
   color: var(--text-dim);
   border: 1px solid var(--edge);
@@ -2605,19 +2595,6 @@ button.dl-tag { cursor: pointer; }
   padding: 1px 8px;
   background: var(--bg-chip);
 }
-
-.pulse-group { display: flex; flex-direction: column; min-width: 0; }
-.pulse-group-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 2px;
-  font-size: 11px;
-  color: var(--text-faint);
-}
-.pulse-group-name { font-weight: 650; white-space: nowrap; }
-.pulse-date { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
 .pulse-lines { display: flex; flex-direction: column; }
 .pulse-line {
@@ -2804,12 +2781,12 @@ button.dl-tag { cursor: pointer; }
 .ap-link { color: var(--text-dim); }
 
 /* The two tone hooks — and nowhere else. */
-.card[data-tile="wss_ap"] .ap-dot-held,
-.panel[data-tile="wss_ap"] .ap-dot-held { background: var(--warn); }
-.card[data-tile="wss_ap"] .ap-num-held { color: var(--warn); }
-.card[data-tile="wss_ap"] .ap-dot-stuck,
-.panel[data-tile="wss_ap"] .ap-dot-stuck { background: var(--bad); }
-.card[data-tile="wss_ap"] .ap-num-stuck { color: var(--bad); }
+.card[data-tile="wss_gm"] .ap-dot-held,
+.panel[data-tile="wss_gm"] .ap-dot-held { background: var(--warn); }
+.card[data-tile="wss_gm"] .ap-num-held { color: var(--warn); }
+.card[data-tile="wss_gm"] .ap-dot-stuck,
+.panel[data-tile="wss_gm"] .ap-dot-stuck { background: var(--bad); }
+.card[data-tile="wss_gm"] .ap-num-stuck { color: var(--bad); }
 /* ------------------------------------------------------------ /wss_ap */
 
 /* ------------------------------------------------------------ wss_invoices ("Invoices Out")
@@ -2863,13 +2840,13 @@ button.dl-tag { cursor: pointer; }
 .inv-status { margin: 4px 0 0; font-size: 12px; color: var(--text-dim); }
 
 /* The tones — this card and its sheet only. */
-.card[data-tile="wss_invoices"] .inv-num-warn,
-.card[data-tile="wss_invoices"] .inv-line-warn,
-.panel[data-tile="wss_invoices"] .inv-tone-warn { color: var(--warn); }
-.card[data-tile="wss_invoices"] .inv-num-bad,
-.panel[data-tile="wss_invoices"] .inv-tone-bad { color: var(--bad); }
-.panel[data-tile="wss_invoices"] .inv-tone-good { color: var(--good); }
-.panel[data-tile="wss_invoices"] .inv-tone-faint { color: var(--text-faint); }
+.card[data-tile="wss_gm"] .inv-num-warn,
+.card[data-tile="wss_gm"] .inv-line-warn,
+.panel[data-tile="wss_gm"] .inv-tone-warn { color: var(--warn); }
+.card[data-tile="wss_gm"] .inv-num-bad,
+.panel[data-tile="wss_gm"] .inv-tone-bad { color: var(--bad); }
+.panel[data-tile="wss_gm"] .inv-tone-good { color: var(--good); }
+.panel[data-tile="wss_gm"] .inv-tone-faint { color: var(--text-faint); }
 /* ------------------------------------------------------------ /wss_invoices */
 
 /* ------------------------------------------------------------ doc ("Health")
@@ -3040,17 +3017,33 @@ button.dl-tag { cursor: pointer; }
 [data-tile="doc"] .nut-faint { margin: 4px 0 0; font-size: 12px; color: var(--text-faint); overflow-wrap: anywhere; }
 /* ------------------------------------------------------------ /nutrition */
 
-/* ------------------------------------------------------------ wss_gm ("📈 WSS")
+/* ------------------------------------------------------------ wss_gm ("WSS")
 
    The business's scorecard (WSS-GM-Tile-Spec K1–K14). Site Pulse's row and
    big-value style: label · value over basis · vs. The tone tokens appear ONLY
    on the vs text, scoped to this tile's card and its sheet; the value is
-   always the text colour (K11). The note is body text. test-wss-gm scans
-   this block. */
+   always the text colour (K11). The note is body text. The four sections
+   under it are drawn by their own blocks; this one holds their heads and the
+   space between them (WSS-Station-Spec). test-wss-gm scans this block. */
+
+/* WH10: each section greys on its own payload, so the card itself never does. */
+.card[data-tile="wss_gm"].card-degraded { opacity: 1; }
+.wss-sec + .wss-sec { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+/* Invoices, then bills: one group, no line between them. */
+.wss-sec:nth-of-type(3) { padding-top: 0; border-top: 0; }
+.wss-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.wss-sec > .wss-head, .wss-pulse > .wss-head { margin-bottom: 8px; }
+.wss-name { margin: 0; font-weight: 400; white-space: nowrap; }
+.wss-note { color: var(--text-faint); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.wss-link { margin-left: auto; color: var(--lamp); letter-spacing: 0; white-space: nowrap; }
+.wss-gone { margin: 4px 0 0; font-size: 13px; color: var(--text-faint); overflow-wrap: anywhere; }
+/* Three cells to a row at any width. */
+.card[data-tile="wss_gm"] .bets-stats { margin-bottom: 0; }
+.card[data-tile="wss_gm"] .stat { flex: 1 1 0; padding-inline: 6px; }
+.card[data-tile="wss_gm"] .stat-label { letter-spacing: 0; }
+.card[data-tile="wss_gm"] .stat .gm-vs { font-size: 11px; letter-spacing: -0.03em; }
 
 .gm-face { display: flex; flex-direction: column; gap: 8px; }
-.gm-tappable { cursor: pointer; }
-.gm-tappable:focus-visible { outline: 1px solid var(--brass); outline-offset: 3px; border-radius: var(--r-sm); }
 .gm-quiet { margin: 4px 0; font-size: 13px; color: var(--text-faint); }
 
 .gm-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }

@@ -32,8 +32,8 @@
  * each item is the engine's ordering key and is never read here — nothing on
  * this tile is handed to `new Date()`.
  *
- * RULE 8: `status: error` means no run report arrived at all, so there is no
- * shape to lay out and rule 9's generic card takes over. `status: stale` is
+ * RULE 8: `status: error` means no run report arrived at all; the WSS card,
+ * which draws this section since 2026-12-27, says so. `status: stale` is
  * not emitted today, but if it ever is, the rows are still real — they render
  * with the small ⚠︎ the other tiles use.
  *
@@ -41,10 +41,10 @@
  * The tape carries free text off a vault file; it is data, never markup.
  */
 
-import { el, empty, genericCard } from '../lib/dom.js';
+import { el, empty } from '../lib/dom.js';
 
 /**
- * How many rows reach the board before the rest roll into "+N more" (T7, as
+ * How many rows reach the board before the rest roll into "+N MORE ›" (T7, as
  * amended).
  *
  * This is the tile's height budget, and eight rows overspent it: at 375px a
@@ -226,17 +226,15 @@ function yesterdayLine(data) {
 }
 
 /**
- * The freshness footer: `as of 16:38 CT`, muted (T7).
+ * How fresh the tape is: `as of 16:38 CT` (T7), in the section's head on the
+ * card and at the foot of the sheet.
  *
  * `last_fleet_run_ct` is a Central clock string from the engine, printed
- * verbatim. Null until the mini runs both engines on one schedule, and a
- * footer that says "as of null" is worse than no footer, so it is omitted
- * entirely rather than filled in with a guess.
+ * verbatim. An "as of null" is worse than nothing, so with none it is ''.
  */
-function runFooter(data) {
-  const at = str(data.last_fleet_run_ct).trim();
-  if (!at) return null;
-  return el('p', { cls: 'tile-foot tape-asof', text: `as of ${at} CT` });
+export function tapeAsOf(data) {
+  const at = str(obj(data).last_fleet_run_ct).trim();
+  return at ? `as of ${at} CT` : '';
 }
 
 /**
@@ -258,63 +256,50 @@ function staleMark(tile) {
   ]);
 }
 
-// --------------------------------------------------------------------- sheet
-
-/** The sheet body: the same chips, then the whole day's tape. */
-function dayBody(chips, items, tile) {
-  return (body) => {
-    const warn = staleMark(tile);
-    if (warn) body.appendChild(warn);
-    const kids = [chipRow(chips), el('div', { cls: 'tape-rows' }, items.map(tapeRow))];
-    body.appendChild(el('div', { cls: 'tape tape-detail' }, kids));
-  };
-}
-
 // ---------------------------------------------------------------------- tile
 
-export function render(root, tile, ctx) {
+/** The chips, then the rows, five on the card and all of them in the sheet — or the quiet day. */
+function drawDay(root, tile, max) {
   const data = obj(tile && tile.data);
-
-  // Rule 9: no report file at all (T7). The generic card prints what IS there
-  // rather than this module inventing a shape for a payload that never came.
-  if (str(tile && tile.status) === 'error') {
-    genericCard(root, tile || {});
-    return;
-  }
-
   const items = planItems(data);
-  const chips = planChips(data);
-
-  // Nothing applied yet today. Not an error and not an empty feed — the crew
-  // simply has not pushed anything, which is itself worth saying plainly.
-  if (!items.length) {
+  if (items.length) {
+    const cls = max === undefined ? 'tape tape-detail' : 'tape';
+    root.appendChild(el('div', { cls }, [chipRow(planChips(data)), el('div', { cls: 'tape-rows' }, items.slice(0, max).map(tapeRow))]));
+  } else {
+    // Nothing applied yet today. Not an error and not an empty feed — the crew
+    // simply has not pushed anything, which is itself worth saying plainly.
     root.appendChild(empty('quiet so far'));
     const yesterday = yesterdayLine(data);
     if (yesterday) root.appendChild(yesterday);
-    const quietFoot = runFooter(data);
-    if (quietFoot) root.appendChild(quietFoot);
-    const quietWarn = staleMark(tile);
-    if (quietWarn) root.appendChild(quietWarn);
-    return;
   }
+  return items.length;
+}
 
-  const inline = items.slice(0, INLINE_MAX_ROWS);
-  const chipsEl = chipRow(chips);
-  root.appendChild(
-    el('div', { cls: 'tape' }, [chipsEl, el('div', { cls: 'tape-rows' }, inline.map(tapeRow))])
-  );
+/** The day's sheet: what the card drew, with every row, then how fresh it is. */
+export function tapeSheet(tile) {
+  const data = obj(tile && tile.data);
+  return {
+    title: str(data.title) || 'Crew Tape',
+    build: (body) => {
+      const warn = staleMark(tile);
+      if (warn) body.appendChild(warn);
+      drawDay(body, tile);
+      const at = tapeAsOf(data);
+      if (at) body.appendChild(el('p', { cls: 'tile-foot tape-asof', text: at }));
+    },
+  };
+}
 
-  const rest = items.length - inline.length;
+/** The WSS card's section (WSS-Station-Spec WH9): the chips, the five newest rows, the way to the rest. */
+export function tapeFace(root, tile, ctx) {
+  const rest = drawDay(root, tile, INLINE_MAX_ROWS) - INLINE_MAX_ROWS;
   if (rest > 0) {
     const openPanel =
       ctx && ctx.actions && typeof ctx.actions.openPanel === 'function' ? ctx.actions.openPanel : null;
-    const title = str(data.title) || 'Crew Tape';
-    const build = dayBody(chips, items, tile);
-
     root.appendChild(
       el('button', {
-        cls: 'tape-more',
-        text: `+${rest} more`,
+        cls: 'tape-more wss-link readout',
+        text: `+${rest} MORE ›`,
         attrs: { type: 'button' },
         on: {
           click: (e) => {
@@ -323,15 +308,13 @@ export function render(root, tile, ctx) {
             // No sheet to open (the test harness, an older shell): inert
             // rather than broken.
             if (!openPanel) return;
+            const { title, build } = tapeSheet(tile);
             openPanel(title, build);
           },
         },
       })
     );
   }
-
-  const foot = runFooter(data);
-  if (foot) root.appendChild(foot);
   const warn = staleMark(tile);
   if (warn) root.appendChild(warn);
 }

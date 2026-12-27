@@ -5,9 +5,9 @@
  * whether each recent day's invoices did. Vault spec
  * `Invoices-Out-Tile-Spec.md`, IO1–IO14. The engine joins the fleet engine's
  * send ledger with the ignore folder and publishes finished rows; this module
- * prints them.
+ * prints them, as a section of the WSS card (WSS-Station-Spec WH7, 2026-12-27).
  *
- * THE FACE (rows, the Vendor Bills rhythm):
+ * THE FACE (rows, the Vendor Bills rhythm; the WSS card hands in the head):
  *   - `{n} to send` in warn when anything needs Matt, and `{k} bounced` in bad
  *     beside it when any of those bounced; up to three rows under it —
  *     customer · doc · total;
@@ -343,8 +343,8 @@ export function greys(tile) {
   return !!tile && (tile.status === 'error' || tile.status === 'stale');
 }
 
-export function render(root, tile, ctx) {
-  // Rule 8: an error tile is the shell's — its pill, its error line, its grey.
+export function invoicesFace(root, tile, ctx, head) {
+  // A failed payload is the card's to say (WH10).
   if (tile && tile.status === 'error') return;
   const data = obj(tile && tile.data) || {};
   const needs = rows(data.needs);
@@ -352,7 +352,7 @@ export function render(root, tile, ctx) {
   // reopened before the next board still shows what this one filed.
   const pending = pendingIgnores(ctx);
 
-  const face = el('div', { cls: 'inv-face' });
+  const face = el('div', { cls: 'inv-face' }, [head]);
   if (data.status === 'empty') {
     face.appendChild(el('p', { cls: 'inv-quiet', text: 'Nothing to review.' }));
   } else {

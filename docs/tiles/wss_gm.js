@@ -1,46 +1,45 @@
 /**
- * wss_gm — 📈 WSS.
+ * wss_gm — WSS.
  *
- * The scorecard for the business: five graded numbers on the face, the rest
- * behind a tap, and the general manager's newest note. A script in the vault
- * computes every number once a day (`kpi.json`); the engine's `wss_gm()`
- * turns them into finished text; this module prints that text. Vault spec
- * `WSS-GM-Tile-Spec.md`, K1–K14. Read-only.
+ * The business on one card (vault spec `WSS-Station-Spec.md`, WH1–WH12). It
+ * draws five payloads, its own and four data-only ones read off
+ * `ctx.snapshot.tiles`, top to bottom:
+ *   1. the scorecard: three cells, revenue, rental and profit, whatever else
+ *      `rows` holds, then the general manager's newest note. Tapping it opens
+ *      the sheet: every row, every `more[]` line, the note in full;
+ *   2. Invoices Out (`wss_invoices.js`) and Vendor Bills (`wss_ap.js`), each
+ *      drawing what its own card's face drew;
+ *   3. Site Pulse (`wss_traffic.js`): the week's three figures;
+ *   4. the Crew Tape (`wss_tape.js`): the five newest rows.
+ * Each section stands on its own payload (WH10): one that is missing or failed
+ * is one grey line, a stale one greys in place over its own reason, and none
+ * of them touches another.
  *
- * THE FACE, top to bottom (Page rules):
- *   1. `as_of_label` and `vs plan {plan_year}` — or `vs last year` when the
- *      engine sent no plan year;
- *   2. one row per `rows[]` entry, in payload order, on Site Pulse's row grid:
- *      label · `value_text` in the big-value style, then `basis_text` faint ·
- *      `vs_text` wearing the tone off `result`;
- *   3. the note when there is one: its `label` and `kind` faint, its text.
- *
- * THE SHEET (tap the face): every `more[]` line, the `unmapped_text` line,
- * then the note again in full.
- *
- * K11 — THE ENGINE OWNS EVERY NUMBER AND EVERY TONE. `value_text`,
- * `basis_text`, `vs_text`, every `more[]` line and every label print as sent.
- * No arithmetic, no number formatting, no clock. `result` reaches a class
- * through ONE lookup, `TONE`; anything it does not know is no tone. The tone
- * sits on `vs_text` and nowhere else — the value is always the text colour.
- *
- * K13 — stale is the shell's: its amber pill, its reason line, its grey. The
- * last numbers still print here, unchanged.
+ * K11, WH12 — THE ENGINE OWNS EVERY NUMBER AND EVERY TONE. `value_text`,
+ * `basis_text`, `vs_text`, every `more[]` line and every label print as sent
+ * (`WSS-GM-Tile-Spec.md`, K1–K14). No arithmetic, no number formatting, no
+ * clock. `result` reaches a class through ONE lookup, `TONE`; anything it does
+ * not know is no tone. The tone sits on `vs_text` and nowhere else — the value
+ * is always the text colour.
  *
  * K14 — the note, `unmapped_text` and every label are untrusted strings:
  * textContent only, through `el()`. `note: null` draws nothing.
- *
- * Display only: no buttons, inputs or events (rules 5 and 6). The face is one
- * role=button div (the Ledger's pattern, so long-press-to-Explain still
- * reaches the shell) that opens the sheet.
  *
  * RULE 9: unknown keys are ignored, a missing array is an empty one, and a
  * hostile shape renders or vanishes — it never throws.
  */
 
-import { el } from '../lib/dom.js';
+import { el, genericCard } from '../lib/dom.js';
+import { stat, tappable } from './bets_live.js';
+import { invoicesFace, greys as invoicesGrey } from './wss_invoices.js';
+import { billsFace, greys as billsGrey } from './wss_ap.js';
+import { pulseFace } from './wss_traffic.js';
+import { tapeFace, tapeAsOf, tapeSheet } from './wss_tape.js';
 
-const TITLE = '📈 WSS';
+const TITLE = 'WSS';
+
+/** WH4: the rows on the face, by id. Every other one is the sheet's. */
+const FACE = ['revenue', 'rental', 'profit'];
 
 /** The one place a result becomes a tone. Anything else is no tone. */
 const TONE = { good: 'good', warn: 'warn', bad: 'bad' };
@@ -92,6 +91,16 @@ function scoreRow(r) {
   ]);
 }
 
+/** One cell of the face: the row's own strings, in the shared stat cell. */
+function scoreCell(r) {
+  const vs = str(r.vs_text);
+  const t = vs ? tone(r.result) : null;
+  const cell = stat(str(r.label) || r.id, str(r.value_text));
+  cell.appendChild(el('span', { cls: 'gm-basis', text: str(r.basis_text) }));
+  if (vs) cell.appendChild(el('span', { cls: `gm-vs${t ? ` gm-vs-${t}` : ''}`, text: vs }));
+  return cell;
+}
+
 function rowsOf(data) {
   return arr(data.rows).filter((r) => obj(r));
 }
@@ -106,7 +115,7 @@ function noteParts(data, full) {
   const meta = [str(n.label), str(n.kind)].filter(Boolean).join(' · ');
   if (!text && !meta) return [];
   return [
-    meta ? el('p', { cls: 'gm-note-meta', text: meta }) : null,
+    meta ? el('p', { cls: 'gm-note-meta readout', text: meta }) : null,
     text ? el('p', { cls: full ? 'gm-note gm-note-full' : 'gm-note', text }) : null,
   ].filter(Boolean);
 }
@@ -115,6 +124,7 @@ function noteParts(data, full) {
 
 function sheetBody(data) {
   return (body) => {
+    body.appendChild(el('div', { cls: 'gm-sec gm-sec-rows' }, [head(data), el('div', { cls: 'gm-lines' }, rowsOf(data).map(scoreRow))]));
     const lines = arr(data.more)
       .map((m) => (obj(m) ? str(m.text) : str(m)))
       .filter(Boolean)
@@ -127,38 +137,94 @@ function sheetBody(data) {
   };
 }
 
+// -------------------------------------------------------------- the sections
+
+/** A section's head: its name, a note beside it, and the link that says it opens. */
+function secHead(name, note, link) {
+  return el('div', { cls: 'wss-head' }, [
+    el('h3', { cls: 'wss-name readout', text: name }),
+    note ? el('span', { cls: 'wss-note readout', text: note }) : null,
+    link ? el('span', { cls: 'wss-link readout', text: link }) : null,
+  ]);
+}
+
+/** A node that opens a sheet, or the same node with no panel to open. */
+function opens(node, openPanel, label, sheet) {
+  if (!openPanel || !sheet) return node;
+  tappable(node, () => openPanel(sheet.title, sheet.build));
+  node.setAttribute('aria-label', label);
+  return node;
+}
+
+const gone = (tile) => !tile || tile.status === 'error' || tile.status === 'missing';
+const stale = (tile) => !!tile && tile.status === 'stale';
+
+/** WH10: a section the card can name when its payload is gone, over that payload's own reason. */
+function section(name, tile, grey, draw) {
+  const sec = el('section', { cls: `wss-sec${grey && !gone(tile) ? ' card-degraded' : ''}` });
+  if (gone(tile)) {
+    sec.appendChild(secHead(name));
+    sec.appendChild(el('p', { cls: 'wss-gone', text: `${name} unavailable` }));
+  } else draw(sec);
+  const reason = tile ? str(tile.error) : '';
+  if (reason) sec.appendChild(el('p', { cls: 'wss-gone', text: reason }));
+  return sec;
+}
+
+/** WH4–WH6: the cells, when they were read, and the note. Its reason is the shell's line, right above it. */
+function scorecard(tile, openPanel) {
+  const sec = el('section', { cls: `wss-sec${stale(tile) ? ' card-degraded' : ''}` });
+  const data = obj(tile && tile.data);
+  if (gone(tile) || !data || tile.status === 'empty') {
+    sec.appendChild(el('p', { cls: 'gm-quiet', text: gone(tile) ? 'Scorecard unavailable' : 'No numbers yet.' }));
+    return sec;
+  }
+  const rows = rowsOf(data);
+  const cells = FACE.map((id) => rows.find((r) => r.id === id)).filter(Boolean);
+  const asOf = str(data.as_of_label);
+  const face = el('div', { cls: 'gm-face' }, [
+    cells.length ? el('div', { cls: 'bets-stats' }, cells.map(scoreCell)) : null,
+    el('div', { cls: 'wss-head' }, [
+      asOf ? el('span', { cls: 'gm-asof', text: asOf }) : null,
+      openPanel ? el('span', { cls: 'wss-link readout', text: 'SCORECARD ›' }) : null,
+    ]),
+    ...noteParts(data, false),
+  ]);
+  sec.appendChild(opens(face, openPanel, 'Open the WSS scorecard', { title: TITLE, build: sheetBody(data) }));
+  return sec;
+}
+
+/** WH8: the week's figures, each in the tone its scoreboard row wears. */
+function drawPulse(sec, tile, openPanel) {
+  const { week, cells, lines, sheet } = pulseFace(tile);
+  const face = el('div', { cls: 'wss-pulse' }, [
+    secHead('Site Pulse', week, sheet && openPanel ? 'FULL STATS ›' : ''),
+    cells.length ? el('div', { cls: 'bets-stats' }, cells.map((c) => stat(c.label, c.value, c.tone))) : null,
+    ...lines,
+  ]);
+  sec.appendChild(opens(face, openPanel, 'Open the site pulse breakdown', sheet));
+}
+
+/** WH9: the head opens the day, however many rows fit under it. */
+function drawTape(sec, tile, ctx, openPanel) {
+  sec.appendChild(opens(secHead('Crew Tape', tapeAsOf(tile.data)), openPanel, 'Open the crew tape', tapeSheet(tile)));
+  tapeFace(sec, tile, ctx);
+}
+
 // ---------------------------------------------------------------------- tile
 
 export function render(root, tile, ctx) {
-  // Rule 8: an error tile is the shell's — its pill, its error line, its grey.
-  if (tile && tile.status === 'error') return;
-  const data = obj(tile && tile.data);
-  if (!data || (tile && tile.status === 'empty')) {
-    root.appendChild(el('p', { cls: 'gm-quiet', text: 'No numbers yet.' }));
+  const tiles = obj(ctx && ctx.snapshot && ctx.snapshot.tiles) || {};
+  const [invoices, bills, pulse, tape] = ['wss_invoices', 'wss_ap', 'wss_traffic', 'wss_tape'].map((id) => obj(tiles[id]));
+  if ([obj(tile), invoices, bills, pulse, tape].every(gone)) {
+    genericCard(root, obj(tile));
     return;
   }
-
-  const face = el('div', { cls: 'gm-face' }, [
-    head(data),
-    el('div', { cls: 'gm-lines' }, rowsOf(data).map(scoreRow)),
-    ...noteParts(data, false),
-  ]);
-
   const openPanel = ctx && ctx.actions && typeof ctx.actions.openPanel === 'function' ? ctx.actions.openPanel : null;
-  if (openPanel) {
-    const open = () => openPanel(TITLE, sheetBody(data));
-    face.setAttribute('role', 'button');
-    face.setAttribute('tabindex', '0');
-    face.setAttribute('aria-label', 'Open the rest of the WSS scorecard');
-    face.addEventListener('click', open);
-    face.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        if (typeof e.preventDefault === 'function') e.preventDefault();
-        open();
-      }
-    });
-    face.classList.add('gm-tappable');
-  }
 
-  root.appendChild(face);
+  root.appendChild(scorecard(obj(tile), openPanel));
+  root.appendChild(section('Invoices Out', invoices, invoicesGrey(invoices), (sec) => invoicesFace(sec, invoices, ctx, secHead('Invoices Out'))));
+  root.appendChild(section('Vendor Bills', bills, billsGrey(bills), (sec) => billsFace(sec, bills, ctx, secHead('Vendor Bills'))));
+  root.appendChild(section('Site Pulse', pulse, stale(pulse), (sec) => drawPulse(sec, pulse, openPanel)));
+  root.appendChild(section('Crew Tape', tape, stale(tape), (sec) => drawTape(sec, tape, ctx, openPanel)));
 }

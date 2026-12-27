@@ -6,15 +6,17 @@
  * (S1–S15). The daily script builds the scoreboard (`weekly`), the engine
  * passes it through, the page lays it out.
  *
- * THE FACE IS THE WEEKLY SCOREBOARD (SB1–SB3). One group, `Search · 7 days to
- * Wed 11/18`, then six rows in the spec's order — Clicks · Clicks, net of
- * flagged · Mobile clicks · Mobile impressions · Organic sessions · Leads.
+ * ON THE WSS CARD (WSS-Station-Spec WH8, 2026-12-27): `pulseFace()` hands the
+ * card the week, three figures — impressions, clicks, leads — each toned by
+ * `weekTone()`, and the sheet.
+ *
+ * THE SHEET OPENS WITH THE SCOREBOARD (SB1–SB3, SB10): the six rows the old
+ * face drew, in the spec's order, then mobile position and the desktop pair.
  * Each row: dot · label over `prev {P} · avg {4-week average}` (small, faint)
- * · this 7 days (the big value, one shared right edge) · a faint arrow. No
- * sparkline on the face. Under the rows, one faint line when GA4 is missing a
- * day of the window (SB8), then one footer line — the flagged count,
- * yesterday's sessions, 5xx and Cloudflare's date (SB9). "Yesterday" lives
- * there now.
+ * · this 7 days (the big value, one shared right edge) · a faint arrow. Under
+ * the rows, what the old face carried there: a GA4 gap (SB8), a source that
+ * is down, and one line with the flagged count, yesterday's sessions, 5xx and
+ * Cloudflare's date (SB9).
  *
  * TWO INDICATORS PER ROW, AND THEY HAVE DIFFERENT JOBS (SB4, SB5, S3).
  *   - The TONE is this 7 days against the 4-week average: the script's
@@ -44,9 +46,7 @@
  * `Weekly scoreboard not available · last {window_end}` — and the footer
  * still prints (SB11).
  *
- * NO MONEY, NO NAMES, NO BUTTONS (S8). Purchases is a count. The face is one
- * tap target (a role=button div, the Ledger's pattern, so long-press-to-Explain
- * still reaches it); the sheet's only links are three plain read-only
+ * NO MONEY, NO NAMES, NO BUTTONS (S8). Purchases is a count. The sheet's only links are three plain read-only
  * destinations at the bottom. This file contains no dollar sign at all — which
  * is also why every string below is joined with `+` rather than a template.
  *
@@ -74,19 +74,17 @@ const WEEK_WARN = 0.8;
 /** SB11: a scoreboard whose window ended more than this many days before the run is not shown. */
 const WEEK_MAX_AGE = 6;
 
-/** SB2: the face's six rows, in order, with the source each one reads (S6) and its label if the payload has none. */
-const FACE_ROWS = [
+/**
+ * SB2, SB10: the scoreboard's rows — the old face's six, then three more — with the source each one
+ * reads (S6) and its label if the payload has none. The desktop rows wear no tone (rank-tracker impressions).
+ */
+const ROWS = [
   ['clicks', 'gsc', 'Clicks'],
   ['clicks_net', 'gsc', 'Clicks, net of flagged'],
   ['mobile_clicks', 'gsc', 'Mobile clicks'],
   ['mobile_impressions', 'gsc', 'Mobile impressions'],
   ['organic_sessions', 'ga4', 'Organic sessions'],
   ['leads', 'ga4', 'Leads'],
-];
-
-/** SB10: the sheet's table adds these three. The desktop rows wear no tone (rank-tracker impressions). */
-const SHEET_ROWS = [
-  ...FACE_ROWS,
   ['mobile_position', 'gsc', 'Mobile average position'],
   ['desktop_clicks', 'gsc', 'Desktop clicks'],
   ['desktop_impressions', 'gsc', 'Desktop impressions'],
@@ -242,6 +240,11 @@ function statusLine(src, s) {
   return el('p', { cls: 'pulse-src-down', text: parts.join(' · ') });
 }
 
+/** The two scoreboard sources' status lines, when they are down. */
+function downLines(state) {
+  return ['gsc', 'ga4'].filter((src) => state[src].down).map((src) => statusLine(src, state[src].down));
+}
+
 function sourceStates(data, days) {
   const state = {};
   for (const src of SOURCES) {
@@ -286,7 +289,7 @@ function notAvailable(data) {
   return el('p', { cls: 'pulse-weekly-na', text: 'Weekly scoreboard not available · last ' + last });
 }
 
-// ------------------------------------------------------------------ the face
+// ----------------------------------------------------------- the scoreboard
 
 /** One row: dot · (label over prev · avg) · this 7 days · arrow. */
 function scoreLine(key, label, row, tone, dotNode, grey) {
@@ -301,10 +304,10 @@ function scoreLine(key, label, row, tone, dotNode, grey) {
   ]);
 }
 
-/** The rows for `spec` off one weekly block: S6 greys a down source in place, SB11 `—` + hollow for a missing row. */
-function scoreRows(spec, w, state, toned) {
+/** The rows off one weekly block: S6 greys a down source in place, SB11 `—` + hollow for a missing row. */
+function scoreRows(w, state) {
   const by = rowsByKey(w);
-  return spec.map(([key, src, fallback]) => {
+  return ROWS.map(([key, src, fallback]) => {
     const row = by[key] || null;
     const label = row && typeof row.label === 'string' && row.label ? row.label : fallback;
     const st = state[src];
@@ -312,7 +315,7 @@ function scoreRows(spec, w, state, toned) {
       const tone = st.dead ? 'dead' : 'none';
       return scoreLine(key, label, null, tone, dot(tone), true);
     }
-    if (!toned(key)) return scoreLine(key, label, row, 'plain', el('span', { cls: 'pulse-dot pulse-dot-blank', attrs: { 'aria-hidden': 'true' } }), false);
+    if (UNTONED.includes(key)) return scoreLine(key, label, row, 'plain', el('span', { cls: 'pulse-dot pulse-dot-blank', attrs: { 'aria-hidden': 'true' } }), false);
     const tone = weekTone(row ? row.ratio : null);
     return scoreLine(key, label, row, tone, dot(tone), false);
   });
@@ -353,36 +356,6 @@ function footer(data, w, state, lower) {
 
   if (!state.cf.down && cf && typeof cf.date === 'string') add('CF ' + day(cf.date));
   return el('p', { cls: 'pulse-footline' }, kids);
-}
-
-function face(data, days, lower) {
-  const state = sourceStates(data, days);
-  const w = liveWeekly(data);
-  const parts = [];
-
-  if (w) {
-    const end = obj(w.window).end;
-    parts.push(
-      el('div', { cls: 'pulse-group pulse-group-weekly' }, [
-        el('div', { cls: 'pulse-group-head' }, [
-          el('span', { cls: 'pulse-group-name', text: 'Search' }),
-          el('span', { cls: 'pulse-date', text: '7 days to ' + day(end) }),
-        ]),
-        el('div', { cls: 'pulse-lines' }, scoreRows(FACE_ROWS, w, state, () => true)),
-        gapLine(w),
-        state.gsc.down ? statusLine('gsc', state.gsc.down) : null,
-        state.ga4.down ? statusLine('ga4', state.ga4.down) : null,
-      ])
-    );
-  } else {
-    parts.push(notAvailable(data));
-    if (state.gsc.down) parts.push(statusLine('gsc', state.gsc.down));
-    if (state.ga4.down) parts.push(statusLine('ga4', state.ga4.down));
-  }
-
-  parts.push(footer(data, w, state, lower));
-  if (state.cf.down) parts.push(statusLine('cf', state.cf.down));
-  return parts;
 }
 
 // ----------------------------------------------------------------- the sheet
@@ -455,21 +428,25 @@ function span(win) {
   return o && typeof o.start === 'string' && typeof o.end === 'string' ? day(o.start) + '–' + day(o.end) : '';
 }
 
-/** SB10: the whole scoreboard as a table, its windows, and the desktop caveat. */
+/** SB10: the whole scoreboard, its windows, the desktop caveat, and the line under it (SB9). */
 function scoreboardSection(data, days) {
   const w = liveWeekly(data);
-  if (!w) return section('scoreboard', 'Scoreboard · 7 days', [notAvailable(data)]);
   const state = sourceStates(data, days);
-  const windows = [
-    span(w.window) ? 'this 7 ' + span(w.window) : '',
-    span(w.prev_window) ? 'prev ' + span(w.prev_window) : '',
-    span(w.avg_window) ? 'avg ' + span(w.avg_window) + ' ÷ 4' : '',
-  ].filter(Boolean);
+  const windows = w
+    ? [
+        span(w.window) ? 'this 7 ' + span(w.window) : '',
+        span(w.prev_window) ? 'prev ' + span(w.prev_window) : '',
+        span(w.avg_window) ? 'avg ' + span(w.avg_window) + ' ÷ 4' : '',
+      ].filter(Boolean)
+    : [];
   return section('scoreboard', 'Scoreboard · 7 days', [
     windows.length ? el('p', { cls: 'pulse-windows', text: windows.join(' · ') }) : null,
-    el('div', { cls: 'pulse-lines' }, scoreRows(SHEET_ROWS, w, state, (k) => !UNTONED.includes(k))),
+    w ? el('div', { cls: 'pulse-lines' }, scoreRows(w, state)) : notAvailable(data),
     gapLine(w),
-    el('p', { cls: 'pulse-foot', text: 'Desktop impressions include rank-tracker traffic' }),
+    ...downLines(state),
+    w ? el('p', { cls: 'pulse-foot', text: 'Desktop impressions include rank-tracker traffic' }) : null,
+    footer(data, w, state, lowerList(data)),
+    state.cf.down ? statusLine('cf', state.cf.down) : null,
   ]);
 }
 
@@ -683,10 +660,11 @@ function tripwireLine(data) {
   });
 }
 
-function sheetBody(data, days) {
+function sheetBody(data, days, stale) {
   return (body) => {
     const chrono = days.slice().reverse();
     const parts = [
+      stale ? staleChip(data) : null,
       tripwireLine(data),
       scoreboardSection(data, days),
       flaggedSection(data),
@@ -707,45 +685,48 @@ function sheetBody(data, days) {
   };
 }
 
+/** Rule 8: the last data, with its date. */
+function staleChip(data) {
+  const since = typeof data.stale_since === 'string' && data.stale_since ? data.stale_since : str(data.generated_at).slice(0, 10);
+  return el('span', { cls: 'pulse-stale', text: 'stale since ' + (day(since) || 'unknown') });
+}
+
 // ---------------------------------------------------------------------- tile
 
-export function render(root, tile, ctx) {
+/** WH8: one figure for the week — what a scoreboard row prints and wears, no more. */
+function weekCell(label, src, row, state) {
+  const down = !!state[src].down;
+  return { label, value: fmtNum(down || !row ? null : row.w), tone: weekTone(down || !row ? null : row.ratio) };
+}
+
+/**
+ * What the WSS card draws (WH8): the week, up to three figures, any line that
+ * says why one is missing, and the sheet. `sheet` is null before the first run.
+ */
+export function pulseFace(tile) {
   const data = obj(tile && tile.data) || {};
   const days = arr(data.days).filter((r) => obj(r));
   const latest = obj(data.latest) || {};
   const hasAny = SOURCES.some((s) => obj(latest[s])) || !!obj(data.weekly);
-
   if (data.status === 'empty' || (!days.length && !hasAny)) {
-    root.appendChild(empty('No pulse yet — first run 6:15 AM.'));
-    return;
+    return { week: '', cells: [], lines: [empty('No pulse yet — first run 6:15 AM.')], sheet: null };
   }
 
-  const lower = lowerList(data);
-  const wrap = el('div', { cls: 'pulse-face' });
-
-  // Rule 8: stale renders the last data, under the shell's grey, with its date.
-  if (data.status === 'stale' || (tile && tile.status === 'stale')) {
-    const since = typeof data.stale_since === 'string' && data.stale_since ? data.stale_since : str(data.generated_at).slice(0, 10);
-    wrap.appendChild(el('span', { cls: 'pulse-stale', text: 'stale since ' + (day(since) || 'unknown') }));
-  }
-
-  for (const n of face(data, days, lower)) if (n) wrap.appendChild(n);
-
-  const openPanel = ctx && ctx.actions && typeof ctx.actions.openPanel === 'function' ? ctx.actions.openPanel : null;
-  if (openPanel) {
-    const open = () => openPanel(TITLE, sheetBody(data, days));
-    wrap.setAttribute('role', 'button');
-    wrap.setAttribute('tabindex', '0');
-    wrap.setAttribute('aria-label', 'Open the site pulse breakdown');
-    wrap.addEventListener('click', open);
-    wrap.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        if (typeof e.preventDefault === 'function') e.preventDefault();
-        open();
-      }
-    });
-    wrap.classList.add('pulse-tappable');
-  }
-
-  root.appendChild(wrap);
+  const w = liveWeekly(data);
+  const state = sourceStates(data, days);
+  const by = rowsByKey(w);
+  const impressions = obj(data.impressions_week);
+  const stale = data.status === 'stale' || tile.status === 'stale';
+  return {
+    week: w ? '7 days to ' + day(w.window.end) : '',
+    cells: w
+      ? [
+          impressions ? weekCell('Impressions', 'gsc', impressions, state) : null,
+          weekCell('Clicks', 'gsc', by.clicks, state),
+          weekCell('Leads', 'ga4', by.leads, state),
+        ].filter(Boolean)
+      : [],
+    lines: [w ? null : notAvailable(data), ...downLines(state)].filter(Boolean),
+    sheet: { title: TITLE, build: sheetBody(data, days, stale) },
+  };
 }

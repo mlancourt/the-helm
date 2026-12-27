@@ -392,9 +392,9 @@ and a version string — so adding a character to the wordmark means rebuilding
 it; anything outside the set falls through to the system stack mid-word.
 
 A second inlined face, **Helm Console** (a subset of Audiowide, SIL OFL 1.1,
-about 8 KB), sets the titles and the small uppercase labels of the nine
+about 8 KB), sets the titles and the small uppercase labels of the eleven
 bracketed cards: Hunter, Comms, Calendar, Architect, Health, Weather, Downlink,
-Central Wagering and Cards. Nothing else wears it. Both faces
+Central Wagering, Cards, Money and WSS. Nothing else wears it. Both faces
 are described in `docs/fonts/README.md`.
 
 The version lives in **one place**: `APP_VERSION` in `docs/config.js`. The chip
@@ -1159,8 +1159,9 @@ else is the page's problem, and the page tolerates schema growth: an unknown
 tile id renders as a generic key/value card, a registered tile missing from the
 snapshot renders as an empty grey card. `reminders`, `local_events` and `dinner` are data the
 `calendar` tile draws, `entertainment` is data `newsstand` (Downlink) draws, and
-`today_games` and `bets_ledger` are data `bets_live` (Central Wagering) draws, so
-they have no card of their own.
+`today_games` and `bets_ledger` are data `bets_live` (Central Wagering) draws, and
+`wss_invoices`, `wss_ap`, `wss_traffic` and `wss_tape` are data `wss_gm` (WSS)
+draws, so they have no card of their own.
 
 Tiles in the contract today: `bets_live`, `today_games`, `weather`, `cards`,
 `newsstand`, `entertainment`, `calendar`, `local_events`, `reminders`, `dinner`,
