@@ -138,7 +138,7 @@ function todaySection(today) {
   const label = str(today.label);
   if (!items.length && !label) return null;
   return el('div', { cls: 'nut-sec nut-sec-today' }, [
-    el('h3', { cls: 'nut-sec-head', text: label ? `Today · ${label}` : 'Today' }),
+    el('h3', { cls: 'readout nut-sec-head', text: label ? `Today · ${label}` : 'Today' }),
     ...items.map(itemRow),
   ]);
 }
@@ -159,7 +159,7 @@ function dayRow(d) {
 function daysSection(data) {
   const days = arr(data.days).filter((d) => obj(d) && str(d.label));
   if (!days.length) return null;
-  return el('div', { cls: 'nut-sec nut-sec-days' }, [el('h3', { cls: 'nut-sec-head', text: 'Last seven days' }), ...days.map(dayRow)]);
+  return el('div', { cls: 'nut-sec nut-sec-days' }, [el('h3', { cls: 'readout nut-sec-head', text: 'Last seven days' }), ...days.map(dayRow)]);
 }
 
 function lastNoteLine(data) {

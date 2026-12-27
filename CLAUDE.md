@@ -269,6 +269,8 @@ CORS: allow `https://helm.lannyai.com` (the page, v1.30.0), `https://mlancourt.g
 
 **v1.71.1 (2026-12-27) — the week and month lines are named (`doc`, helm-v113).** Both engines send the same words (`This week: …`, `December: …`), so in the WEEK block each tally line and the fuel week strips carry a small readout tag, `VITALS` or `FUEL`, in a two-column row (`.doc-tally-row`). The strings themselves are printed as sent; no engine change. JS, one CSS rule and one test.
 
+**v1.71.2 (2026-12-27) — Health's sheet wears the card's face (`doc`, helm-v114).** Matt, 2026-12-27: the pop-up carries the same header font and colour as the tile. `.panel[data-tile="doc"]` sets `--lamp` to `--vitals` beside the card; the sheet's title joins the bracketed cards' title rule (Helm Console in the lamp, uppercase); the sheet's section heads (`.doc-sec-head`, `.nut-sec-head`) take the `.readout` class, so the console face is still named in three rules only. The lamp is still on titles and brackets only. CSS and two test lines.
+
 Every tile supports **the `?` button / right-click → "Explain"** → opens `ask` with `tile_id` + that tile's `data` pinned.
 
 ## agent/ — the brain (Phase 2, vault spec `Brain-Service-Spec.md`, A1–A10)

@@ -222,9 +222,9 @@ function all(n, out = []) {
     // the frame and the lamp
     const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
     const uses = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /var\(--vitals\)/.test(m[2]));
-    check('HV3: --vitals is #ff2e97, and its one use is this card\'s lamp', /--vitals:\s*#ff2e97;/.test(CSS) && uses.length === 1 && uses[0][1].trim() === '.card[data-tile="doc"]' && uses[0][2].trim() === '--lamp: var(--vitals);');
+    check('HV3: --vitals is #ff2e97, and its one use is this card\'s lamp', /--vitals:\s*#ff2e97;/.test(CSS) && uses.length === 1 && uses[0][1].trim().replace(/\s+/g, ' ') === '.card[data-tile="doc"], .panel[data-tile="doc"]' && uses[0][2].trim() === '--lamp: var(--vitals);');
     const lampRules = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /var\(--lamp\)/.test(m[2]) && /data-tile="doc"/.test(m[1]));
-    check('  …and the lamp reaches this card\'s brackets and title and nothing else', lampRules.length === 2 && lampRules.every((m) => /\.card\[data-tile="doc"\](::before| \.card-title)/.test(m[1])), lampRules.map((m) => m[1]).join(' | '));
+    check('  …and the lamp reaches this card\'s brackets and title, its sheet\'s title, and nothing else', lampRules.length === 2 && /\.panel\[data-tile="doc"\] \.panel-title,/.test(bare) && lampRules.every((m) => /\.card\[data-tile="doc"\](::before| \.card-title)|\.panel\[data-tile="doc"\] \.panel-title/.test(m[1])), lampRules.map((m) => m[1]).join(' | '));
     check('HV4: the shared frame — a plain line at --r-sm', /\.card\[data-tile="doc"\],[^{}]*\{ position: relative; border: 1px solid var\(--line\); border-radius: var\(--r-sm\); \}/.test(bare));
     const at = (name) => { const i = CSS.indexOf(`/* ------------------------------------------------------------ ${name} (`); return CSS.slice(i, CSS.indexOf(`/* ------------------------------------------------------------ /${name} */`, i)).replace(/\/\*[\s\S]*?\*\//g, ''); };
     const both = at('doc') + at('nutrition');

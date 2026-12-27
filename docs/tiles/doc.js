@@ -290,7 +290,7 @@ function weekDays(data) {
     );
   const label = str(wk.week_label);
   if (!label && !lines.length) return null;
-  return el('div', { cls: 'doc-sec doc-sec-week' }, [label ? el('h3', { cls: 'doc-sec-head', text: label }) : null, ...lines]);
+  return el('div', { cls: 'doc-sec doc-sec-week' }, [label ? el('h3', { cls: 'readout doc-sec-head', text: label }) : null, ...lines]);
 }
 
 function vitalsSheet(data) {
