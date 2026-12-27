@@ -1202,7 +1202,7 @@ Matt's screen, not in a build transcript. It bills one real model call.
 The Worker validates only that the body parses and carries `schema`. Everything
 else is the page's problem, and the page tolerates schema growth: an unknown
 tile id renders as a generic key/value card, a registered tile missing from the
-snapshot renders as an empty grey card. `reminders` and `local_events` are data the
+snapshot renders as an empty grey card. `reminders`, `local_events` and `dinner` are data the
 `calendar` tile draws, so they have no card of their own.
 
 Tiles in the contract today: `bets_live`, `today_games`, `weather`, `cards`,

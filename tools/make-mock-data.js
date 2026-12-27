@@ -733,20 +733,51 @@ function calendarPayload(kind) {
   return { today, holiday, days };
 }
 
-/** The agenda's other faces: a lane stale or gone (CA15), an empty day, a trip under way, an older payload. */
+/**
+ * dinner (Calendar-Dinner-Spec, Contract delta): `nights` over two plan weeks,
+ * today + 0..7 with a weekend between them; `week` is the one plan week an
+ * older page reads. Every meal and note is invented.
+ *
+ * kinds: normal (a new meal tonight) · weekend (nothing tonight, one tomorrow)
+ * · old (a snapshot from before `nights`).
+ */
+function dinnerPayload(kind) {
+  const night = (i, meal, emoji, vibe, vibe_emoji, notes, is_new = false) => {
+    const date = addDays(TODAY, i);
+    return { date, day: ctLabel(date).split(' ')[0], meal, emoji, vibe, vibe_emoji, is_new, notes };
+  };
+  const quick = ['Quick', '⚡'], standard = ['Standard', '🧑‍🍳'], hearty = ['Hearty', '🍲'];
+  const plan = (from) => [
+    night(from, 'Invented noodle bake', '🍝', ...quick, 'Double the sauce that does not exist.'),
+    night(from + 1, 'Made-up taco night', '🌮', ...quick, ''),
+    night(from + 2, 'Sheet-pan sausage and peppers with pretend potatoes', '🌭', ...quick, 'Start the oven at 5:15 or it slips past bedtime.', true),
+    night(from + 3, 'Pretend pot roast', '🥩', ...hearty, 'Goes in the slow cooker before the invented school run. Pull the roast from the freezer the night before, and save the broth for a soup nobody has planned yet.'),
+    night(from + 4, 'Placeholder pancakes', '🥞', ...standard, 'Breakfast for dinner.'),
+  ];
+  const [week, next] = kind === 'weekend' ? [plan(1), plan(8)] : [plan(-2), plan(5)];
+  const nights = [...week, ...next].filter((n) => n.date >= TODAY && n.date <= addDays(TODAY, 7));
+  const tonight = nights.find((n) => n.date === TODAY) || { date: TODAY, meal: null, notes: 'Weekend — off the plan.' };
+  const data = { ...tonight, verdict: null, week_of: week[0].date,
+    week: { label: kind === 'weekend' ? 'Next week' : 'This week', week_of: week[0].date, status: 'approved', days: week }, nights };
+  if (kind === 'old') delete data.nights;
+  return data;
+}
+
+/** The agenda's other faces: a lane stale or gone (CA15, DN8), a day with only its dinner (`empty`), the dinner's own kinds, a trip under way, an older payload. */
 function agendaSnapshot(kind) {
   const snap = snapshot();
-  const [lane, how] = { cal: ['calendar'], rem: ['reminders'], town: ['local_events'] }[kind.split('-')[0]]?.concat(kind.split('-')[1]) || [];
+  const [lane, how] = { cal: ['calendar'], rem: ['reminders'], town: ['local_events'], dinner: ['dinner'] }[kind.split('-')[0]]?.concat(kind.split('-')[1]) || [];
   if (how === 'stale') Object.assign(snap.tiles[lane], { status: 'stale', error: 'an invented feed did not answer' });
   if (how === 'gone') snap.tiles[lane] = { ...tile('DAILY', null, 'error'), error: 'the invented source is missing' };
   if (kind === 'empty') {
     snap.tiles.reminders.data.items = [];
     snap.tiles.local_events.data.days = [];
   }
+  if (lane === 'dinner' && (how === 'weekend' || how === 'old')) snap.tiles.dinner = tile('DAILY', dinnerPayload(how));
   if (!lane) snap.tiles.calendar = tile('DAILY', calendarPayload(kind));
   return snap;
 }
-const AGENDA_KINDS = ['cal-stale', 'cal-gone', 'rem-stale', 'rem-gone', 'town-stale', 'town-gone', 'empty', 'trip-now', 'old'];
+const AGENDA_KINDS = ['cal-stale', 'cal-gone', 'rem-stale', 'rem-gone', 'town-stale', 'town-gone', 'dinner-stale', 'dinner-gone', 'dinner-weekend', 'dinner-old', 'empty', 'trip-now', 'old'];
 
 function openItemsSnapshot(kind) {
   const snap = snapshot();
@@ -1722,31 +1753,8 @@ function snapshot() {
       // 🥗 Nutrition — invented foods and figures (nutritionPayload above).
       nutrition: tile('DAILY', nutritionPayload()),
 
-      // Dinner (v1.22.0): tonight plus the plan's week. TODAY sits in the
-      // middle of an invented Mon–Fri so the mock shows past, today and ahead
-      // rows at once; every emoji arrives from the engine as a plain string.
-      dinner: tile('DAILY', {
-        date: TODAY,
-        meal: 'Sheet-pan sausage and peppers',
-        emoji: '🌭',
-        is_new: true,
-        vibe: 'Quick',
-        vibe_emoji: '⚡',
-        notes: 'Start the oven at 5:15 or it slips past bedtime.',
-        verdict: null,
-        week: {
-          label: 'This week',
-          week_of: addDays(TODAY, -2),
-          status: 'approved',
-          days: [
-            { date: addDays(TODAY, -2), day: 'Mon', meal: 'Invented noodle bake', emoji: '🍝', vibe: 'Quick', vibe_emoji: '⚡', is_new: false },
-            { date: addDays(TODAY, -1), day: 'Tue', meal: 'Made-up taco night', emoji: '🌮', vibe: 'Quick', vibe_emoji: '⚡', is_new: false },
-            { date: TODAY, day: 'Wed', meal: 'Sheet-pan sausage and peppers', emoji: '🌭', vibe: 'Quick', vibe_emoji: '⚡', is_new: true },
-            { date: addDays(TODAY, 1), day: 'Thu', meal: 'Pretend pot roast', emoji: '🥩', vibe: 'Hearty', vibe_emoji: '🍲', is_new: false },
-            { date: addDays(TODAY, 2), day: 'Fri', meal: 'Placeholder pancakes', emoji: '🥞', vibe: 'Standard', vibe_emoji: '🧑‍🍳', is_new: false },
-          ],
-        },
-      }),
+      // Dinner — invented meals and notes (dinnerPayload above); the calendar draws them.
+      dinner: tile('DAILY', dinnerPayload()),
 
       // The Due Stack (producer rebuilt 2026-09-21). Every card, bill, balance
       // and masked tail below is invented; the SHAPE is the statement-ledger

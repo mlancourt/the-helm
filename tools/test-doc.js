@@ -116,8 +116,8 @@ function all(n, out = []) {
     /doc:\s*\{\s*band:\s*'DAILY',\s*position:\s*27,\s*module:\s*'\.\/tiles\/doc\.js',\s*title:\s*'Health'\s*\}/.test(REG)
   );
   const { REGISTRY } = await import('../docs/tiles/_registry.js');
-  check("after Captain's Log (25), before dinner (30), and neither moved",
-    REGISTRY.captains_log.position === 25 && REGISTRY.dinner.position === 30 && REGISTRY.doc.position === 27);
+  check("after Captain's Log (25), before weather (40), and neither moved",
+    REGISTRY.captains_log.position === 25 && REGISTRY.weather.position === 40 && REGISTRY.doc.position === 27);
   check('no other tile sits at 27', Object.entries(REGISTRY).filter(([, e]) => e.position === 27).length === 1);
   check('the SW precaches the module', /'\.\/tiles\/doc\.js'/.test(read('docs', 'sw.js')));
   {

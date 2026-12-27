@@ -412,7 +412,7 @@ console.log('\nsubhead never contains me.name');
     const REG = read('docs', 'tiles', '_registry.js');
 
     const ORDER = [
-      'hunter', 'yeoman', 'calendar', 'captains_log', 'doc', 'dinner', 'weather', 'newsstand',
+      'hunter', 'yeoman', 'calendar', 'captains_log', 'doc', 'weather', 'newsstand',
       'entertainment', 'today_games', 'bets_live', 'bets_ledger',
       'cards', 'purser_due', 'wss_tape', 'wss_traffic', 'wss_ap', 'wss_invoices', 'wss_gm', 'ship_status',
     ];
@@ -440,6 +440,8 @@ console.log('\nsubhead never contains me.name');
     // 🥗 Nutrition (2026-12-09, Nutrition-Tile-Spec Page rule 5) is
     // was the tenth, at 28; Health draws it since 2026-12-27
     // (Health-Vitals-Spec HV1), and 28 is empty.
+    // Dinner's 30 is empty since 2026-12-27: the calendar draws it
+    // (Calendar-Dinner-Spec DN1).
     // Hunter (2026-12-21, Hunter-Messages-Spec Part 3) is the eleventh, at 7
     // straight after Comms (5, an insert) and before Calendar (10). The two
     // swapped on 2026-12-26 (Hunter-Station-Spec HS1): Hunter 5, Comms 7.
@@ -607,7 +609,7 @@ console.log('\nsubhead never contains me.name');
 
     // A registered tile the snapshot has dropped is the other direction, and
     // it must keep its slot rather than falling to the bottom.
-    const thin = { schema: 1, generated_at: '2026-09-20T12:00:00.000Z', tiles: { dinner: tile('DAILY') } };
+    const thin = { schema: 1, generated_at: '2026-09-20T12:00:00.000Z', tiles: { purser_due: tile('DAILY') } };
     shellState.snapshot = thin;
     renderAll();
     check('a snapshot with one tile still renders the whole board', titles().length === ORDER.length, String(titles().length));
@@ -641,14 +643,14 @@ console.log('\nsubhead never contains me.name');
     {
       // CA1: reminders and local_events are data the calendar draws, and AT1:
       // open_items is data the Architect's card draws, HV1: nutrition is
-      // data the Health card draws. No card of
+      // data the Health card draws, DN1: dinner is the calendar's too. No card of
       // any kind — not a generic one, not a grey "missing" one — in any snapshot.
-      const DATA_ONLY = ['reminders', 'local_events', 'open_items', 'nutrition'];
+      const DATA_ONLY = ['reminders', 'local_events', 'open_items', 'nutrition', 'dinner'];
       const idsOn = () => boardEl.querySelectorAll('.grid')[0].childNodes.map((c) => c.getAttribute('data-tile'));
       const full = fullSnapshot();
       const without = (...ids) => ({ ...full, tiles: Object.fromEntries(Object.entries(full.tiles).filter(([id]) => !ids.includes(id))) });
-      check('CA1, AT1, HV1: the registry marks exactly the four', Object.keys(REGISTRY).filter((id) => REGISTRY[id].dataOnly).sort().join() === 'local_events,nutrition,open_items,reminders');
-      for (const [name, snap] of [['all present', full], ['reminders missing', without('reminders')], ['local_events missing', without('local_events')], ['open_items missing', without('open_items')], ['nutrition missing', without('nutrition')], ['all missing', without(...DATA_ONLY)], ['an older snapshot', thin]]) {
+      check('CA1, AT1, HV1, DN1: the registry marks exactly the five', Object.keys(REGISTRY).filter((id) => REGISTRY[id].dataOnly).sort().join() === 'dinner,local_events,nutrition,open_items,reminders');
+      for (const [name, snap] of [['all present', full], ['reminders missing', without('reminders')], ['local_events missing', without('local_events')], ['open_items missing', without('open_items')], ['nutrition missing', without('nutrition')], ['dinner missing', without('dinner')], ['all missing', without(...DATA_ONLY)], ['an older snapshot', thin]]) {
         shellState.snapshot = snap;
         renderAll();
         check(`CA1: ${name} — no card for any, the rest in order`, idsOn().join(' ') === ORDER.join(' '), idsOn().join(' '));

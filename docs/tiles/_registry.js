@@ -43,21 +43,21 @@ export const REGISTRY = {
   // sheet as the Draft face. Position 7 (HS1; 5 from WT13 until then):
   // straight under Hunter, above Calendar.
   yeoman: { band: 'ASK', position: 7, module: './tiles/yeoman.js', title: 'Comms' },
-  // The one agenda (Calendar-Agenda-Spec CA1): it draws the next two as well,
+  // The one agenda (Calendar-Agenda-Spec CA1): it draws the next three as well,
   // and its day headers read the weather band's week.
   calendar: { band: 'DAILY', position: 10, module: './tiles/calendar.js', title: '📅 Calendar', feed: 'weather' },
   reminders: { band: 'DAILY', dataOnly: true },
   local_events: { band: 'DAILY', dataOnly: true },
+  dinner: { band: 'DAILY', dataOnly: true }, // Calendar-Dinner-Spec DN1
   // The Architect (Architect-Tile-Spec AT1): the Captain's Log brief, and the
   // open items it draws as well. Slotted in at 25 without touching a single
   // other number — which is what the tens were for (ruling, 2026-09-20).
   captains_log: { band: 'DAILY', position: 25, module: './tiles/captains_log.js', title: 'Architect' },
   open_items: { band: 'DAILY', dataOnly: true },
   // Health (Health-Vitals-Spec HV1; id still `doc`): the watch's vitals, and
-  // the fuel it draws as well, after the morning brief and before dinner.
+  // the fuel it draws as well, after the morning brief.
   doc: { band: 'DAILY', position: 27, module: './tiles/doc.js', title: 'Health' },
   nutrition: { band: 'DAILY', dataOnly: true },
-  dinner: { band: 'DAILY', position: 30, module: './tiles/dinner.js', title: 'Dinner' },
   weather: { band: 'LIVE', position: 40, module: './tiles/weather.js', title: 'Weather', feed: 'weather' },
   newsstand: { band: 'HOURLY', position: 50, module: './tiles/newsstand.js', title: '📰 Newsstand' },
   entertainment: { band: 'DAILY', position: 60, module: './tiles/entertainment.js', title: 'Entertainment' },

@@ -1,10 +1,11 @@
 /**
  * calendar — the one agenda (vault Calendar-Agenda-Spec CA1–CA17): Matt's
- * events, his reminders and the town events, on one face and one week sheet.
+ * events, his reminders and the town events, on one face and one week sheet,
+ * with each night's dinner closing its day (Calendar-Dinner-Spec DN1–DN11).
  *
- * Three lanes, three payloads. `reminders` and `local_events` keep their own
- * tiles in the snapshot (the registry marks them data-only) and are read here
- * off `ctx.snapshot`; one that fails never blanks the other two (CA15).
+ * Four lanes, four payloads. `reminders`, `local_events` and `dinner` keep
+ * their own tiles in the snapshot (the registry marks them data-only) and are
+ * read here off `ctx.snapshot`; one that fails never blanks the others (CA15).
  *
  * Rule 7 (CA16): this module does no calendar arithmetic. Every date, label
  * and count is the engine's string; a row belongs to a day when the two date
@@ -19,7 +20,7 @@ import { wxIcon } from '../lib/wx-icons.js';
 /** Agenda rows on the face, Today and Tomorrow together (CA8). Overdue is not counted. */
 const FACE_ROWS = 8;
 const FILTERS = [['all', 'All'], ['mine', 'Mine'], ['todo', 'To-do'], ['town', 'Town']];
-const LANES = { mine: 'Calendar', todo: 'Reminders', town: 'Town events' };
+const LANES = { mine: 'Calendar', todo: 'Reminders', town: 'Town events', dinner: 'Dinner plan' };
 
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const objs = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object' && !Array.isArray(x)) : []);
@@ -61,14 +62,24 @@ export function sortRows(rows) {
 /** Nearest first; a tie goes to the flagged one, then the title. */
 const byDays = (a, b) => a.days - b.days || Number(b.flagged) - Number(a.flagged) || a.title.localeCompare(b.title);
 
+/** The plan's nights by date (DN2): the engine's window, or an older snapshot's one plan week (DN7). */
+function dinners(data) {
+  const d = obj(data);
+  const nights = objs('nights' in d ? d.nights : obj(d.week).days).filter((n) => str(n.date) && str(n.meal));
+  return new Map(nights.map((n) => [str(n.date), n]));
+}
+
 /**
- * The three payloads → {days: [{date, label, rows}], overdue, later, undated}.
+ * The four payloads → {days: [{date, label, rows, dinner}], overdue, later, undated}.
+ * `dinner` is that night's entry or null: it is not a row, so nothing that
+ * sorts, caps or counts rows ever sees it (DN3).
  *
  * The calendar's own days are the window. A date only another lane has is
  * added after them, so an older two-day payload, or a calendar that failed,
- * still shows what the other two know.
+ * still shows what the others know. Dinner adds a date only when the
+ * calendar sent no days at all, and never a night already past.
  */
-export function agenda(calendar, reminders, town) {
+export function agenda(calendar, reminders, town, dinner) {
   const days = new Map();
   const at = (date, label) => {
     if (date && !days.has(date)) days.set(date, { date, label: label || shortDay(date), rows: [] });
@@ -101,13 +112,17 @@ export function agenda(calendar, reminders, town) {
     else if (days.has(r.due) || (r.days !== null && r.days <= 7)) at(r.due).rows.push(r);
     else later.push(r);
   }
+
+  const nights = dinners(dinner);
+  if (!first) for (const date of nights.keys()) if (date >= str(obj(dinner).date)) at(date);
   return {
-    days: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)).map((d) => ({ ...d, rows: sortRows(d.rows) })),
+    days: [...days.values()].sort((a, b) => a.date.localeCompare(b.date))
+      .map((d) => ({ ...d, rows: sortRows(d.rows), dinner: nights.get(d.date) || null })),
     overdue: overdue.sort(byDays), later: later.sort(byDays), undated: undated.sort(byDays),
   };
 }
 
-/** CA8: at most `max` rows across the days given. A day cut to nothing is dropped; a day that had nothing stays. */
+/** CA8: at most `max` rows across the days given. A day cut to nothing is dropped, unless it has a dinner; a day that had nothing stays. */
 export function capRows(days, max = FACE_ROWS) {
   let left = max, hidden = 0;
   const shown = [];
@@ -115,7 +130,7 @@ export function capRows(days, max = FACE_ROWS) {
     const rows = d.rows.slice(0, left);
     left -= rows.length;
     hidden += d.rows.length - rows.length;
-    if (rows.length || !d.rows.length) shown.push({ ...d, rows });
+    if (rows.length || !d.rows.length || d.dinner) shown.push({ ...d, rows });
   }
   return { days: shown, hidden };
 }
@@ -203,6 +218,23 @@ function agendaRow(row, { full = false, when = row.when } = {}) {
   return el('a', { cls: 'cal-row cal-link', attrs: { href, target: '_blank', rel: 'noopener noreferrer' }, on: { click: (e) => e.stopPropagation() } }, kids);
 }
 
+/** DN2–DN4: the night's dinner, every string as sent; the sheet adds its note. */
+function dinnerRow(n, full) {
+  const vibe = str(n.vibe) || null;
+  return el('div', { cls: 'cal-dinner' }, [
+    el('span', { cls: 'readout cal-dinner-label', text: 'DINNER' }),
+    el('span', { cls: 'cal-mark cal-dinner-food', text: str(n.emoji), attrs: { 'aria-hidden': 'true' } }),
+    el('span', { cls: 'cal-main' }, [
+      el('span', { cls: 'cal-title' }, [
+        str(n.meal),
+        n.is_new === true ? el('span', { cls: 'cal-dinner-tag', text: '✨', attrs: { title: 'New recipe', 'aria-label': 'new recipe' } }) : null,
+        str(n.vibe_emoji) ? el('span', { cls: 'cal-dinner-tag', text: str(n.vibe_emoji), attrs: { title: vibe, 'aria-label': vibe } }) : null,
+      ]),
+      full && str(n.notes) ? el('span', { cls: 'cal-note', text: str(n.notes) }) : null,
+    ]),
+  ]);
+}
+
 /** CA6: every miss, worst first, above Today. The face's one warning tone. */
 function overdueBlock(list) {
   if (!list.length) return null;
@@ -215,7 +247,7 @@ function overdueBlock(list) {
   ])));
 }
 
-/** A day: its label (tomorrow's weekday is the weather row's word), its weather, its rows. */
+/** A day: its label (tomorrow's weekday is the weather row's word), its weather, its rows, its dinner last. */
 function dayBlock(day, wx, opts = {}) {
   const weekday = day.label === 'Tomorrow' && wx ? str(wx.label) : '';
   return el('div', { cls: 'cal-day' }, [
@@ -223,7 +255,8 @@ function dayBlock(day, wx, opts = {}) {
       el('span', { cls: 'cal-day-label', text: weekday ? `${day.label} · ${weekday}` : day.label }),
       opts.noWeather ? null : wxLine(wx),
     ]),
-    ...(day.rows.length ? day.rows.map((r) => agendaRow(r, opts)) : [empty('Clear.')]),
+    ...day.rows.map((r) => agendaRow(r, opts)),
+    day.dinner ? dinnerRow(day.dinner, opts.full) : day.rows.length ? null : empty('Clear.'),
   ]);
 }
 
@@ -274,14 +307,14 @@ function sheetBody(week, lanes, wx, countdowns) {
     const pane = el('div', { cls: 'cal-pane' });
     const paint = () => {
       clear(pane);
-      const on = (lane) => filter === 'all' || filter === lane;
+      const on = (lane) => filter === 'all' || filter === (lane === 'dinner' ? 'mine' : lane); // DN4: dinner is his
       const notes = Object.keys(LANES).filter((l) => on(l) && lanes[l].state !== 'ok').map((l) => el('span', { cls: 'cal-lane' }, [
         warnMark(l, lanes[l].reason), lanes[l].state === 'gone' ? ` ${LANES[l]} unavailable` : null,
       ]));
       if (notes.length) pane.appendChild(el('p', { cls: 'cal-notes' }, notes));
       const miss = on('todo') ? overdueBlock(week.overdue) : null;
       if (miss) pane.appendChild(miss);
-      for (const d of week.days) pane.appendChild(dayBlock({ ...d, rows: d.rows.filter((r) => on(r.lane)) }, wx.get(d.date), { full: true }));
+      for (const d of week.days) pane.appendChild(dayBlock({ ...d, rows: d.rows.filter((r) => on(r.lane)), dinner: on('dinner') ? d.dinner : null }, wx.get(d.date), { full: true }));
       if (filter === 'todo') {
         for (const [label, list] of [['Later', week.later], ['No date', week.undated]]) {
           if (!list.length) continue;
@@ -332,7 +365,7 @@ function startClock(paint) {
 
 export function render(root, tile, ctx) {
   const tiles = obj(obj(ctx && ctx.snapshot).tiles);
-  const lanes = { mine: laneState(tile), todo: laneState(tiles.reminders), town: laneState(tiles.local_events) };
+  const lanes = { mine: laneState(tile), todo: laneState(tiles.reminders), town: laneState(tiles.local_events), dinner: laneState(tiles.dinner) };
   if (Object.values(lanes).every((l) => l.state === 'gone')) {
     genericCard(root, tile || {}); // rule 9
     return undefined;
@@ -340,9 +373,9 @@ export function render(root, tile, ctx) {
 
   // Every feed down still leaves the engine's own words: the day, the countdowns.
   const data = obj(obj(tile).data);
-  const week = agenda(data, lanes.todo.data, lanes.town.data);
+  const week = agenda(data, lanes.todo.data, lanes.town.data, lanes.dinner.data);
   // A day nobody could read is not a clear one.
-  if (lanes.mine.state === 'gone') week.days = week.days.filter((d) => d.rows.length);
+  if (lanes.mine.state === 'gone') week.days = week.days.filter((d) => d.rows.length || d.dinner);
   const wx = weatherDays(ctx);
   const today = obj(data.today);
   const openPanel = ctx && ctx.actions && typeof ctx.actions.openPanel === 'function' ? ctx.actions.openPanel : null;
@@ -367,7 +400,7 @@ export function render(root, tile, ctx) {
         cls: 'cal-later', text: `LATER · ${later}`, attrs: { type: 'button' },
         on: { click: (e) => { e.stopPropagation(); if (openPanel) open('todo'); } },
       }) : null,
-      ...['todo', 'town'].filter((l) => lanes[l].state !== 'ok').map((l) => warnMark(l, lanes[l].reason)),
+      ...['todo', 'town', 'dinner'].filter((l) => lanes[l].state !== 'ok').map((l) => warnMark(l, lanes[l].reason)),
       el('span', { cls: 'cal-full', text: 'FULL WEEK ›' }),
     ]),
   ]);

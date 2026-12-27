@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * The Helm — the one agenda (vault Calendar-Agenda-Spec, CA1–CA17). Node, zero
- * deps, no network. Every event, reminder and place here is invented.
+ * The Helm — the one agenda (vault Calendar-Agenda-Spec, CA1–CA17, and
+ * Calendar-Dinner-Spec, DN1–DN11). Node, zero deps, no network. Every event,
+ * reminder, meal and place here is invented.
  *
  *   node tools/test-calendar.js
  *
@@ -42,6 +43,8 @@ const todo = (title, due, days, x = {}) => ({ title, list: 'Shop', due, due_time
 const rems = (...items) => ({ count: items.length, overdue: 0, due_soon: 0, source: 'test', items });
 const te = (title, x = {}) => ({ time: '06:00 PM - 09:00 PM', time_ct: '18:00', title, venue: 'The Green', link: `https://example.com/${encodeURIComponent(title)}`, source: 'Visit Nowhere', blurb: `blurb for ${title}`, multi_day: false, ...x });
 const town = (byDay) => ({ days: Object.entries(byDay).map(([i, events]) => ({ date: D[i], label: LABELS[i], events })), errors: [] });
+const night = (i, meal, x = {}) => ({ date: D[i], day: 'Xyz', meal, emoji: '🍝', vibe: 'Quick', vibe_emoji: '⚡', is_new: false, notes: '', ...x });
+const plan = (nights, x = {}) => ({ date: D[0], meal: null, notes: 'TILE NOTE', verdict: 'HIT', week: { label: 'WEEK LABEL', status: 'proposed', days: [] }, nights, ...x });
 const T = (data, status = 'ok', error = null) => ({ band: 'DAILY', status, error, data });
 const click = (n) => { const e = { stopped: false, stopPropagation() { this.stopped = true; } }; (n.listeners.click || []).forEach((f) => f(e)); return e; };
 
@@ -50,11 +53,12 @@ const click = (n) => { const e = { stopped: false, stopPropagation() { this.stop
   const { sortRows, agenda, capRows, nextUp } = mod;
 
   /** Render one board card; its teardown is run at once unless asked for. */
-  function draw({ c = T(cal()), r = T(rems()), t = T(town({})), weather = null, wxTile = null, keep = false } = {}) {
+  function draw({ c = T(cal()), r = T(rems()), t = T(town({})), n = T(plan([])), weather = null, wxTile = null, keep = false } = {}) {
     const face = new El('div'), readout = new El('span'), panels = [];
     const tiles = { calendar: c };
     if (r) tiles.reminders = r;
     if (t) tiles.local_events = t;
+    if (n) tiles.dinner = n;
     if (wxTile) tiles.weather = T(wxTile);
     const down = mod.render(face, c, { id: 'calendar', title: '📅 Calendar', readout, snapshot: { tiles }, weather, pending: [],
       actions: { openPanel: (title, build) => { const body = new El('div'); build(body); panels.push({ title, body }); } } });
@@ -306,8 +310,87 @@ const click = (n) => { const e = { stopped: false, stopPropagation() { this.stop
     check('  and no day is called clear that nobody read', count(noCal.face, '.empty') === 0);
     const kept = draw({ c: T(cal([], { countdowns: { face: [{ kind: 'off', name: 'A', emoji: '', date: D[1], days_out: 1 }], all: [] } }), 'error', 'feeds down'), r, t });
     check('  an error that still carries the engine\'s own words prints them', /Saturday/.test(txt(kept.face)) && count(kept.face, '.cal-chip') === 1);
-    const allGone = draw({ c: T(null, 'error', 'x'), r: T(null, 'error', 'y'), t: null });
-    check('all three gone is the rule-9 card and nothing else', count(allGone.face, '.cal-face') === 0 && allGone.face.childNodes.length > 0);
+    const allGone = draw({ c: T(null, 'error', 'x'), r: T(null, 'error', 'y'), t: null, n: null });
+    check('every lane gone is the rule-9 card and nothing else', count(allGone.face, '.cal-face') === 0 && allGone.face.childNodes.length > 0);
+  }
+
+  // ------------------------------------------------------- DN1–DN9: the dinners
+  console.log('\nDN — each day closes with its dinner');
+  {
+    const row = (n) => n.querySelector('.cal-dinner');
+    const dayOf = (n, label) => n.querySelectorAll('.cal-day').find((x) => txt(x.querySelector('.cal-day-label')) === label);
+    const meal = (n) => txt(n.querySelector('.cal-title'));
+
+    // DN2: the row, verbatim.
+    const full = night(0, 'Mock  <b>stew</b>, No. 9', { emoji: '🥘', is_new: true, vibe: 'Hearty', vibe_emoji: '🍲', notes: 'thaw it first' });
+    const d = draw({ n: T(plan([full])) });
+    const r0 = row(d.face);
+    check('DINNER in the time column, in the readout style', txt(r0.childNodes[0]) === 'DINNER' && r0.childNodes[0].classList.contains('readout'));
+    check('emoji, meal, new mark, vibe emoji, each as sent and in that order', txt(r0) === 'DINNER🥘Mock  <b>stew</b>, No. 9✨🍲', txt(r0));
+    check('markup in a meal is text', count(r0, 'b') === 0);
+    check('the two marks are labelled', texts(r0, '.cal-dinner-tag').join('') === '✨🍲' && r0.querySelectorAll('.cal-dinner-tag').map((x) => x.getAttribute('aria-label')).join() === 'new recipe,Hearty');
+    check('the new mark only on is_new === true', [false, undefined, null, 'yes', 1].every((is_new) => !/✨/.test(txt(row(draw({ n: T(plan([night(0, 'Plain', { is_new })])) }).face)))));
+    check('a missing emoji, vibe or vibe emoji draws the rest', txt(row(draw({ n: T(plan([{ date: D[0], meal: 'Bare' }])) }).face)) === 'DINNERBare');
+    check('a null or empty meal draws no row', [null, '', '  ', undefined, {}].every((m) => count(draw({ n: T(plan([night(0, m)])) }).face, '.cal-dinner') === 0));
+    check('nothing of the old card is printed: notes, verdict, week label, status', !/TILE NOTE|HIT|WEEK LABEL|proposed|Xyz|thaw/.test(txt(d.face)) && !/TILE NOTE|HIT|WEEK LABEL|proposed|Xyz/.test(txt(d.tap())));
+
+    // DN3: its place.
+    const busy = Array.from({ length: 9 }, (_, i) => ev(D[0], `1${i}:00`, `Busy ${i}`));
+    const last = draw({ c: T(cal([ev(D[0], '18:00', 'Evening')])), r: T(rems(todo('Untimed', D[0], 0))), n: T(plan([night(0, 'Tonight')])) });
+    const kids = dayOf(last.face, 'Today').childNodes;
+    check('last in its day, after an untimed reminder', kids[kids.length - 1].classList.contains('cal-dinner') && /Untimed/.test(txt(kids[kids.length - 2])));
+    const over = draw({ c: T(cal(busy)), n: T(plan([night(0, 'Tonight')])) });
+    check('nine rows and a dinner: eight, the dinner, +1 more', count(over.face, '.cal-row') === 8 && meal(row(over.face)) === 'Tonight⚡' && txt(over.face.querySelector('.cal-more')) === '+1 more');
+    const cut = draw({ c: T(cal([...busy, ev(D[1], '09:00', 'Cut')])), n: T(plan([night(1, 'Tomorrow night')])) });
+    check('a tomorrow the cap emptied keeps its dinner, and its rows are counted', /Tomorrow night/.test(txt(dayOf(cut.face, 'Tomorrow'))) && !/Cut/.test(txt(cut.face)) && txt(cut.face.querySelector('.cal-more')) === '+2 more');
+    check('a day with only a dinner is the dinner alone, not Clear', (() => { const x = dayOf(d.face, 'Today'); return x.childNodes.length === 2 && count(x, '.empty') === 0; })());
+
+    // DN4: face and sheet. DN5: no night, no row.
+    const wk = [night(0, 'M0', { notes: 'note 0' }), night(1, 'M1', { notes: 'note 1' }), night(2, 'M2'), night(5, 'M5', { notes: 'note 5' }), night(7, 'M7', { notes: 'note 7' })];
+    const w = draw({ c: T(cal([ev(D[0], '08:00', 'Mine one')])), r: T(rems(todo('Todo one', D[0], 0))), t: T(town({ 0: [te('Town one')] })), n: T(plan(wk)) });
+    check('the face draws two days at most, and no notes', w.face.querySelectorAll('.cal-dinner').map(meal).join() === 'M0⚡,M1⚡' && !/note \d/.test(txt(w.face)), w.face.querySelectorAll('.cal-dinner').map(meal).join());
+    const sheet = w.tap();
+    check('the sheet draws every night in the window, each on its day', sheet.querySelectorAll('.cal-day').map((x) => (row(x) ? meal(row(x)) : '-')).join() === 'M0⚡,M1⚡,M2⚡,-,-,M5⚡,-,M7⚡');
+    check('with its note under it, and none where there is none', sheet.querySelectorAll('.cal-dinner').map((x) => texts(x, '.cal-note').join()).join('|') === 'note 0|note 1||note 5|note 7');
+    check('a day with no night has no placeholder', txt(dayOf(sheet, LABELS[3])) === `${LABELS[3]}Clear.`, txt(dayOf(sheet, LABELS[3])));
+    const shown = (f) => { click(filterOf(sheet, f)); return count(sheet, '.cal-dinner'); };
+    check('All and Mine show them, To-do and Town do not', ['Mine', 'To-do', 'Town', 'All'].map(shown).join() === '5,0,0,5');
+
+    // DN7: an older snapshot.
+    const { nights, ...older } = plan([], { week: { days: [night(0, 'Old tonight'), night(1, 'Old tomorrow')] } });
+    check('no nights key: the same match against week.days', draw({ n: T(older) }).face.querySelectorAll('.cal-dinner').map(meal).join() === 'Old tonight⚡,Old tomorrow⚡');
+    check('an empty nights is the engine\'s word, not a missing key', count(draw({ n: T({ ...older, nights: [] }) }).face, '.cal-dinner') === 0);
+
+    // DN8: the lane.
+    const c = T(cal([ev(D[0], '08:00', 'Mine one')])), r = T(rems(todo('Todo one', D[0], 0))), t = T(town({ 0: [te('Town one')] }));
+    const three = (n) => ['Mine one', 'Todo one', 'Town one'].every((x) => txt(n).includes(x));
+    const warns = (n) => n.querySelectorAll('.cal-warn').map((x) => x.getAttribute('title')).join();
+    const st = draw({ c, r, t, n: T(plan([night(0, 'Kept')]), 'stale', 'invented plan is old') });
+    check('stale: its rows, the ⚠︎ with its error, nothing called unavailable', three(st.face) && /Kept/.test(txt(st.face)) && warns(st.face) === 'invented plan is old' && !/unavailable/.test(txt(st.tap())));
+    for (const [name, n] of [['error', T(plan([night(0, 'Hidden')]), 'error', 'x')], ['null data', T(null)], ['absent', null]]) {
+      const g = draw({ c, r, t, n });
+      const s = g.tap();
+      check(`${name}: no rows, the ⚠︎ alone on the face, the other lanes whole`, three(g.face) && count(g.face, '.cal-dinner') === 0 && g.face.querySelectorAll('.cal-warn').length === 1 && !/unavailable/.test(txt(g.face)));
+      const says = (f) => { click(filterOf(s, f)); return /Dinner plan unavailable/.test(txt(s)) ? 1 : 0; };
+      check('  and the sheet says so on All and Mine only', ['All', 'Mine', 'To-do', 'Town'].map(says).join('') === '1100');
+    }
+    const alone = draw({ c: T(null, 'error', 'x'), r: null, t: null, n: T(plan([night(0, 'Tonight'), night(2, 'Monday')])) });
+    check('the calendar and the other lanes gone: the dinners still draw, no error card', texts(alone.face, '.cal-quiet').join() === 'Calendar unavailable' && alone.face.querySelectorAll('.cal-dinner').map(meal).join() === 'Tonight⚡,Monday⚡');
+    const past = draw({ c: T(null, 'error', 'x'), n: T({ date: D[2], week: { days: [night(0, 'Eaten'), night(2, 'Due')] } }) });
+    check('and never a night already past', past.face.querySelectorAll('.cal-dinner').map(meal).join() === 'Due⚡');
+
+    // Hostile shapes.
+    const bad = [null, 'x', 7, {}, [null, 3, 'x', [], {}], [{ meal: 'No date' }], [night(0, 'Nowhere', { date: '2031-01-01' })], [{ date: {}, meal: [] }]];
+    let threw = null;
+    for (const x of bad) for (const y of [plan(x), { week: x }, { week: { days: x } }, x]) {
+      try { const g = draw({ c, r, t, n: T(y) }); if (!three(g.face) || count(g.tap(), '.cal-dinner') || /undefined|\[object|Nowhere|No date/.test(txt(g.face))) throw new Error(JSON.stringify(y)); } catch (e) { threw = threw || e; }
+    }
+    check('hostile nights draw nothing, throw nothing, and leave the day alone', !threw, threw && threw.stack);
+    check('a good night beside a bad one still draws', meal(row(draw({ n: T(plan([null, {}, night(0, 'Good')])) }).face)) === 'Good⚡');
+
+    // DN9: read-only.
+    const quietTree = (n) => !Object.keys(n.listeners || {}).length && !['BUTTON', 'A', 'INPUT'].includes(n.tagName) && (n.childNodes || []).every(quietTree);
+    check('no listener, button, link or input on a dinner row', quietTree(r0) && quietTree(row(sheet)));
   }
 
   // ------------------------------------------------------------ hostile and older
@@ -325,17 +408,23 @@ const click = (n) => { const e = { stopped: false, stopPropagation() { this.stop
     check('markup in a title is text', /<b>bold<\/b>/.test(txt(markup.face)) && count(markup.face, 'b') === 0);
 
     const old = { days: [{ date: D[0], events: [{ time_ct: '08:30', title: 'Old shape', cal: 'wss' }] }, { date: D[1], events: [] }] };
-    const o = draw({ c: T(old), r: null, t: null });
+    const o = draw({ c: T(old), r: null, t: null, n: null });
     check('a bare two-day payload still draws', /Old shape/.test(txt(o.face)) && count(o.face, '.cal-day') === 2 && count(o.face, '.cal-chip') === 0 && o.readout.childNodes.length === 0);
 
     const mock = (flag) => JSON.parse(execFileSync('node', [path.join(__dirname, 'make-mock-data.js'), ...(flag ? [flag] : [])], { maxBuffer: 1 << 26 })).tiles;
-    const drawMock = (m) => draw({ c: m.calendar, r: m.reminders, t: m.local_events, wxTile: m.weather.data });
+    const drawMock = (m) => draw({ c: m.calendar, r: m.reminders, t: m.local_events, n: m.dinner, wxTile: m.weather.data });
     const m = mock();
     check('mock: eight days, start_utc on every timed event, the moon, three chips', m.calendar.data.days.length === 8 && m.calendar.data.days.flatMap((d) => d.events).every((e) => e.all_day || /Z$/.test(e.start_utc)) && !!m.calendar.data.moon.phase && m.calendar.data.countdowns.face.length === 3);
     check('mock: every town event carries time_ct', m.local_events.data.days.flatMap((d) => d.events).every((e) => 'time_ct' in e));
     const f = drawMock(m).face;
     check('mock: a busy day in all three lanes, with a miss', count(f, '.cal-row') === 8 && count(f, '.cal-overdue') === 1 && count(f, '.cal-bar') > 0 && count(f, '.cal-link') > 0);
     check('mock: --cal-old and --cal-trip-now draw', count(drawMock(mock('--cal-old')).face, '.cal-row') > 0 && /Day 3 of 7/.test(txt(drawMock(mock('--cal-trip-now')).face)));
+    const nightsOf = (n) => n.querySelectorAll('.cal-dinner').length;
+    const wkSheet = drawMock(m).tap();
+    check('mock: a new meal tonight, and a week over two plans with a gap between them', nightsOf(f) === 2 && /✨/.test(txt(f.querySelector('.cal-dinner'))) && wkSheet.querySelectorAll('.cal-day').slice(0, 8).map((x) => (nightsOf(x) ? 1 : 0)).join('') === '11100111');
+    const face = (k) => drawMock(mock(`--cal-${k}`)).face;
+    const wkend = face('dinner-weekend').querySelectorAll('.cal-day');
+    check('mock: the dinner faces', nightsOf(wkend[0]) === 0 && nightsOf(wkend[1]) === 1 && nightsOf(face('dinner-old')) === 2 && nightsOf(face('dinner-stale')) === 2 && nightsOf(face('dinner-gone')) === 0 && count(face('empty'), '.cal-row') === 0 && nightsOf(face('empty')) === 2);
   }
 
   // ------------------------------------------------------------------ source scans
@@ -348,8 +437,9 @@ const click = (n) => { const e = { stopped: false, stopPropagation() { this.stop
     check('CA16: one clock', (SRC.match(/Date\.now/g) || []).length === 1 && (SRC.match(/setInterval/g) || []).length === 1);
     check('CA9: no fetch and no NWS', !/fetch|nws|weather\.gov/i.test(SRC));
     check('rule 10: no markup', !/innerHTML|outerHTML|insertAdjacentHTML/.test(SRC));
+    check('DN9: no food or vibe emoji: the marks it draws, and nothing else', [...new Set(SRC.match(/\p{Extended_Pictographic}/gu))].sort().join('') === ['📍', '⚑', '⚠', '✈', '✨'].sort().join(''), [...new Set(SRC.match(/\p{Extended_Pictographic}/gu))].join(' '));
     check('it stores nothing and files nothing', !/localStorage|submitEvent/.test(SRC));
-    check('the two retired modules are gone and nothing imports them', !['reminders', 'local_events'].some((x) => fs.existsSync(path.join(root, 'docs', 'tiles', `${x}.js`)) || new RegExp(`tiles/${x}\\.js`).test(read('docs', 'sw.js') + read('docs', 'app.js') + read('docs', 'tiles', '_registry.js'))));
+    check('the retired modules are gone and nothing imports them', !['reminders', 'local_events', 'dinner'].some((x) => fs.existsSync(path.join(root, 'docs', 'tiles', `${x}.js`)) || new RegExp(`tiles/${x}\\.js`).test(read('docs', 'sw.js') + read('docs', 'app.js') + read('docs', 'tiles', '_registry.js'))));
 
     const css = read('docs', 'style.css').replace(/\/\*[\s\S]*?\*\//g, '');
     const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((x) => ({ sel: x[1].trim(), body: x[2] }));
@@ -359,7 +449,9 @@ const click = (n) => { const e = { stopped: false, stopPropagation() { this.stop
     check('tokens only', mine.length > 20 && !mine.some((x) => /#[0-9a-f]{3,8}\b|rgba?\(/i.test(x.body)));
     check('CA6: the warning tone is the overdue block\'s alone', mine.filter((x) => /--warn/.test(x.body)).every((x) => /^\.cal-(overdue|late)\b/.test(x.sel)), mine.filter((x) => /--warn/.test(x.body)).map((x) => x.sel).join(' | '));
     check('K7: no tone on a chip', !mine.some((x) => /\.cal-(chip|count)/.test(x.sel) && /--(warn|bad|good|info|brass)/.test(x.body)));
-    check('the retired blocks are gone', !/\.rem-|\.lc-/.test(css));
+    check('DN3: the dashed line only under another row', rules.some((x) => x.sel === '.cal-row + .cal-dinner' && x.body.trim() === 'border-top: 1px dashed var(--line);') && !mine.some((x) => /dashed/.test(x.body) && x.sel !== '.cal-row + .cal-dinner'));
+    check('DN11: the accent is the DINNER label\'s alone', mine.filter((x) => /--brass/.test(x.body) && !/focus-visible/.test(x.sel)).map((x) => x.sel).join() === '.cal-dinner-label');
+    check('the retired blocks are gone', !/\.rem-|\.lc-|\.dinner-/.test(css));
   }
 
   console.log(`\n${pass} passed, ${failures.length} failed`);
