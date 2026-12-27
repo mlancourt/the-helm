@@ -104,7 +104,7 @@ function screenPosts(data) {
   for (const show of items(data.watching)) {
     const last = obj(show.last);
     if (!last || !last.air_date) continue; // nothing has aired, so nothing arrived
-    add('watching', last.air_date, { url: str(show.link), title: episodeText(last), source: str(show.title), tag: 'SCREEN' });
+    add('watching', str(last.aired_at) || last.air_date, { url: str(show.link), title: episodeText(last), source: str(show.title), tag: 'SCREEN' });
   }
   // The two lists have no url and a title that never changes, so their stamp is the key.
   const list = (face, title, source, tag) => {

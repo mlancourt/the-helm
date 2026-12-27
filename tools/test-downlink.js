@@ -250,6 +250,7 @@ const SIX = () => [story('a', 10), story('b', 20), story('c', 30), story('d', 40
     const meta = (t) => [txt(v.post(s, t).querySelector('.dl-source')), txt(v.post(s, t).querySelector('.dl-tag'))].join('|');
     check('a podcast: its show, PODCAST', meta('An invented episode') === 'Mock Fork|PODCAST');
     check('an aired episode: its show, SCREEN, its date from its parts', meta('S3E3 · Carbon Copy') === 'The Quiet Ledger|SCREEN' && txt(v.post(s, 'S3E3 · Carbon Copy').querySelector('.dl-age')) === 'Sun Mar 1');
+    check('an aired episode takes the engine instant when it sends one (DL9 v1.2)', read('docs', 'tiles', 'newsstand.js').includes('str(last.aired_at) || last.air_date'));
     check('an offsetless stamp sorts last and is never unseen', !dots(s).includes('S3E3 · Carbon Copy') && dots(s).length === 9, dots(s).join('|'));
     check('a show with nothing aired is not a post', !/Bell Foundry/.test(txt(s)));
     check('release_date is never an arrival', !/Last Ride/.test(txt(s)));
