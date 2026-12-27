@@ -13,9 +13,9 @@
  * filter, or one this page cannot read, keeps everything (rule 9: the page
  * never throws on config, and an unreadable rule must not empty a slate).
  *
- * It runs in the band, once, where the board is assembled — so the button
+ * It runs in the band, once, where the board is assembled — so the chip
  * count, the sheet and the cadence all see the same games — and again on the
- * Tomorrow sheet after its own date filter. The TICKET path (bets_live) never
+ * a day's sheet after its own date filter. The TICKET path (bets_live) never
  * goes through here: a ticket names a game by id, and a filter there could
  * only break one.
  *

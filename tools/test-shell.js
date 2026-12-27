@@ -386,7 +386,7 @@ console.log('\nsubhead never contains me.name');
   check('every url() in style.css is inline data', urls.every((u) => u.startsWith('data:')), urls.filter((u) => !u.startsWith('data:')).join(', '));
 
   const faces = [...CSS.matchAll(/@font-face\s*\{([\s\S]*?)\}/g)].map((m) => m[1]);
-  // Two faces since v1.69.0 (Matt, 2026-12-26): the wordmark's, and the console face of the seven bracketed cards.
+  // Two faces since v1.69.0 (Matt, 2026-12-26): the wordmark's, and the console face of the eight bracketed cards.
   check('there are exactly two @font-face rules', faces.length === 2, `found ${faces.length}`);
   check('they are Helm Display and Helm Console', /'Helm Display'/.test(faces[0] || '') && /'Helm Console'/.test(faces[1] || ''));
   const blobs = [...CSS.matchAll(/base64,([A-Za-z0-9+/=]+)\)/g)].map((m) => Buffer.from(m[1], 'base64'));
@@ -402,7 +402,7 @@ console.log('\nsubhead never contains me.name');
   const missing = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ·,.'’-–/()&"].filter((ch) => !woff2Chars(blobs[1]).has(ch.codePointAt(0)));
   check('the console face holds every character a title can print', missing.length === 0, missing.join(''));
   check('the wordmark names a system fallback after it', /\.wordmark\s*\{[\s\S]*?font-family:[^;]*sans-serif/.test(CSS));
-  // The seven bracketed titles — Calendar, Architect, Health, Hunter, Downlink, Weather and Comms — wear the console face, and still name a
+  // The eight bracketed titles — Central Wagering, Calendar, Architect, Health, Hunter, Downlink, Weather and Comms — wear the console face, and still name a
   // system fallback, so a corrupt blob leaves the title readable.
   check(
     "the Calendar, Architect, Health, Hunter, Downlink, Weather and Comms titles are set in 'Helm Console' with a sans-serif fallback",
@@ -451,7 +451,7 @@ console.log('\nsubhead never contains me.name');
 
     const ORDER = [
       'hunter', 'yeoman', 'calendar', 'captains_log', 'doc', 'weather', 'newsstand',
-      'today_games', 'bets_live', 'bets_ledger',
+      'bets_live',
       'cards', 'purser_due', 'wss_tape', 'wss_traffic', 'wss_ap', 'wss_invoices', 'wss_gm', 'ship_status',
     ];
 
@@ -683,14 +683,14 @@ console.log('\nsubhead never contains me.name');
     {
       // CA1: reminders and local_events are data the calendar draws, and AT1:
       // open_items is data the Architect's card draws, HV1: nutrition is
-      // data the Health card draws, DN1: dinner is the calendar's too. No card of
+      // data the Health card draws, CW1: today_games and bets_ledger Central Wagering's, DN1: dinner is the calendar's too. No card of
       // any kind — not a generic one, not a grey "missing" one — in any snapshot.
-      const DATA_ONLY = ['reminders', 'local_events', 'open_items', 'nutrition', 'dinner', 'entertainment'];
+      const DATA_ONLY = ['reminders', 'local_events', 'open_items', 'nutrition', 'dinner', 'entertainment', 'today_games', 'bets_ledger'];
       const idsOn = () => boardEl.querySelectorAll('.grid')[0].childNodes.map((c) => c.getAttribute('data-tile'));
       const full = fullSnapshot();
       const without = (...ids) => ({ ...full, tiles: Object.fromEntries(Object.entries(full.tiles).filter(([id]) => !ids.includes(id))) });
-      check('CA1, AT1, HV1, DN1, DL1: the registry marks exactly the six', Object.keys(REGISTRY).filter((id) => REGISTRY[id].dataOnly).sort().join() === 'dinner,entertainment,local_events,nutrition,open_items,reminders');
-      for (const [name, snap] of [['all present', full], ['reminders missing', without('reminders')], ['local_events missing', without('local_events')], ['open_items missing', without('open_items')], ['nutrition missing', without('nutrition')], ['dinner missing', without('dinner')], ['entertainment missing', without('entertainment')], ['all missing', without(...DATA_ONLY)], ['an older snapshot', thin]]) {
+      check('CA1, AT1, HV1, DN1, DL1, CW1: the registry marks exactly the eight', Object.keys(REGISTRY).filter((id) => REGISTRY[id].dataOnly).sort().join() === 'bets_ledger,dinner,entertainment,local_events,nutrition,open_items,reminders,today_games');
+      for (const [name, snap] of [['all present', full], ['reminders missing', without('reminders')], ['local_events missing', without('local_events')], ['open_items missing', without('open_items')], ['nutrition missing', without('nutrition')], ['dinner missing', without('dinner')], ['entertainment missing', without('entertainment')], ['today_games missing', without('today_games')], ['bets_ledger missing', without('bets_ledger')], ['all missing', without(...DATA_ONLY)], ['an older snapshot', thin]]) {
         shellState.snapshot = snap;
         renderAll();
         check(`CA1: ${name} — no card for any, the rest in order`, idsOn().join(' ') === ORDER.join(' '), idsOn().join(' '));

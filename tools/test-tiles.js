@@ -781,29 +781,34 @@ async function main() {
     check('the module is builders only: no card, no storage', !/export function render|localStorage|ent-btn|ent-new-mark/.test(ENT_SRC));
   }
 
-  // -- today_games: the league menu and its slate ----------------------------
+  // -- today_games: the board's chips, slates and strip ----------------------
   //
   // This tile renders almost nothing from the snapshot: the payload says WHICH
   // leagues, and every game comes from ESPN via ctx.live.today. So the games
   // below are the committed fake slate (tools/mock-espn.js) put through the
   // REAL normalizer — which means these assertions cover espn.js's broadcast
   // merge as well as the tile.
-  console.log('\ntoday_games — the league menu');
-  const tg = mods.get('today_games');
+  //
+  // Since v1.75.0 (CW1) the board is on Central Wagering: `tg.render` below
+  // draws that card with `tile` as its `today_games` payload.
+  console.log('\ntoday_games — the league chips');
+  const tg = {
+    ...(await import('../docs/tiles/today_games.js')),
+    render: (root, tile, ctx) => {
+      const tiles = { bets_live: { data: { tickets: [] } }, ...ctx.snapshot?.tiles, today_games: tile };
+      return mods.get('bets_live').render(root, tiles.bets_live, { ...ctx, id: 'bets_live', snapshot: { tiles } });
+    },
+  };
   if (tg) {
     check('mke_board is gone from the registry', !/mke_board/.test(REGISTRY_SRC));
-    // The title, not the number: the board is one flat grid in Matt's order
-    // now (ruling 2026-09-20) and that order is asserted whole in
-    // tools/test-shell.js. Two places freezing the same position is how a
-    // reshuffle turns into three test edits and no thinking.
-    check("today_games is registered as Today's Games", /today_games:[^\n]*title: "Today's Games"/.test(REGISTRY_SRC));
+    check('CW1: today_games is data only', /today_games:\s*\{\s*band:\s*'LIVE',\s*dataOnly:\s*true\s*\}/.test(REGISTRY_SRC));
     check('and its module file is gone', !fs.existsSync(path.join(__dirname, '..', 'docs', 'tiles', 'mke_board.js')));
 
     const { normalizeEvent } = await import('../docs/live/espn.js');
     const { slate, todayGamesPayload } = require('./mock-espn.js');
 
     // FIXED dates, so kick times and the sheet headers are deterministic.
-    // NEXT_CT is the engine's `date_next_ct`; AFTER_CT is the day the mock
+    // NEXT_CT is the first of the engine's `days_ahead`; AFTER_CT is the day the mock
     // hangs its out-of-range event on, which the filter must drop.
     const DATE_CT = '2026-09-17';
     const NEXT_CT = '2026-09-18';
@@ -832,12 +837,11 @@ async function main() {
     });
 
     const ALL = ['baseball/mlb', 'soccer/usa.1', 'soccer/eng.1', 'soccer/esp.1'];
-    const tgBtns = (root) => root.querySelectorAll('.tg-btn');
-    const tgLabels = (root) => tgBtns(root).map((b) => b.querySelector('.tg-btn-label').textContent);
-    const chipText = (btn) => {
-      const c = btn.querySelector('.tg-count') || btn.querySelector('.tg-idle');
-      return c ? c.textContent : '';
-    };
+    const tgBtns = (root) => root.querySelectorAll('.wager-chip');
+    const LABELS = FULL_PAYLOAD.leagues.map((l) => l.label);
+    const tgLabels = (root) => tgBtns(root).map((b) => b.childNodes.map((n) => n.textContent).find((t) => LABELS.includes(t)));
+    const chipText = (btn) => btn.querySelector('.wager-count')?.textContent || '';
+    const dayBtns = (root) => root.querySelectorAll('.wager-day');
 
     const panel = fakePanel();
     const root = new El('div');
@@ -847,30 +851,14 @@ async function main() {
       live: liveFor(ALL),
     });
 
-    check(
-      'one button per league, in payload order',
-      tgLabels(root).join('|') === 'MLB|MLS|EPL|La Liga',
-      tgLabels(root).join('|')
-    );
-    check('each button wears its emoji', countOf(root, 'tg-emoji') === 4);
-    check(
-      'the chip counts that league’s games',
-      tgBtns(root).map(chipText).join() === '3 games,2 games,no games today,2 games',
-      tgBtns(root).map(chipText).join()
-    );
+    check('CW9: a chip per league with games, in payload order', tgLabels(root).join('|') === 'MLB|MLS|La Liga', tgLabels(root).join('|'));
+    check('emoji, label, count', tgBtns(root)[2].textContent === '🇪🇸La Liga· 2', tgBtns(root)[2].textContent);
+    check('CW9: a league that answered empty draws nothing', !/EPL/.test(textOf(root)));
+    check('the count is that league’s games', tgBtns(root).map(chipText).join() === '· 3,· 2,· 2', tgBtns(root).map(chipText).join());
     // MLB has one in-progress game; MLS has one; La Liga is all final.
-    check('a live-dot only where a game is actually in progress', countOf(root, 'tg-dot') === 2);
-    check('the dot is on MLB and MLS', !!tgBtns(root)[0].querySelector('.tg-dot') && !!tgBtns(root)[1].querySelector('.tg-dot'));
-    check('not on the all-final league', !tgBtns(root)[3].querySelector('.tg-dot'));
-    check('nor on the empty one', !tgBtns(root)[2].querySelector('.tg-dot'));
-    check('an empty slate greys its button', tgBtns(root)[2].className.includes('tg-btn-none'));
-    check('a live league is tinted live', tgBtns(root)[0].className.includes('tg-btn-live'));
-    check('a league with games but none live is tinted on', tgBtns(root)[3].className.includes('tg-btn-on'));
-
-    // The board is a menu: no games on it, one faint line under it.
-    check('no game rows in the tile body', countOf(root, 'tg-game') === 0);
-    check('one faint line carries the feed time and the date', countOf(root, 'tile-foot') === 1);
-    check('and it says both', /feed 2:14 PM/.test(textOf(root)) && /Thu Sep 17/.test(textOf(root)), textOf(root));
+    check('a live dot leads the chip, only where a game is in play', tgBtns(root).map((b) => b.childNodes[0].className === 'tg-dot').join() === 'true,true,false');
+    check('no chip is flagged when every league answered', countOf(root, 'wager-warn') === 0);
+    check('no game rows on the card', countOf(root, 'tg-game') === 0);
     check('nothing on the board reads as undefined', !/undefined/.test(textOf(root)));
 
     // -- the sheet -----------------------------------------------------------
@@ -942,42 +930,43 @@ async function main() {
     check('a row WITH a listing still draws its chips', mlsRows[0].querySelectorAll('.tg-chip').length === 1);
     check('a soccer clock renders as ESPN sent it', /63'/.test(textOf(panel.last.body)));
 
-    // -- an empty slate still opens (G6) -------------------------------------
-    tap(tgBtns(root)[2]); // EPL
-    check('a league with nothing on still opens its sheet', panel.calls.length === 3);
-    check('and says which league has nothing on', /No EPL games today\./.test(textOf(panel.last.body)));
-    check('with the date still in the title', /Thu Sep 17/.test(panel.last.title));
-
     // -- before the band has run ---------------------------------------------
     const cold = new El('div');
     tg.render(cold, { band: 'LIVE', status: 'ok', data: payload }, { id: 'today_games', actions: panel.actions });
-    check('with no band yet every league says awaiting feed', countOf(cold, 'tg-idle') === 4);
-    check('and no count is invented', countOf(cold, 'tg-count') === 0);
-    check('the date is still printed from the payload', /Thu Sep 17/.test(textOf(cold)));
-    check('a cold tile never claims no games today', !/no games today/.test(textOf(cold)));
+    check('CW9: before the first pass, one awaiting feed and no chip', /awaiting feed/.test(textOf(cold)) && tgBtns(cold).length === 0);
+    check('a cold board never claims no games today', !/No games today/.test(textOf(cold)));
+    check('and still carries its strip', dayBtns(cold).length === 7);
+
+    const none = new El('div');
+    tg.render(none, { band: 'LIVE', status: 'ok', data: payload }, { id: 'today_games', actions: {}, live: { games: new Map(), today: { leagues: new Map(ALL.map((s) => [s, { games: [], ok: true }])) } } });
+    check('CW9: every league empty says so once', (textOf(none).match(/No games today\./g) || []).length === 1 && tgBtns(none).length === 0);
 
     // -- a league whose feed died --------------------------------------------
     const sick = new El('div');
     const sickPanel = fakePanel();
-    tg.render(sick, { band: 'LIVE', status: 'ok', data: payload }, {
-      id: 'today_games',
-      actions: sickPanel.actions,
-      live: liveFor(ALL, { ok: false, error: 'some feeds unavailable' }),
-    });
-    check('a partial failure is said on the board', /feed unavailable/.test(textOf(sick)));
+    const sickLive = liveFor(ALL, { error: 'some feeds unavailable' });
+    sickLive.today.leagues.get('baseball/mlb').ok = false;
+    sickLive.today.leagues.set('soccer/eng.1', { games: [], ok: false });
+    tg.render(sick, { band: 'LIVE', status: 'ok', data: payload }, { id: 'today_games', actions: sickPanel.actions, live: sickLive });
+    check('CW9: a failed league keeps its chip, even with no slate in hand', tgLabels(sick).join('|') === 'MLB|MLS|EPL|La Liga', tgLabels(sick).join('|'));
+    check('the failed ones are flagged and no other', tgBtns(sick).map((b) => countOf(b, 'wager-warn')).join() === '1,0,1,0');
+    check('a failed league with nothing in hand prints no 0', chipText(tgBtns(sick)[2]) === '' && chipText(tgBtns(sick)[0]) === '· 3');
     tap(tgBtns(sick)[0]);
-    check('and in the sheet, over the last slate it had', /feed unavailable/.test(textOf(sickPanel.last.body)));
+    check('and its sheet says so, over the last slate it had', /MLB feed unavailable/.test(textOf(sickPanel.last.body)));
     check('the last slate is still rendered', sickPanel.last.body.querySelectorAll('.tg-game').length === 3);
+    const down = new El('div');
+    tg.render(down, { band: 'LIVE', status: 'ok', data: payload }, { id: 'today_games', actions: {}, live: liveFor(ALL, { error: 'feed unavailable' }) });
+    check('a whole feed down flags every league', tgBtns(down).length === 4 && countOf(down, 'wager-warn') === 4 && !/No games today/.test(textOf(down)));
 
     // -- schema growth and hostile shapes -----------------------------------
     const grown = new El('div');
     tg.render(grown, { band: 'LIVE', status: 'ok', data: {
       date_ct: DATE_CT,
       leagues: [{ id: 'ncaaf', slug: 'football/college-football' }, { slug: '' }, { id: 'dupe', slug: 'baseball/mlb', label: 'MLB' }, { id: 'dupe2', slug: 'baseball/mlb', label: 'again' }],
-    } }, { id: 'today_games', actions: {}, live: liveFor(['baseball/mlb']) });
+    } }, { id: 'today_games', actions: {}, live: liveFor(['baseball/mlb', 'football/college-football']) });
     check('a league with no label gets one from its slug', /COLLEGE-FOOTBALL/.test(textOf(grown)));
-    check('a league with no slug is dropped', tgLabels(grown).length === 2, tgLabels(grown).join());
-    check('a slug listed twice gets one button', tgLabels(grown).filter((l) => l === 'MLB').length === 1);
+    check('a league with no slug is dropped', tgBtns(grown).length === 2, textOf(grown));
+    check('a slug listed twice gets one chip', (textOf(grown).match(/MLB/g) || []).length === 1);
     check('a league with no emoji still renders', !/undefined/.test(textOf(grown)));
 
     const noLeagues = new El('div');
@@ -986,8 +975,9 @@ async function main() {
 
     // Rule 7: a date_ct that is not a plain date renders verbatim, unparsed.
     const oddDate = new El('div');
-    tg.render(oddDate, { band: 'LIVE', status: 'ok', data: { ...payload, date_ct: '2026-9-7' } }, { id: 'today_games', actions: {}, live: liveFor(ALL) });
-    check('an off-shape date_ct is printed as text, never parsed', /2026-9-7/.test(textOf(oddDate)));
+    tg.render(oddDate, { band: 'LIVE', status: 'ok', data: { ...payload, date_ct: '2026-9-7' } }, { id: 'today_games', actions: panel.actions, live: liveFor(ALL) });
+    tap(tgBtns(oddDate)[0]);
+    check('an off-shape date_ct is printed as text, never parsed', /2026-9-7/.test(panel.last.title));
 
     // A postponed game is not "pre" — it must not show a kick time.
     const dead = JSON.parse(JSON.stringify(RAW.leagues['baseball/mlb'][2]));
@@ -1090,7 +1080,7 @@ async function main() {
       check('a game with no book has no odds row at all', mRows[1].querySelectorAll('.tg-odds').length === 0);
       check('while its neighbour does', mRows[0].querySelectorAll('.tg-odd').length === 3);
       // O8: the face is untouched.
-      check('no odds anywhere on the face', countOf(oddsRoot, 'tg-odd') === 0 && !/O\/U/.test(textOf(oddsRoot)));
+      check('no odds anywhere on the face', countOf(oddsRoot, 'tg-odd') === 0);
       // The board has no tone: a chip is never coloured by its number.
       const css = fs.readFileSync(path.join(__dirname, '..', 'docs', 'style.css'), 'utf8');
       const oddsCss = css.slice(css.indexOf('.tg-odds {'), css.indexOf('.tg-warn {'));
@@ -1276,13 +1266,12 @@ async function main() {
     }
 
 
-    // -- tomorrow (v1.1) -----------------------------------------------------
+    // -- a day ahead (CW10; it was one line to tomorrow) ----------------------
     //
-    // The same slate view pointed at `date_next_ct`, reached by one line under
-    // the grid. What is worth asserting is mostly what it does NOT do: no
-    // count on the line, no clock behind the sheet, no day arithmetic
+    // The same slate view pointed at one of `days_ahead`, reached by the strip. What is worth asserting is mostly what it does NOT do: no
+    // count on a day, no clock behind the sheet, no day arithmetic
     // anywhere, and no league heading for a league with nothing on.
-    console.log('\ntoday_games — tomorrow');
+    console.log('\ntoday_games — the day strip');
     {
       // Comments stripped: this module's prose explains at length WHY it
       // never constructs a Date and never touches the band, and a scan that
@@ -1292,16 +1281,16 @@ async function main() {
         .readFileSync(path.join(__dirname, '..', 'docs', 'tiles', 'today_games.js'), 'utf8')
         .replace(/\/\*[\s\S]*?\*\//g, '')
         .replace(/^\s*\/\/.*$/gm, '');
-      check('the source scan has something left to scan', TG_SRC.length > 3000 && /function render\(/.test(TG_SRC));
+      check('the source scan has something left to scan', TG_SRC.length > 3000 && /export function openSlate\(/.test(TG_SRC));
 
-      // (1) RULE 7 at the source. Tomorrow is the engine's answer, computed in
+      // (1) RULE 7 at the source. Every day is the engine's answer, computed in
       //     Central, and this module must not have an opinion about it.
       check('the module never constructs a Date', !/new Date\(/.test(TG_SRC));
       check('nor reaches for a calendar day on one', !/(get|set)(UTC)?(Date|Month|FullYear)\(/.test(TG_SRC));
       check('no day arithmetic of any kind', !/86400|24 \* 60|addDays|\+ 1 day/.test(TG_SRC));
       check(
         'neither date string is ever parsed',
-        !/Date\.parse\([^)]*date_(next_)?ct/.test(TG_SRC) && !/(new Date|Date\.parse)\([^)]*(dateCt|nextCt)/.test(TG_SRC)
+        !/Date\.parse\([^)]*(date_ct|dateCt|day)/.test(TG_SRC)
       );
       check(
         'the only thing it parses is an ESPN instant',
@@ -1309,53 +1298,32 @@ async function main() {
       );
       check('and it never imports the band', !/live\/band\.js/.test(TG_SRC));
 
-      // (2) the face line.
-      const tmrRoot = new El('div');
-      const tmrPanel = fakePanel();
-      tg.render(tmrRoot, { band: 'LIVE', status: 'ok', data: payload }, {
-        id: 'today_games', actions: tmrPanel.actions, live: liveFor(ALL),
-      });
-      const line = tmrRoot.querySelector('.tg-tomorrow');
-      check('a tomorrow line renders when date_next_ct is there', !!line);
-      check('and it reads the engine’s date, spelled out', line.textContent === 'Tomorrow → Fri Sep 18', line && line.textContent);
-      check('it is a button, like a league', line.tagName === 'BUTTON' && line.getAttribute('type') === 'button');
-      check('it sits under the grid and above the feed line', (() => {
-        const kids = tmrRoot.childNodes.map((n) => n.className);
-        return kids.indexOf('tg-tomorrow') === kids.findIndex((c) => /tg-menu/.test(c)) + 1;
-      })(), tmrRoot.childNodes.map((n) => n.className).join(' | '));
-      check('it carries no count', countOf(line, 'tg-count') === 0 && !/\d+ games?/.test(line.textContent));
-      check('no badge or idle chip', countOf(line, 'tg-idle') === 0);
-      check('and no live dot', countOf(line, 'tg-dot') === 0);
-      check('the line has no children at all', line.childNodes.length === 0);
+      check('CW10: `date_next_ct` is read nowhere in the page', ['app.js', 'live/band.js', 'live/espn.js', 'live/board-filter.js', 'tiles/today_games.js', 'tiles/bets_live.js', 'tiles/bets_ledger.js']
+        .every((f) => !/date_next_ct/.test(fs.readFileSync(path.join(__dirname, '..', 'docs', f), 'utf8'))));
 
-      // The same, cold: the line must not grow a count once the band has run
-      // for TODAY, because tomorrow is not on that tick.
-      const coldTmr = new El('div');
-      tg.render(coldTmr, { band: 'LIVE', status: 'ok', data: payload }, { id: 'today_games', actions: {} });
-      check('the line is the same with no band at all', coldTmr.querySelector('.tg-tomorrow').textContent === 'Tomorrow → Fri Sep 18');
-      check('still no count on it', countOf(coldTmr.querySelector('.tg-tomorrow'), 'tg-count') === 0);
+      // (2) the strip.
+      const stripRoot = new El('div');
+      tg.render(stripRoot, { band: 'LIVE', status: 'ok', data: payload }, { id: 'today_games', actions: {}, live: liveFor(ALL) });
+      const cells = dayBtns(stripRoot);
+      check('seven cells, TODAY then the six days as sent', cells.map((c) => c.textContent).join() === ['TODAY', ...payload.days_ahead.map((d) => d.day)].join() && cells.length === 7);
+      check('TODAY is the selected one', cells.map((c) => c.getAttribute('aria-pressed')).join() === 'true,false,false,false,false,false,false');
+      check('each is a button in the readout style', cells.every((c) => c.tagName === 'BUTTON' && c.classList.contains('readout')));
+      check('no count, badge or dot on a day', cells.every((c) => c.childNodes.length === 0 && !/\d/.test(c.textContent)));
+      const odd = new El('div');
+      tg.render(odd, { band: 'LIVE', status: 'ok', data: { ...payload, days_ahead: [{ date: '2026-09-18', day: 'XYZ', label: 'as sent' }] } }, { id: 'today_games', actions: {}, live: liveFor(ALL) });
+      check('a day is printed as sent, never worked out', dayBtns(odd).map((c) => c.textContent).join() === 'TODAY,XYZ');
 
-      // (3) an old snapshot: no key, no line, and the rest of the tile intact.
-      const noNext = new El('div');
-      const { date_next_ct: _drop, ...older } = payload;
-      tg.render(noNext, { band: 'LIVE', status: 'ok', data: older }, { id: 'today_games', actions: {}, live: liveFor(ALL) });
-      check('an old snapshot grows no tomorrow line', countOf(noNext, 'tg-tomorrow') === 0);
-      check('and says nothing about tomorrow', !/Tomorrow/.test(textOf(noNext)));
-      check('while the rest of the tile renders normally', countOf(noNext, 'tg-btn') === 4);
-      check('including the feed line', countOf(noNext, 'tile-foot') === 1);
-
-      // A date this page cannot turn into a `dates=` is a dead link, so it is
-      // no link — same degrade, one rung down.
-      const badNext = new El('div');
-      tg.render(badNext, { band: 'LIVE', status: 'ok', data: { ...payload, date_next_ct: '2026-9-18' } }, {
-        id: 'today_games', actions: {}, live: liveFor(ALL),
-      });
-      check('an unfetchable date_next_ct renders no line either', countOf(badNext, 'tg-tomorrow') === 0);
-      check('and the tile still renders', countOf(badNext, 'tg-btn') === 4);
+      // (3) no `days_ahead`: no strip, and the board intact.
+      const { days_ahead: _drop, ...older } = payload;
+      for (const [name, days] of [['no days_ahead', undefined], ['an empty one', []], ['a hostile one', 'x'], ['days it cannot fetch or name', [null, 5, { date: '2026-9-18', day: 'FRI' }, { date: '2026-09-18' }]]]) {
+        const rt = new El('div');
+        tg.render(rt, { band: 'LIVE', status: 'ok', data: { ...older, days_ahead: days } }, { id: 'today_games', actions: {}, live: liveFor(ALL) });
+        check(`${name}: no strip, and the chips still draw`, dayBtns(rt).length === 0 && tgBtns(rt).length === 3);
+      }
 
       // (4) the sheet. A stub that, like ESPN, ignores `dates=` entirely and
       //     hands back whatever it has — so the FILTER is what decides.
-      const NEXT = RAW.leagues_next;
+      const NEXT = RAW.days['20260918'];
       const board = (buckets, fail = new Set()) => {
         const calls = [];
         return {
@@ -1369,7 +1337,7 @@ async function main() {
       };
       const settle = () => new Promise((r) => setTimeout(r, 0));
 
-      const openTomorrow = async (buckets, fail) => {
+      const openNext = async (buckets, fail) => {
         const b = board(buckets, fail);
         const pn = fakePanel();
         const rt = new El('div');
@@ -1378,21 +1346,21 @@ async function main() {
           actions: { ...pn.actions, fetchScoreboard: b.fetchScoreboard },
           live: liveFor(ALL),
         });
-        tap(rt.querySelector('.tg-tomorrow'));
+        tap(dayBtns(rt)[1]);
         await settle();
         return { root: rt, panel: pn, board: b };
       };
 
       {
-        const { panel: pn, board: b } = await openTomorrow(NEXT);
-        check('tapping the line opens a sheet', pn.calls.length === 1);
-        check('titled Tomorrow and the date', pn.last.title === 'Tomorrow · Fri Sep 18', pn.last.title);
+        const { panel: pn, board: b } = await openNext(NEXT);
+        check('tapping a day opens a sheet', pn.calls.length === 1);
+        check('titled with the day’s label, as sent', pn.last.title === 'Fri Sep 18', pn.last.title);
         check(
           'one call per league, in payload order',
           b.calls.join() === 'baseball/mlb|20260918,soccer/usa.1|20260918,soccer/eng.1|20260918,soccer/esp.1|20260918',
           b.calls.join()
         );
-        check('every call is dated tomorrow, dashes stripped', b.calls.every((c) => c.endsWith('|20260918')));
+        check('every call is dated that day, dashes stripped', b.calls.every((c) => c.endsWith('|20260918')));
 
         const body = pn.last.body;
         const heads = body.querySelectorAll('.tg-league-head').map((n) => n.textContent);
@@ -1401,7 +1369,7 @@ async function main() {
         check('and no "no games" line of its own', !/No EPL/.test(textOf(body)));
         check('headings are in payload order, not alphabetical', heads[0].includes('MLB') && heads[2].includes('La Liga'));
 
-        // The mock's MLB bucket carries three events: two tomorrow and one
+        // The mock's MLB bucket carries three events: two on the day and one
         // the day after, which ESPN really does attach to a thin date.
         const mlbRows = body.querySelectorAll('.tg-list')[0].querySelectorAll('.tg-game');
         check('the out-of-range event is dropped', mlbRows.length === 2, `${mlbRows.length} rows`);
@@ -1413,8 +1381,8 @@ async function main() {
         );
         check('every row is a pre row showing its Central kick', mlbRows.map((r) => r.querySelector('.tg-status').textContent).join() === '1:10 PM,6:40 PM',
           mlbRows.map((r) => r.querySelector('.tg-status').textContent).join());
-        // O7: the same row builder, so tomorrow carries the board where ESPN has one.
-        check('a tomorrow game with a book wears its odds row', mlbRows[1].querySelectorAll('.tg-odd').map((n) => n.textContent).join(' | ') === 'CCN -1.5 +120 | O/U 9 -110/-110 | GCF +145 · CCN -170',
+        // O7: the same row builder, so a day ahead carries the board where ESPN has one.
+        check('a game ahead with a book wears its odds row', mlbRows[1].querySelectorAll('.tg-odd').map((n) => n.textContent).join(' | ') === 'CCN -1.5 +120 | O/U 9 -110/-110 | GCF +145 · CCN -170',
           mlbRows[1].querySelectorAll('.tg-odd').map((n) => n.textContent).join(' | '));
         check('and one without has none', mlbRows[0].querySelectorAll('.tg-odds').length === 0);
 
@@ -1424,68 +1392,69 @@ async function main() {
         check('an RSN the map claims is still his', chips[1].includes('✓ CreamCity.TV (regional, yours)'), chips[1].join());
         check("another team's feed is still not his", chips[0].join() === 'regional — not yours', chips[0].join());
 
-        // A game ESPN has not listed yet — which tomorrow is full of.
+        // A game ESPN has not listed yet — which a day ahead is full of.
         const mlsRow = body.querySelectorAll('.tg-list')[1].querySelectorAll('.tg-game')[0];
         check('a row with no broadcasts renders zero chips', mlsRow.querySelectorAll('.tg-chip').length === 0);
         check('and no empty chip row', mlsRow.querySelectorAll('.tg-watch').length === 0);
         check('it does not say TBD, or check back, or anything', !/TBD|check back|no listing/i.test(textOf(body)));
       }
 
-      // (5) nobody plays tomorrow.
+      // (5) nobody plays that day.
       {
-        const { panel: pn } = await openTomorrow({});
-        check('an all-empty tomorrow says so once', /No games tomorrow\./.test(textOf(pn.last.body)));
+        const { panel: pn } = await openNext({});
+        check('an all-empty day says so once', /No games Fri Sep 18\./.test(textOf(pn.last.body)));
         check('and draws no headings at all', countOf(pn.last.body, 'tg-league-head') === 0);
         check('nor any rows', countOf(pn.last.body, 'tg-game') === 0);
-        check('it is one line and nothing else', pn.last.body.childNodes.length === 1);
+        check('it is one line under the strip', pn.last.body.childNodes[0].childNodes.map((n) => n.childNodes.length).join() === '7,1');
       }
 
       // Everything ESPN returned was on another day: still "no games", not a
       // heading with nothing under it.
       {
-        const { panel: pn } = await openTomorrow({ 'baseball/mlb': [NEXT['baseball/mlb'][2]] });
+        const { panel: pn } = await openNext({ 'baseball/mlb': [NEXT['baseball/mlb'][2]] });
         check('a league left empty BY THE FILTER gets no heading', countOf(pn.last.body, 'tg-league-head') === 0);
-        check('and the sheet reads as empty', /No games tomorrow\./.test(textOf(pn.last.body)));
+        check('and the sheet reads as empty', /No games Fri Sep 18\./.test(textOf(pn.last.body)));
       }
 
       // (6) a league whose call died is not a league with nothing on (rule 8).
       {
-        const { panel: pn } = await openTomorrow(NEXT, new Set(['soccer/esp.1']));
+        const { panel: pn } = await openNext(NEXT, new Set(['soccer/esp.1']));
         check('a dead league says the feed is down', /La Liga feed unavailable\./.test(textOf(pn.last.body)));
         check('it does not get a heading', !/La Liga/.test(pn.last.body.querySelectorAll('.tg-league-head').map((n) => n.textContent).join()));
         check('the healthy leagues still render', countOf(pn.last.body, 'tg-league-head') === 2);
-        check('and nobody claims "no games tomorrow"', !/No games tomorrow/.test(textOf(pn.last.body)));
+        check('and nobody claims "no games"', !/No games Fri Sep 18/.test(textOf(pn.last.body)));
       }
       {
-        const { panel: pn } = await openTomorrow({}, new Set(['baseball/mlb', 'soccer/usa.1', 'soccer/eng.1', 'soccer/esp.1']));
+        const { panel: pn } = await openNext({}, new Set(['baseball/mlb', 'soccer/usa.1', 'soccer/eng.1', 'soccer/esp.1']));
         check('every league down says so four times', pn.last.body.querySelectorAll('.tg-warn').length === 4);
-        check('and never invents an empty slate', !/No games tomorrow/.test(textOf(pn.last.body)));
+        check('and never invents an empty slate', !/No games Fri Sep 18/.test(textOf(pn.last.body)));
       }
 
       // (7) NO CLOCK. The whole design rests on this.
       {
         const b = board(NEXT);
         const before = docListenerCount('visibilitychange');
+        const pn = fakePanel();
+        const rt = new El('div');
+        const stop = tg.render(rt, { band: 'LIVE', status: 'ok', data: payload }, {
+          id: 'today_games',
+          actions: { ...pn.actions, fetchScoreboard: b.fetchScoreboard },
+          live: liveFor(ALL),
+        });
+        stop(); // the card's own "graded … ago" stamp (B14)
         const spy = withTimers((t) => {
-          const pn = fakePanel();
-          const rt = new El('div');
-          tg.render(rt, { band: 'LIVE', status: 'ok', data: payload }, {
-            id: 'today_games',
-            actions: { ...pn.actions, fetchScoreboard: b.fetchScoreboard },
-            live: liveFor(ALL),
-          });
-          tap(rt.querySelector('.tg-tomorrow'));
+          tap(dayBtns(rt)[1]);
           return t;
         });
         await settle();
-        check('opening the tomorrow sheet starts no interval', spy.created === 0, `${spy.created} created`);
+        check('opening a day starts no interval', spy.created === 0, `${spy.created} created`);
         check('and leaves none alive', spy.live.size === 0);
         check('it registers no visibilitychange listener', docListenerCount('visibilitychange') === before);
         check('the module contains no timer call at all', !/setInterval|setTimeout|requestAnimationFrame/.test(TG_SRC));
       }
 
       // The today path's band state is READ, never written: the sheet must
-      // not push tomorrow's games into the map the LIVE clock is driving.
+      // not push a day's games into the map the LIVE clock is driving.
       {
         const lv = liveFor(ALL);
         const b = board(NEXT);
@@ -1496,7 +1465,7 @@ async function main() {
         tg.render(rt, { band: 'LIVE', status: 'ok', data: payload }, {
           id: 'today_games', actions: { ...pn.actions, fetchScoreboard: b.fetchScoreboard }, live: lv,
         });
-        tap(rt.querySelector('.tg-tomorrow'));
+        tap(dayBtns(rt)[1]);
         await settle();
         check('the band’s league map is untouched', lv.today.leagues.size === beforeSize);
         check('and today’s slate is exactly as it was', lv.today.leagues.get('baseball/mlb').games.length === beforeMlb);
@@ -1519,14 +1488,14 @@ async function main() {
           tg.render(rt, { band: 'LIVE', status: 'ok', data: payload }, {
             id: 'today_games', actions: pn.actions, live: liveFor(ALL),
           });
-          tap(rt.querySelector('.tg-tomorrow'));
+          tap(dayBtns(rt)[1]);
           await settle();
         } finally {
           globalThis.fetch = realFetch;
         }
         check('the real fetch path is used when ctx offers none', urls.length === 4, `${urls.length} urls`);
         check(
-          'every requested URL carries dates=date_next_ct with the dashes stripped',
+          'every requested URL carries dates= that day with the dashes stripped',
           urls.length === 4 && urls.every((u) => /[?&]dates=20260918(&|$)/.test(u)),
           urls.join(' ')
         );
@@ -1547,14 +1516,14 @@ async function main() {
           actions: { ...pn.actions, fetchScoreboard: () => held.then(() => []) },
           live: liveFor(ALL),
         });
-        tap(rt.querySelector('.tg-tomorrow'));
+        tap(dayBtns(rt)[1]);
         const body = pn.last.body;
-        check('the sheet says something while it waits', /Fetching tomorrow/.test(textOf(body)));
+        check('the sheet says something while it waits', /Fetching Fri Sep 18/.test(textOf(body)));
         check('a teardown is handed back', typeof pn.last.teardown === 'function');
         pn.close();
         release();
         await settle();
-        check('a closed sheet is never painted into', /Fetching tomorrow/.test(textOf(body)) && !/No games tomorrow/.test(textOf(body)));
+        check('a closed sheet is never painted into', /Fetching Fri Sep 18/.test(textOf(body)) && !/No games Fri Sep 18/.test(textOf(body)));
       }
 
       // (10) no panel to open: inert, never broken.
@@ -1563,19 +1532,39 @@ async function main() {
         let boom = null;
         try {
           tg.render(rt, { band: 'LIVE', status: 'ok', data: payload }, { id: 'today_games', actions: {}, live: liveFor(ALL) });
-          tap(rt.querySelector('.tg-tomorrow'));
+          tap(dayBtns(rt)[1]);
         } catch (e) { boom = e; }
-        check('a tomorrow tap with no sheet never reaches the page', !boom, boom && boom.message);
+        check('a day tap with no sheet never reaches the page', !boom, boom && boom.message);
       }
 
-      // (11) the stylesheet. The line must not be able to shout.
+      // (11) hopping between days: each asked for once per opening (CW10).
       {
-        const css = fs.readFileSync(path.join(__dirname, '..', 'docs', 'style.css'), 'utf8');
-        const from = css.indexOf('.tg-tomorrow {');
-        const to = css.indexOf('/* -- the sheet -- */');
-        const TMR_CSS = from !== -1 && to > from ? css.slice(from, to) : '';
-        check('the tomorrow line has a stylesheet block', !!TMR_CSS);
-        check('it is muted, not a tone', /--text-faint/.test(TMR_CSS) && !/--good|--warn|--bad|--info/.test(TMR_CSS));
+        const b = board(NEXT);
+        const pn = fakePanel();
+        const rt = new El('div');
+        tg.render(rt, { band: 'LIVE', status: 'ok', data: payload }, { id: 'today_games', actions: { ...pn.actions, fetchScoreboard: b.fetchScoreboard }, live: liveFor(ALL) });
+        const hop = async (n) => { tap(dayBtns(pn.last.body)[n]); await settle(); };
+        tap(dayBtns(rt)[0]);
+        check('TODAY opens the band’s slate and fetches nothing', b.calls.length === 0 && pn.last.title === 'Today · Thu Sep 17' && countOf(pn.last.body, 'tg-game') === 7, `${pn.last.title} ${countOf(pn.last.body, 'tg-game')}`);
+        check('the strip leads the sheet', pn.last.body.childNodes[0].childNodes[0].className === 'wager-days');
+        await hop(1);
+        check('a day on the sheet’s strip swaps it: title, selection, slate', pn.last.title === 'Fri Sep 18' && dayBtns(pn.last.body)[1].getAttribute('aria-pressed') === 'true' && countOf(pn.last.body, 'tg-game') === 4, String(countOf(pn.last.body, 'tg-game')));
+        await hop(2);
+        check('the next day is its own four calls', b.calls.length === 8 && b.calls.slice(4).every((c) => c.endsWith('|20260919')), b.calls.join());
+        await hop(1);
+        await hop(0);
+        await hop(2);
+        check('and hopping back asks for nothing again', b.calls.length === 8, String(b.calls.length));
+        tap(dayBtns(rt)[1]);
+        await settle();
+        check('a new opening asks again', b.calls.length === 12, String(b.calls.length));
+      }
+      {
+        const pn = fakePanel();
+        const rt = new El('div');
+        tg.render(rt, { band: 'LIVE', status: 'ok', data: payload }, { id: 'today_games', actions: pn.actions });
+        tap(dayBtns(rt)[0]);
+        check('TODAY before the first pass says awaiting feed', /awaiting feed/.test(textOf(pn.last.body)) && !/No games/.test(textOf(pn.last.body)));
       }
     }
 
@@ -1605,16 +1594,16 @@ async function main() {
         actions: { ...cPanel.actions, fetchSummary: (l, id) => { calls.push(`${l}|${id}`); return Promise.resolve({}); } },
       });
       const btns = tgBtns(cRoot);
-      check('six mock buttons — four pro + CFB + NCAAB', tgLabels(cRoot).join('|') === 'MLB|MLS|EPL|La Liga|CFB|NCAAB', tgLabels(cRoot).join('|'));
-      check('the pro chips are unchanged by the filter', btns.slice(0, 4).map(chipText).join() === '3 games,2 games,no games today,2 games', btns.slice(0, 4).map(chipText).join());
-      check('C8: CFB chip is the filtered count (2 of 3)', chipText(btns[4]) === '2 games', chipText(btns[4]));
-      check('C8: NCAAB chip is filtered + the ticket (3 of 4)', chipText(btns[5]) === '3 games', chipText(btns[5]));
-      check('CFB wears no live dot — its only live game was filtered out', !btns[4].querySelector('.tg-dot'));
-      check('NCAAB wears one — the ranked game is live', !!btns[5].querySelector('.tg-dot'));
+      check('the leagues with games — three pro + CFB + NCAAB', tgLabels(cRoot).join('|') === 'MLB|MLS|La Liga|CFB|NCAAB', tgLabels(cRoot).join('|'));
+      check('the pro chips are unchanged by the filter', btns.slice(0, 3).map(chipText).join() === '· 3,· 2,· 2', btns.slice(0, 3).map(chipText).join());
+      check('C8: CFB chip is the filtered count (2 of 3)', chipText(btns[3]) === '· 2', chipText(btns[3]));
+      check('C8: NCAAB chip is filtered + the ticket (3 of 4)', chipText(btns[4]) === '· 3', chipText(btns[4]));
+      check('CFB wears no live dot — its only live game was filtered out', !btns[3].querySelector('.tg-dot'));
+      check('NCAAB wears one — the ranked game is live', !!btns[4].querySelector('.tg-dot'));
       check('no "filtered" vocabulary anywhere on the face', !/filter/i.test(textOf(cRoot)));
 
       // CFB sheet: the rank prefix.
-      tap(btns[4]);
+      tap(btns[3]);
       const names = (body) => body.querySelectorAll('.tg-matchup').map((m) => { const sp = m.querySelectorAll('span'); return sp[sp.length - 1].textContent; });
       const cfbNames = names(cPanel.last.body);
       check('C6: a ranked side wears #n, an unranked one does not', cfbNames.includes('#12 Quarry St @ Bluffton'), cfbNames.join(' | '));
@@ -1630,7 +1619,7 @@ async function main() {
 
       // NCAAB sheet: both ranked, the pin, the 🏀 fold.
       calls.length = 0;
-      tap(btns[5]);
+      tap(btns[4]);
       const body = cPanel.last.body;
       const cbbNames = names(body);
       check('C6: both ranks on the row — "#9 Alder @ #3 Copperline"', cbbNames.includes('#9 Alder @ #3 Copperline'), cbbNames.join(' | '));
@@ -1666,7 +1655,7 @@ async function main() {
       check('#n prefix: 1 and 25 print', rankRow(1, 25) === '#1 Away @ #25 Home', rankRow(1, 25));
       check('#n prefix: null, 0, 26, 99, a string print nothing', rankRow(null, 0) === 'Away @ Home' && rankRow(26, 99) === 'Away @ Home' && rankRow('7', undefined) === 'Away @ Home');
 
-      // A slate that filters to nothing reads G6's greyed state.
+      // A slate that filters to nothing is a league with nothing on.
       {
         const mid = RAW.leagues[CBB.slug].filter((e) => [COLLEGE_EVT.cbbDrop].includes(e.id));
         let lv = null;
@@ -1674,35 +1663,35 @@ async function main() {
           .runOnce({ tiles: { today_games: { data: { leagues: [CBB], date_ct: DATE_CT } } } });
         const rt = new El('div');
         tg.render(rt, { band: 'LIVE', status: 'ok', data: { leagues: [CBB], date_ct: DATE_CT } }, { id: 'today_games', actions: fakePanel().actions, live: lv });
-        check('C8: a slate that filters to nothing reads "no games today", greyed', chipText(tgBtns(rt)[0]) === 'no games today' && tgBtns(rt)[0].className.includes('tg-btn-none'));
+        check('C8: a slate that filters to nothing draws no chip', tgBtns(rt).length === 0 && /No games today\./.test(textOf(rt)));
       }
 
-      // Tomorrow gets the same filter (C4/C8).
+      // A day ahead gets the same filter (C4/C8).
       {
         const pn = fakePanel();
         const rt = new El('div');
         tg.render(rt, { band: 'LIVE', status: 'ok', data: { ...FULL_PAYLOAD, leagues: [CBB] } }, {
           id: 'today_games', live,
-          actions: { ...pn.actions, fetchScoreboard: async (league) => (RAW.leagues_next[league] || []).map((e) => normalizeEvent(e, league)) },
+          actions: { ...pn.actions, fetchScoreboard: async (league) => (RAW.days['20260918'][league] || []).map((e) => normalizeEvent(e, league)) },
         });
-        tap(rt.querySelector('.tg-tomorrow'));
+        tap(dayBtns(rt)[1]);
         await new Promise((r) => setTimeout(r, 0));
         const tn = names(pn.last.body);
-        check('Tomorrow: the ranked game is kept with its #n', tn.join('|') === 'Fenwater Tech @ #3 Copperline', tn.join('|'));
-        check('Tomorrow: the mid-major game is dropped', !tn.some((n) => /Gully/.test(n)));
+        check('A day ahead: the ranked game is kept with its #n', tn.join('|') === 'Fenwater Tech @ #3 Copperline', tn.join('|'));
+        check('A day ahead: the mid-major game is dropped', !tn.some((n) => /Gully/.test(n)));
       }
       {
-        // …and a ticket on tomorrow's dropped game keeps it there too.
+        // …and a ticket on that day's dropped game keeps it there too.
         const pn = fakePanel();
         const rt = new El('div');
         const tSnap = { tiles: { bets_live: { data: { tickets: [{ id: 'x', label: 'Gully ML', espn_event_id: COLLEGE_EVT.cbbNextDrop }] } } } };
         tg.render(rt, { band: 'LIVE', status: 'ok', data: { ...FULL_PAYLOAD, leagues: [CBB] } }, {
           id: 'today_games', live, snapshot: tSnap,
-          actions: { ...pn.actions, fetchScoreboard: async (league) => (RAW.leagues_next[league] || []).map((e) => normalizeEvent(e, league)) },
+          actions: { ...pn.actions, fetchScoreboard: async (league) => (RAW.days['20260918'][league] || []).map((e) => normalizeEvent(e, league)) },
         });
-        tap(rt.querySelector('.tg-tomorrow'));
+        tap(dayBtns(rt)[1]);
         await new Promise((r) => setTimeout(r, 0));
-        check('Tomorrow: a ticketed game the filter would drop is kept, with 🎟️', names(pn.last.body).length === 2 && countOf(pn.last.body, 'tg-ticket') === 1);
+        check('A day ahead: a ticketed game the filter would drop is kept, with 🎟️', names(pn.last.body).length === 2 && countOf(pn.last.body, 'tg-ticket') === 1);
       }
 
       // The pro rows are byte-identical: unfiltered leagues pass through boardFilter untouched.
@@ -3888,7 +3877,7 @@ async function main() {
   //       module, and a scan of the tile's own stylesheet block.
   //   L8  passes are a count. No units, no "would have won", anywhere.
   console.log('\nbets_ledger — The Ledger');
-  const ledger = mods.get('bets_ledger');
+  const ledger = await import('../docs/tiles/bets_ledger.js');
   if (ledger) {
     const LEDGER_SRC = fs
       .readFileSync(path.join(__dirname, '..', 'docs', 'tiles', 'bets_ledger.js'), 'utf8')
@@ -3902,15 +3891,16 @@ async function main() {
     const FULL = fixture.tiles?.bets_ledger?.data;   // A46: mock-value assertions read the fixture in both modes
     const THIN = thinSnap.tiles?.bets_ledger?.data;
 
-    const ledgerTile = (data) => ({ band: 'DAILY', status: 'ok', data });
-    /** Render the tile and, if it offered one, open its sheet. */
+    /** Draw the sheet: `root` is what the card's face drew, `sheet` the rest (CW7). */
     function openLedger(data) {
-      const panel = fakePanel();
+      const body = new El('div');
+      ledger.ledgerSheet(data)(body);
+      const [face, ...rest] = [...body.childNodes[0].childNodes];
       const root = new El('div');
-      ledger.render(root, ledgerTile(data), { id: 'bets_ledger', actions: panel.actions });
-      const face = root.querySelector('.ledger-face');
-      if (face && face.listeners.click) face.listeners.click[0]();
-      return { root, panel, sheet: panel.last ? panel.last.body : null };
+      root.appendChild(face);
+      const sheet = new El('div');
+      for (const n of rest) sheet.appendChild(n);
+      return { root, sheet };
     }
     const textsOf = (node, cls) => node.querySelectorAll('.' + cls).map((n) => n.textContent);
     /** Every class anywhere under a node — the L9 scan's raw material. */
@@ -4034,8 +4024,6 @@ async function main() {
     check('printing the slate day verbatim (rule 7)', chips[1].includes(FULL.slate_day));
 
     // -- the sheet: by sport (L4) ---------------------------------------------
-    check('tapping the face opens a sheet', full.panel.calls.length === 1);
-    check('titled with the nameplate', full.panel.last.title === '📒 The Ledger');
     const sheet = full.sheet;
     check('one row per sport', countOf(sheet, 'ledger-sport') === 3);
     check('each led by its own emoji', textsOf(sheet, 'ledger-sport-emoji').join() === '🏈,⚾,⚽');
@@ -4163,14 +4151,11 @@ async function main() {
     const bare = openLedger({});
     check('an empty payload renders a card, not a throw', countOf(bare.root, 'ledger-face') === 1);
     check('and says there is nothing settled', /Nothing settled/.test(textOf(bare.root)));
-    let inertThrew = null;
+    let shapeThrew = null;
     try {
-      const inert = new El('div');
-      ledger.render(inert, ledgerTile(FULL), { id: 'bets_ledger', actions: {} });
-      check('with no panel action the face is inert', !inert.querySelector('.ledger-face').listeners.click);
-      check('and advertises no affordance it does not have', inert.querySelector('.ledger-face').getAttribute('role') === undefined);
-    } catch (e) { inertThrew = e; }
-    check('an older shell never takes the card down', !inertThrew, inertThrew && inertThrew.message);
+      for (const junk of [null, 'x', 7, [], { curve: 'x', windows: 5, by_sport: {}, by_class: 'x', price: [], receipts: 3, passes: 'x', reconcile: 1 }]) openLedger(junk);
+    } catch (e) { shapeThrew = e; }
+    check('no shape of payload throws', !shapeThrew, shapeThrew && shapeThrew.message);
 
     // -- RULE 7 ---------------------------------------------------------------
     check('the module never parses a date', !/new Date|Date\.parse/.test(LEDGER_SRC));
@@ -4287,9 +4272,7 @@ async function main() {
     check('and never puts units beside a pass count', !/passes[\s\S]{0,200}signedUnits/.test(LEDGER_SRC));
 
     // -- the registry ---------------------------------------------------------
-    check('the tile is registered under bets_live', /bets_live:[\s\S]{0,400}bets_ledger:/.test(REGISTRY_SRC));
-    check('on the DAILY band, where a settle-time fact belongs', /bets_ledger:\s*\{\s*band:\s*'DAILY'/.test(REGISTRY_SRC));
-    check('wearing its nameplate', /bets_ledger:[^}]*title:\s*'📒 The Ledger'/.test(REGISTRY_SRC));
+    check('CW1: data only, on the DAILY band', /bets_ledger:\s*\{\s*band:\s*'DAILY',\s*dataOnly:\s*true\s*\}/.test(REGISTRY_SRC));
     check('the streak chip is shared, not copied', (() => {
       const live = fs.readFileSync(path.join(__dirname, '..', 'docs', 'tiles', 'bets_live.js'), 'utf8');
       return /from '\.\.\/lib\/bets\.js'/.test(live) && /from '\.\.\/lib\/bets\.js'/.test(LEDGER_SRC) && !/function streakChip/.test(live) && !/function streakChip/.test(LEDGER_SRC);

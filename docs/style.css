@@ -42,7 +42,7 @@
    Inlined for the same reason as the wordmark face; 8.1 KB raw. It carries
    printable ASCII and · › ‘ ’ ° – — … × • so a label never falls through to
    another face mid-word. It has one weight and no tabular figures, so it is
-   for the chrome of the seven bracketed cards — their titles and `.readout`
+   for the chrome of the eight bracketed cards — their titles and `.readout`
    labels — and never for a sentence or a clock that ticks by the second (the
    calendar's next-up line moves once a minute, which is fine). */
 @font-face {
@@ -95,6 +95,9 @@
   --wx: #f5ff1e;
   /* Downlink's lamp (DL3): the news card's brackets, its titles, an unseen dot and the open tab's edge. */
   --downlink: #ff1f4b;
+  /* Central Wagering's lamp (CW3): the brackets, the titles, LEDGER › and the strip's selected day.
+     Never a figure, pill, bar, dot, play or count (test-wagering scans it). */
+  --wager: #ff7a1a;
   --good: #30d158;
   --warn: #ffd60a;
   --bad: #ff453a;
@@ -349,11 +352,13 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 /* The two stations: Comms (WT14/WT15) and Hunter (HS2–HS4), the Calendar
    (CA2/CA3), whose lamp is plain --text, the Architect (AT2–AT4), Health
-   (HV2–HV4), Weather (WS1–WS4) and Downlink (DL2–DL4). Every other card wears the accent in
-   the system face; these wear their own lamp, the console face and a
+   (HV2–HV4), Weather (WS1–WS4), Downlink (DL2–DL4) and Central Wagering
+   (CW2–CW4). Every other card wears the accent in the system face; these wear their own lamp, the console face and a
    bracketed frame. `--lamp` is whichever one the card carries. */
 .card[data-tile="hunter"] { --lamp: var(--hunter); }
 .card[data-tile="calendar"] { --lamp: var(--text); }
+.card[data-tile="bets_live"],
+.panel[data-tile="bets_live"] { --lamp: var(--wager); }
 .card[data-tile="captains_log"],
 .panel[data-tile="captains_log"] { --lamp: var(--architect); }
 .card[data-tile="doc"],
@@ -368,6 +373,7 @@ button:active:not(:disabled) { opacity: 0.6; }
    lamp-coloured border cut down to four 12px squares, the same on all four
    (Comms took all four in v1.67.1, Matt: to match Hunter's).
    The corner steps in to --r-sm so a 12px arm has a straight run past it. */
+.card[data-tile="bets_live"],
 .card[data-tile="calendar"],
 .card[data-tile="captains_log"],
 .card[data-tile="doc"],
@@ -375,6 +381,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card[data-tile="newsstand"],
 .card[data-tile="weather"],
 .card[data-tile="yeoman"] { position: relative; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.card[data-tile="bets_live"]::before,
 .card[data-tile="calendar"]::before,
 .card[data-tile="captains_log"]::before,
 .card[data-tile="doc"]::before,
@@ -407,9 +414,11 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card-readout { min-width: 0; font-size: 11px; line-height: 1.4; text-align: right; }
 .card-readout:empty { display: none; }
 
+.panel[data-tile="bets_live"]:has(.wager-sheet) .panel-title, /* the slate and the Ledger; the game sheet keeps its own head (CW2) */
 .panel[data-tile="doc"] .panel-title,
 .panel[data-tile="newsstand"] .panel-title,
 .panel[data-tile="weather"] .panel-title,
+.card[data-tile="bets_live"] .card-title,
 .card[data-tile="calendar"] .card-title,
 .card[data-tile="captains_log"] .card-title,
 .card[data-tile="doc"] .card-title,
@@ -545,17 +554,10 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 /* -------------------------------------------------------------- bets_live */
 
-.bets-stats {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
-  padding-bottom: 10px;
-  margin-bottom: 10px;
-  border-bottom: 1px solid var(--line-soft);
-}
-.stat { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.stat-value { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.stat-label { font-size: 11px; color: var(--text-faint); }
+.bets-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+/* the book (CW6): five cells, three over two on a phone's width */
+.stat { flex: 1 1 28%; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; border-radius: var(--r-sm); background: var(--bg-chip); }
+.stat-value { font-size: 22px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .stat.good .stat-value { color: var(--good); }
 .stat.bad  .stat-value { color: var(--bad); }
 
@@ -715,8 +717,8 @@ button:active:not(:disabled) { opacity: 0.6; }
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: -4px 0 11px;
+  gap: 4px 8px;
+  margin: 0 0 11px;
   font-size: 12px;
   color: var(--text-dim);
 }
@@ -739,7 +741,8 @@ button:active:not(:disabled) { opacity: 0.6; }
 .form-streak-emoji { font-size: 10px; line-height: 1; }
 
 /* A form guide: read as a shape first, interrogated by tooltip second. */
-.form-strip { display: flex; align-items: center; gap: 3px; margin-left: auto; }
+/* On its own line, so LEDGER › sits at the right of the one above (CW7). */
+.form-strip { display: flex; align-items: center; gap: 3px; order: 1; flex: 1 0 100%; }
 .form-dot {
   width: 8px;
   height: 8px;
@@ -805,6 +808,38 @@ button:active:not(:disabled) { opacity: 0.6; }
   .flip-up, .flip-down { animation: none; }
 }
 
+/* The head, the section labels, the board and the strip (CW5, CW7–CW10).
+   The longest title on the board and a readout share a phone's one line, so
+   both give up their tracking. */
+.card[data-tile="bets_live"] .card-title { font-size: 15px; letter-spacing: 0; }
+.card[data-tile="bets_live"] .card-readout { flex: none; }
+.card[data-tile="bets_live"] .card-readout .readout { letter-spacing: 0; }
+.wager-readout { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.wager-down { color: var(--warn); }
+.wager-warn { color: var(--warn); }
+.wager-sec { margin: 16px 0 10px; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 400; }
+.wager-ledger { margin-left: auto; padding: 6px 0 6px 6px; border: 0; background: none; color: var(--lamp); white-space: nowrap; cursor: pointer; }
+.wager-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.wager-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg-chip);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.wager-count { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.wager-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 10px; }
+.wager-day { padding: 9px 0; border: 0; border-radius: var(--r-sm); background: none; letter-spacing: -0.02em; text-align: center; white-space: nowrap; cursor: pointer; }
+.wager-day[aria-pressed="true"] { background: var(--bg-chip); color: var(--lamp); }
+.wager-sheet .wager-days { position: sticky; top: 0; z-index: 1; margin: 0 0 10px; padding-bottom: 8px; background: var(--bg-raise); border-bottom: 1px solid var(--line-soft); }
+
 /* ------------------------------------------------------------ bets_ledger
    ("The Ledger" — vault spec Bets-Ledger-Tile-Spec.md, L1–L10)
 
@@ -816,22 +851,20 @@ button:active:not(:disabled) { opacity: 0.6; }
    not a warning, it is a minus sign. (L9; the test suite scans this block for
    exactly that.) */
 
-.ledger-face { display: flex; flex-direction: column; gap: 10px; }
-.ledger-tappable { cursor: pointer; }
-.ledger-tappable:focus-visible { outline: 1px solid var(--brass); outline-offset: 3px; border-radius: var(--r-sm); }
+[data-tile="bets_live"] .ledger-face { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
 
-.ledger-good { color: var(--good); }
-.ledger-bad  { color: var(--bad); }
-.ledger-flat { color: var(--text-dim); }
+[data-tile="bets_live"] .ledger-good { color: var(--good); }
+[data-tile="bets_live"] .ledger-bad  { color: var(--bad); }
+[data-tile="bets_live"] .ledger-flat { color: var(--text-dim); }
 
-.ledger-head {
+[data-tile="bets_live"] .ledger-head {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 /* B9, carried over: the score is a number, not a verdict. No colour —
    the sign it prints (+/−/even, L11) already says which way. */
-.ledger-net {
+[data-tile="bets_live"] .ledger-net {
   font-size: 22px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -840,47 +873,47 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 /* L2 — the net-units curve, drawn from even. Hand-drawn SVG: no chart library anywhere in this
    repo (rule 3), and nothing fetched to draw it (rule 4). */
-.ledger-spark {
+[data-tile="bets_live"] .ledger-spark {
   display: block;
   width: 100%;
   height: 56px;
   overflow: visible;
 }
-.ledger-spark-line {
+[data-tile="bets_live"] .ledger-spark-line {
   fill: none;
   stroke-width: 1.5;
   stroke-linejoin: round;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
-.ledger-spark-fill { stroke: none; }
-.ledger-spark-base {
+[data-tile="bets_live"] .ledger-spark-fill { stroke: none; }
+[data-tile="bets_live"] .ledger-spark-base {
   stroke: var(--line);
   stroke-width: 1;
   stroke-dasharray: 2 3;
   vector-effect: non-scaling-stroke;
 }
-.ledger-spark-mark { fill: var(--text-faint); }
-.ledger-spark-label {
+[data-tile="bets_live"] .ledger-spark-mark { fill: var(--text-faint); }
+[data-tile="bets_live"] .ledger-spark-label {
   font-size: 9px;
   font-weight: 600;
   fill: var(--text-faint);
   font-variant-numeric: tabular-nums;
 }
-.ledger-spark-good .ledger-spark-line { stroke: var(--good); }
-.ledger-spark-good .ledger-spark-fill { fill: color-mix(in srgb, var(--good) 12%, transparent); }
-.ledger-spark-good .ledger-spark-now  { fill: var(--good); }
-.ledger-spark-bad  .ledger-spark-line { stroke: var(--bad); }
-.ledger-spark-bad  .ledger-spark-fill { fill: color-mix(in srgb, var(--bad) 12%, transparent); }
-.ledger-spark-bad  .ledger-spark-now  { fill: var(--bad); }
-.ledger-spark-flat .ledger-spark-line { stroke: var(--text-dim); }
-.ledger-spark-flat .ledger-spark-fill { fill: color-mix(in srgb, var(--text-dim) 12%, transparent); }
-.ledger-spark-flat .ledger-spark-now  { fill: var(--text-dim); }
+[data-tile="bets_live"] .ledger-spark-good .ledger-spark-line { stroke: var(--good); }
+[data-tile="bets_live"] .ledger-spark-good .ledger-spark-fill { fill: color-mix(in srgb, var(--good) 12%, transparent); }
+[data-tile="bets_live"] .ledger-spark-good .ledger-spark-now  { fill: var(--good); }
+[data-tile="bets_live"] .ledger-spark-bad  .ledger-spark-line { stroke: var(--bad); }
+[data-tile="bets_live"] .ledger-spark-bad  .ledger-spark-fill { fill: color-mix(in srgb, var(--bad) 12%, transparent); }
+[data-tile="bets_live"] .ledger-spark-bad  .ledger-spark-now  { fill: var(--bad); }
+[data-tile="bets_live"] .ledger-spark-flat .ledger-spark-line { stroke: var(--text-dim); }
+[data-tile="bets_live"] .ledger-spark-flat .ledger-spark-fill { fill: color-mix(in srgb, var(--text-dim) 12%, transparent); }
+[data-tile="bets_live"] .ledger-spark-flat .ledger-spark-now  { fill: var(--text-dim); }
 
 /* L3 — 7d · 30d · slate, three equal cells. Not tappable in v1: the sheet is
    slate-wide on purpose, and a cell that looked like a filter and was not
    would be worse than no affordance at all. */
-.ledger-windows {
+[data-tile="bets_live"] .ledger-windows {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
@@ -888,17 +921,17 @@ button:active:not(:disabled) { opacity: 0.6; }
   border-top: 1px solid var(--line-soft);
   border-bottom: 1px solid var(--line-soft);
 }
-.ledger-win { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.ledger-win-label {
+[data-tile="bets_live"] .ledger-win { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+[data-tile="bets_live"] .ledger-win-label {
   font-size: 11px;
   color: var(--text-faint);
 }
-.ledger-win-record { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ledger-win-net { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.ledger-win-roi { font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+[data-tile="bets_live"] .ledger-win-record { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+[data-tile="bets_live"] .ledger-win-net { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+[data-tile="bets_live"] .ledger-win-roi { font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
 
-.ledger-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.ledger-chip {
+[data-tile="bets_live"] .ledger-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+[data-tile="bets_live"] .ledger-chip {
   padding: 2px 8px;
   border-radius: 999px;
   border: 1px solid var(--edge);
@@ -912,33 +945,28 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 /* A hair of right gutter: the sheet body has no padding of its own, and the
    right-aligned figures otherwise sit under the overlay scrollbar. */
-.ledger-sec { margin-bottom: 18px; padding-right: 3px; }
-.ledger-sec-head {
-  margin: 0 0 8px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-faint);
-}
+[data-tile="bets_live"] .ledger-sec { margin-bottom: 18px; padding-right: 3px; }
+[data-tile="bets_live"] .ledger-sec-head { margin: 0 0 8px; font-weight: 400; }
 
 /* L4 — by sport, with a signed bar either side of a centre rule. */
-.ledger-sport { margin-bottom: 10px; }
-.ledger-sport-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
-.ledger-sport-emoji { font-size: 15px; line-height: 1; }
-.ledger-sport-rec { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.ledger-sport-net {
+[data-tile="bets_live"] .ledger-sport { margin-bottom: 10px; }
+[data-tile="bets_live"] .ledger-sport-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+[data-tile="bets_live"] .ledger-sport-emoji { font-size: 15px; line-height: 1; }
+[data-tile="bets_live"] .ledger-sport-rec { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+[data-tile="bets_live"] .ledger-sport-net {
   margin-left: auto;
   font-size: 13px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.ledger-bar {
+[data-tile="bets_live"] .ledger-bar {
   position: relative;
   height: 6px;
   border-radius: 3px;
   background: var(--bg-sink);
   overflow: hidden;
 }
-.ledger-bar-rule {
+[data-tile="bets_live"] .ledger-bar-rule {
   position: absolute;
   left: 50%;
   top: 0;
@@ -946,15 +974,15 @@ button:active:not(:disabled) { opacity: 0.6; }
   width: 1px;
   background: var(--line);
 }
-.ledger-bar-fill { position: absolute; top: 0; bottom: 0; }
+[data-tile="bets_live"] .ledger-bar-fill { position: absolute; top: 0; bottom: 0; }
 /* The side the bar grows from IS its sign — one decision, read off the tone. */
-.ledger-fill-good { left: 50%; background: var(--good); }
-.ledger-fill-bad  { right: 50%; background: var(--bad); }
-.ledger-fill-flat { left: 50%; background: var(--text-faint); }
+[data-tile="bets_live"] .ledger-fill-good { left: 50%; background: var(--good); }
+[data-tile="bets_live"] .ledger-fill-bad  { right: 50%; background: var(--bad); }
+[data-tile="bets_live"] .ledger-fill-flat { left: 50%; background: var(--text-faint); }
 
 /* L5 — the angle leaderboard. Display only: the Bookie's Angle Book rules
    classes, this is the same rows counted a second way. */
-.ledger-class {
+[data-tile="bets_live"] .ledger-class {
   display: grid;
   /* minmax(0,1fr), not 1fr: a grid item's default min-width is `auto`, so a
      long class tag would push the track wider than the sheet and take the
@@ -966,9 +994,9 @@ button:active:not(:disabled) { opacity: 0.6; }
   border-top: 1px solid var(--line-soft);
   font-size: 12px;
 }
-.ledger-class:first-of-type { border-top: 0; }
-.ledger-class-mark { font-size: 12px; line-height: 1; }
-.ledger-tag {
+[data-tile="bets_live"] .ledger-class:first-of-type { border-top: 0; }
+[data-tile="bets_live"] .ledger-class-mark { font-size: 12px; line-height: 1; }
+[data-tile="bets_live"] .ledger-tag {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
   min-width: 0;
@@ -977,20 +1005,20 @@ button:active:not(:disabled) { opacity: 0.6; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ledger-class-rec { font-variant-numeric: tabular-nums; }
-.ledger-class-net { font-weight: 700; font-variant-numeric: tabular-nums; }
-.ledger-class-roi {
+[data-tile="bets_live"] .ledger-class-rec { font-variant-numeric: tabular-nums; }
+[data-tile="bets_live"] .ledger-class-net { font-weight: 700; font-variant-numeric: tabular-nums; }
+[data-tile="bets_live"] .ledger-class-roi {
   min-width: 58px;
   text-align: right;
   font-size: 11px;
   color: var(--text-faint);
   font-variant-numeric: tabular-nums;
 }
-.ledger-class-other { opacity: 0.62; }
+[data-tile="bets_live"] .ledger-class-other { opacity: 0.62; }
 
 /* L6 — dogs vs favorites. */
-.ledger-price { display: flex; gap: 8px; align-items: stretch; }
-.ledger-price-cell {
+[data-tile="bets_live"] .ledger-price { display: flex; gap: 8px; align-items: stretch; }
+[data-tile="bets_live"] .ledger-price-cell {
   flex: 1 1 0;
   min-width: 0;
   display: flex;
@@ -1001,34 +1029,34 @@ button:active:not(:disabled) { opacity: 0.6; }
   border-radius: var(--r-md);
   background: var(--bg-sink);
 }
-.ledger-price-emoji { font-size: 17px; line-height: 1.2; }
-.ledger-price-label {
+[data-tile="bets_live"] .ledger-price-emoji { font-size: 17px; line-height: 1.2; }
+[data-tile="bets_live"] .ledger-price-label {
   font-size: 11px;
   color: var(--text-faint);
 }
-.ledger-price-rec { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ledger-price-net { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.ledger-price-pct { font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+[data-tile="bets_live"] .ledger-price-rec { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+[data-tile="bets_live"] .ledger-price-net { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+[data-tile="bets_live"] .ledger-price-pct { font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
 /* A pick'em is a footnote, not a third of the row. */
-.ledger-price-even { flex: 0 0 76px; }
-.ledger-price-even .ledger-price-emoji { font-size: 13px; }
-.ledger-price-even .ledger-price-rec { font-size: 13px; }
-.ledger-price-even .ledger-price-net { font-size: 11px; }
+[data-tile="bets_live"] .ledger-price-even { flex: 0 0 76px; }
+[data-tile="bets_live"] .ledger-price-even .ledger-price-emoji { font-size: 13px; }
+[data-tile="bets_live"] .ledger-price-even .ledger-price-rec { font-size: 13px; }
+[data-tile="bets_live"] .ledger-price-even .ledger-price-net { font-size: 11px; }
 
 /* L7 — the receipts. */
-.ledger-receipt {
+[data-tile="bets_live"] .ledger-receipt {
   display: flex;
   align-items: baseline;
   gap: 9px;
   padding: 7px 0;
   border-top: 1px solid var(--line-soft);
 }
-.ledger-receipt:first-of-type { border-top: 0; }
-.ledger-receipt-emoji { font-size: 15px; line-height: 1; flex: 0 0 auto; }
-.ledger-receipt-main { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px; }
-.ledger-receipt-label { font-size: 13px; font-weight: 600; }
-.ledger-receipt-detail { font-size: 11px; color: var(--text-faint); }
-.ledger-receipt-net {
+[data-tile="bets_live"] .ledger-receipt:first-of-type { border-top: 0; }
+[data-tile="bets_live"] .ledger-receipt-emoji { font-size: 15px; line-height: 1; flex: 0 0 auto; }
+[data-tile="bets_live"] .ledger-receipt-main { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px; }
+[data-tile="bets_live"] .ledger-receipt-label { font-size: 13px; font-weight: 600; }
+[data-tile="bets_live"] .ledger-receipt-detail { font-size: 11px; color: var(--text-faint); }
+[data-tile="bets_live"] .ledger-receipt-net {
   flex: 0 0 auto;
   font-size: 13px;
   font-weight: 700;
@@ -1037,126 +1065,32 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 /* ------------------------------------------------------------- today_games */
 
-/* A menu: the tile is a way in, and the slate lives in the sheet. */
-.tg-menu {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-@media (min-width: 720px) {
-  .tg-menu { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-}
-
-.tg-btn {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  padding: 9px 8px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--edge);
-  background: var(--bg-chip);
-  color: var(--text-dim);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.tg-btn:hover { color: var(--text); border-color: var(--edge); }
-.tg-btn:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
-/* The label is what gives; the count must never be pushed off the button. */
-.tg-btn-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tg-emoji { font-size: 12px; line-height: 1; }
-
-/* A league with games on: lit. One of them under way: lit green, with a dot.
-   Nothing on today, or nothing known yet: dimmed — but still a button. */
-.tg-btn-on   { background: color-mix(in srgb, var(--info) 18%, var(--bg-raise)); color: var(--info); border-color: var(--edge); }
-.tg-btn-live { background: color-mix(in srgb, var(--good) 18%, var(--bg-raise)); color: var(--good); border-color: var(--edge); }
-.tg-btn-none,
-.tg-btn-wait { background: var(--bg-chip); color: var(--text-faint); }
-
-.tg-dot {
-  margin-left: auto;
+/* The live dot (G6): a chip's, and the head's. */
+[data-tile="bets_live"] .tg-dot {
   font-size: 9px;
   line-height: 1;
   color: var(--good);
   animation: tg-pulse 2s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .tg-dot { animation: none; }
+  [data-tile="bets_live"] .tg-dot { animation: none; }
 }
 @keyframes tg-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.35; }
 }
 
-.tg-count {
-  margin-left: auto;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--bg-sink);
-  border: 1px solid var(--edge);
-  color: var(--text-dim);
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-/* The dot already took the auto margin when it is present. */
-.tg-dot + .tg-count { margin-left: 4px; }
-
-.tg-idle {
-  margin-left: auto;
-  font-size: 11px;
-  font-weight: 600;
-  font-style: italic;
-  color: var(--text-faint);
-  white-space: nowrap;
-}
-
-/* The way to tomorrow. A link in the shape of a line, not a ninth button and
-   not a chip: it carries no count, because counting would mean fetching every
-   league on every board load. Muted, so the grid above it stays the tile. */
-.tg-tomorrow {
-  display: block;
-  width: 100%;
-  margin-top: 8px;
-  padding: 6px 2px 0;
-  border: 0;
-  border-top: 1px solid var(--line-soft);
-  background: none;
-  color: var(--text-faint);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.tg-tomorrow:hover { color: var(--text-dim); }
-.tg-tomorrow:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
-
 /* -- the sheet -- */
 
-.tg-list { display: flex; flex-direction: column; }
+[data-tile="bets_live"] .tg-list { display: flex; flex-direction: column; }
 
-/* Tomorrow's sheet stacks every league into one body, so each group needs a
-   name. Today's single-league sheet has the league in its title and never
-   draws one. */
-.tg-league-head {
-  margin: 14px 0 2px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-faint);
-}
-.tg-league-head:first-child { margin-top: 0; }
+/* The combined sheet stacks every league into one body, so each group needs a
+   name. A single league's sheet has it in the title and never draws one. */
+[data-tile="bets_live"] .tg-league-head { margin: 16px 0 2px; font-weight: 400; }
+[data-tile="bets_live"] .tg-league-head:first-child { margin-top: 0; }
 
-.tg-loading { margin: 0; font-size: 12px; color: var(--text-faint); }
-.tg-game {
+[data-tile="bets_live"] .tg-loading { margin: 0; font-size: 12px; color: var(--text-faint); }
+[data-tile="bets_live"] .tg-game {
   display: flex;
   gap: 10px;
   align-items: flex-start;
@@ -1168,29 +1102,29 @@ button:active:not(:disabled) { opacity: 0.6; }
      padding to eat into, so the rail would hang outside its scroller. */
   border-left: 3px solid transparent;
 }
-.tg-game:last-child { border-bottom: 0; }
+[data-tile="bets_live"] .tg-game:last-child { border-bottom: 0; }
 /* A live game gets the same green rail bets_live gives a LEADING ticket. */
-.tg-game-in { border-left-color: var(--good); }
-.tg-game-post { border-left-color: var(--line); }
-.tg-game-post .tg-matchup { color: var(--text-dim); }
-.tg-game-dead { border-left-color: var(--warn); }
+[data-tile="bets_live"] .tg-game-in { border-left-color: var(--good); }
+[data-tile="bets_live"] .tg-game-post { border-left-color: var(--line); }
+[data-tile="bets_live"] .tg-game-post .tg-matchup { color: var(--text-dim); }
+[data-tile="bets_live"] .tg-game-dead { border-left-color: var(--warn); }
 
-.tg-game-main { min-width: 0; flex: 1; }
-.tg-matchup { font-size: 14px; font-weight: 560; color: var(--text); }
+[data-tile="bets_live"] .tg-game-main { min-width: 0; flex: 1; }
+[data-tile="bets_live"] .tg-matchup { font-size: 14px; font-weight: 560; color: var(--text); }
 
-.tg-side { display: flex; flex-direction: column; align-items: flex-end; flex: 0 0 auto; }
-.tg-status {
+[data-tile="bets_live"] .tg-side { display: flex; flex-direction: column; align-items: flex-end; flex: 0 0 auto; }
+[data-tile="bets_live"] .tg-status {
   font-size: 12px;
   color: var(--text-faint);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-.tg-status-in { color: var(--good); }
-.tg-status-post { color: var(--text-dim); }
-.tg-status-dead { color: var(--warn); }
+[data-tile="bets_live"] .tg-status-in { color: var(--good); }
+[data-tile="bets_live"] .tg-status-post { color: var(--text-dim); }
+[data-tile="bets_live"] .tg-status-dead { color: var(--warn); }
 
-.tg-watch { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
-.tg-chip {
+[data-tile="bets_live"] .tg-watch { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+[data-tile="bets_live"] .tg-chip {
   padding: 2px 7px;
   border-radius: 999px;
   border: 1px solid var(--edge);
@@ -1201,17 +1135,17 @@ button:active:not(:disabled) { opacity: 0.6; }
   white-space: nowrap;
 }
 /* He has it. */
-.tg-chip-mapped { background: color-mix(in srgb, var(--good) 18%, var(--bg-raise)); color: var(--good); border-color: var(--edge); }
+[data-tile="bets_live"] .tg-chip-mapped { background: color-mix(in srgb, var(--good) 18%, var(--bg-raise)); color: var(--good); border-color: var(--edge); }
 /* Somebody else's RSN — it will black out. Said quietly, not in red: it is
    not an error, just not his. */
-.tg-chip-regional,
-.tg-chip-none { background: var(--bg-chip); color: var(--text-faint); border-style: dashed; border-color: var(--line); }
+[data-tile="bets_live"] .tg-chip-regional,
+[data-tile="bets_live"] .tg-chip-none { background: var(--bg-chip); color: var(--text-faint); border-style: dashed; border-color: var(--line); }
 
 /* The board (Today's Games O3) — three quiet chips under a game: spread,
    total, moneyline. Plain and tabular; a book has no tone. A final's chip
    carries its result as text, never as a colour. */
-.tg-odds { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
-.tg-odd {
+[data-tile="bets_live"] .tg-odds { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+[data-tile="bets_live"] .tg-odd {
   padding: 2px 7px;
   border-radius: var(--r-sm);
   border: 1px solid var(--edge);
@@ -1222,49 +1156,49 @@ button:active:not(:disabled) { opacity: 0.6; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.tg-game-post .tg-odd { color: var(--text-faint); }
+[data-tile="bets_live"] .tg-game-post .tg-odd { color: var(--text-faint); }
 
 /* The ticket mark (T2): a glyph before the matchup, nothing else. */
-.tg-ticket { margin-right: 5px; font-size: 12px; }
+[data-tile="bets_live"] .tg-ticket { margin-right: 5px; font-size: 12px; }
 
 /* The fold (S1): the row is the control, the fold opens under it. */
-.tg-item { border-bottom: 1px solid var(--line-soft); }
-.tg-item:last-child { border-bottom: 0; }
-.tg-item > .tg-game { border-bottom: 0; cursor: pointer; }
-.tg-item > .tg-game[aria-expanded="true"] { background: color-mix(in srgb, var(--text) 3%, transparent); }
-.tg-fold {
+[data-tile="bets_live"] .tg-item { border-bottom: 1px solid var(--line-soft); }
+[data-tile="bets_live"] .tg-item:last-child { border-bottom: 0; }
+[data-tile="bets_live"] .tg-item > .tg-game { border-bottom: 0; cursor: pointer; }
+[data-tile="bets_live"] .tg-item > .tg-game[aria-expanded="true"] { background: color-mix(in srgb, var(--text) 3%, transparent); }
+[data-tile="bets_live"] .tg-fold {
   padding: 4px 0 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.tg-fold-muted { margin: 0; font-size: 12px; color: var(--text-faint); }
+[data-tile="bets_live"] .tg-fold-muted { margin: 0; font-size: 12px; color: var(--text-faint); }
 
 /* Line score (⚾): innings across, two team rows, runs at the end. */
-.tg-ls { display: flex; flex-direction: column; gap: 2px; font-size: 12px; font-variant-numeric: tabular-nums; overflow-x: auto; }
-.tg-ls-row { display: flex; gap: 2px; }
-.tg-ls-cell { min-width: 18px; text-align: center; color: var(--text-dim); }
-.tg-ls-head { min-width: 34px; text-align: left; color: var(--text); font-weight: 600; }
-.tg-ls-total { min-width: 26px; font-weight: 600; color: var(--text); border-left: 1px solid var(--line-soft); }
-.tg-ls-innings .tg-ls-cell { color: var(--text-faint); font-size: 11px; }
+[data-tile="bets_live"] .tg-ls { display: flex; flex-direction: column; gap: 2px; font-size: 12px; font-variant-numeric: tabular-nums; overflow-x: auto; }
+[data-tile="bets_live"] .tg-ls-row { display: flex; gap: 2px; }
+[data-tile="bets_live"] .tg-ls-cell { min-width: 18px; text-align: center; color: var(--text-dim); }
+[data-tile="bets_live"] .tg-ls-head { min-width: 34px; text-align: left; color: var(--text); font-weight: 600; }
+[data-tile="bets_live"] .tg-ls-total { min-width: 26px; font-weight: 600; color: var(--text); border-left: 1px solid var(--line-soft); }
+[data-tile="bets_live"] .tg-ls-innings .tg-ls-cell { color: var(--text-faint); font-size: 11px; }
 
 /* The story: plays or goals, one line each. */
-.tg-story { display: flex; flex-direction: column; gap: 4px; }
-.tg-play { display: flex; gap: 6px; align-items: baseline; font-size: 12px; color: var(--text-dim); }
-.tg-play-when { min-width: 52px; color: var(--text-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tg-play-team { font-weight: 600; color: var(--text); }
-.tg-play-text { flex: 1; min-width: 0; }
-.tg-play-score { color: var(--text-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-tile="bets_live"] .tg-story { display: flex; flex-direction: column; gap: 4px; }
+[data-tile="bets_live"] .tg-play { display: flex; gap: 6px; align-items: baseline; font-size: 12px; color: var(--text-dim); }
+[data-tile="bets_live"] .tg-play-when { min-width: 52px; color: var(--text-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-tile="bets_live"] .tg-play-team { font-weight: 600; color: var(--text); }
+[data-tile="bets_live"] .tg-play-text { flex: 1; min-width: 0; }
+[data-tile="bets_live"] .tg-play-score { color: var(--text-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* The board, open → now. No tone — a line is a number. */
-.tg-board { display: flex; flex-direction: column; gap: 2px; font-size: 12px; font-variant-numeric: tabular-nums; }
-.tg-board-row { display: flex; gap: 10px; }
-.tg-board-market { min-width: 92px; color: var(--text-dim); }
-.tg-board-open { min-width: 84px; color: var(--text-faint); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text-faint) 50%, transparent); }
-.tg-board-now { color: var(--text); }
-.tg-board-head span { color: var(--text-faint); font-size: 11px; text-decoration: none; }
+[data-tile="bets_live"] .tg-board { display: flex; flex-direction: column; gap: 2px; font-size: 12px; font-variant-numeric: tabular-nums; }
+[data-tile="bets_live"] .tg-board-row { display: flex; gap: 10px; }
+[data-tile="bets_live"] .tg-board-market { min-width: 92px; color: var(--text-dim); }
+[data-tile="bets_live"] .tg-board-open { min-width: 84px; color: var(--text-faint); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text-faint) 50%, transparent); }
+[data-tile="bets_live"] .tg-board-now { color: var(--text); }
+[data-tile="bets_live"] .tg-board-head span { color: var(--text-faint); font-size: 11px; text-decoration: none; }
 
-.tg-warn { margin: 0 0 10px; font-size: 12px; color: var(--warn); }
+[data-tile="bets_live"] .tg-warn { margin: 0 0 10px; font-size: 12px; color: var(--warn); }
 
 /* ---------------------------------------------------------------- weather
 

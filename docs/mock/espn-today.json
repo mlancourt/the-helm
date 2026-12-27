@@ -2164,682 +2164,850 @@
       }
     ]
   },
-  "leagues_next": {
-    "baseball/mlb": [
-      {
-        "id": "401998211",
-        "uid": "s:1~l:1~e:401998211",
-        "date": "2026-12-29T00:40:00.000Z",
-        "name": "Granite City Foremen at Cream City Nine",
-        "shortName": "GCF @ CCN",
-        "competitions": [
-          {
-            "id": "401998211",
-            "date": "2026-12-29T00:40:00.000Z",
-            "venue": {
-              "fullName": "Cream City Yard",
-              "address": {
-                "city": "Nowhere",
-                "state": "Invented"
+  "days": {
+    "20261228": {
+      "baseball/mlb": [
+        {
+          "id": "401998211",
+          "uid": "s:1~l:1~e:401998211",
+          "date": "2026-12-29T00:40:00.000Z",
+          "name": "Granite City Foremen at Cream City Nine",
+          "shortName": "GCF @ CCN",
+          "competitions": [
+            {
+              "id": "401998211",
+              "date": "2026-12-29T00:40:00.000Z",
+              "venue": {
+                "fullName": "Cream City Yard",
+                "address": {
+                  "city": "Nowhere",
+                  "state": "Invented"
+                },
+                "indoor": false
               },
-              "indoor": false
-            },
-            "competitors": [
-              {
-                "id": "401998211-home",
-                "homeAway": "home",
-                "score": "0",
-                "team": {
-                  "abbreviation": "CCN",
-                  "displayName": "Cream City Nine",
-                  "shortDisplayName": "Nine"
-                }
-              },
-              {
-                "id": "401998211-away",
-                "homeAway": "away",
-                "score": "0",
-                "team": {
-                  "abbreviation": "GCF",
-                  "displayName": "Granite City Foremen",
-                  "shortDisplayName": "Foremen"
-                }
-              }
-            ],
-            "status": {
-              "period": 0,
-              "displayClock": "0:00",
-              "type": {
-                "state": "pre",
-                "name": "STATUS_SCHEDULED",
-                "completed": false,
-                "detail": "Scheduled",
-                "shortDetail": "Scheduled"
-              }
-            },
-            "broadcasts": [
-              {
-                "market": "national",
-                "names": [
-                  "FS1"
-                ]
-              },
-              {
-                "market": "home",
-                "names": [
-                  "CreamCity.TV"
-                ]
-              }
-            ],
-            "geoBroadcasts": [
-              {
-                "type": {
-                  "shortName": "TV"
-                },
-                "market": {
-                  "type": "National"
-                },
-                "media": {
-                  "shortName": "FS1"
-                }
-              },
-              {
-                "type": {
-                  "shortName": "STREAMING"
-                },
-                "market": {
-                  "type": "Home"
-                },
-                "media": {
-                  "shortName": "CreamCity.TV"
-                }
-              }
-            ],
-            "odds": [
-              {
-                "provider": {
-                  "id": "2000",
-                  "name": "DraftKings",
-                  "priority": 1
-                },
-                "details": "HOME -1.5",
-                "overUnder": 9,
-                "spread": -1.5,
-                "homeTeamOdds": {
-                  "favorite": true,
-                  "underdog": false
-                },
-                "awayTeamOdds": {
-                  "favorite": false,
-                  "underdog": true
-                },
-                "pointSpread": {
-                  "displayName": "Spread",
-                  "shortDisplayName": "Spread",
-                  "home": {
-                    "open": {
-                      "line": "-1.5",
-                      "odds": "+120"
-                    },
-                    "close": {
-                      "line": "-1.5",
-                      "odds": "+120"
-                    }
-                  },
-                  "away": {
-                    "open": {
-                      "line": "+1.5",
-                      "odds": "-140"
-                    },
-                    "close": {
-                      "line": "+1.5",
-                      "odds": "-140"
-                    }
+              "competitors": [
+                {
+                  "id": "401998211-home",
+                  "homeAway": "home",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "CCN",
+                    "displayName": "Cream City Nine",
+                    "shortDisplayName": "Nine"
                   }
                 },
-                "total": {
-                  "displayName": "Total",
-                  "shortDisplayName": "Total",
-                  "over": {
-                    "open": {
-                      "line": "o9",
-                      "odds": "-110"
-                    },
-                    "close": {
-                      "line": "o9",
-                      "odds": "-110"
-                    }
-                  },
-                  "under": {
-                    "open": {
-                      "line": "u9",
-                      "odds": "-110"
-                    },
-                    "close": {
-                      "line": "u9",
-                      "odds": "-110"
-                    }
-                  }
-                },
-                "moneyline": {
-                  "displayName": "Moneyline",
-                  "shortDisplayName": "ML",
-                  "home": {
-                    "open": {
-                      "odds": "-170"
-                    },
-                    "close": {
-                      "odds": "-170"
-                    }
-                  },
-                  "away": {
-                    "open": {
-                      "odds": "+145"
-                    },
-                    "close": {
-                      "odds": "+145"
-                    }
+                {
+                  "id": "401998211-away",
+                  "homeAway": "away",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "GCF",
+                    "displayName": "Granite City Foremen",
+                    "shortDisplayName": "Foremen"
                   }
                 }
-              }
-            ]
-          }
-        ],
-        "status": {
-          "period": 0,
-          "displayClock": "0:00",
-          "type": {
-            "state": "pre",
-            "name": "STATUS_SCHEDULED",
-            "completed": false,
-            "detail": "Scheduled",
-            "shortDetail": "Scheduled"
-          }
-        }
-      },
-      {
-        "id": "401998212",
-        "uid": "s:1~l:1~e:401998212",
-        "date": "2026-12-28T19:10:00.000Z",
-        "name": "Lakeshore Loons at Foundry Ironsides",
-        "shortName": "LKL @ FIS",
-        "competitions": [
-          {
-            "id": "401998212",
-            "date": "2026-12-28T19:10:00.000Z",
-            "venue": {
-              "fullName": "Foundry Field",
-              "address": {
-                "city": "Nowhere",
-                "state": "Invented"
-              },
-              "indoor": false
-            },
-            "competitors": [
-              {
-                "id": "401998212-home",
-                "homeAway": "home",
-                "score": "0",
-                "team": {
-                  "abbreviation": "FIS",
-                  "displayName": "Foundry Ironsides",
-                  "shortDisplayName": "Ironsides"
-                }
-              },
-              {
-                "id": "401998212-away",
-                "homeAway": "away",
-                "score": "0",
-                "team": {
-                  "abbreviation": "LKL",
-                  "displayName": "Lakeshore Loons",
-                  "shortDisplayName": "Loons"
-                }
-              }
-            ],
-            "status": {
-              "period": 0,
-              "displayClock": "0:00",
-              "type": {
-                "state": "pre",
-                "name": "STATUS_SCHEDULED",
-                "completed": false,
-                "detail": "Scheduled",
-                "shortDetail": "Scheduled"
-              }
-            },
-            "broadcasts": [
-              {
-                "market": "away",
-                "names": [
-                  "Loons Sports Net"
-                ]
-              }
-            ],
-            "geoBroadcasts": [
-              {
+              ],
+              "status": {
+                "period": 0,
+                "displayClock": "0:00",
                 "type": {
-                  "shortName": "TV"
-                },
-                "market": {
-                  "type": "Away"
-                },
-                "media": {
-                  "shortName": "Loons Sports Net"
-                }
-              }
-            ]
-          }
-        ],
-        "status": {
-          "period": 0,
-          "displayClock": "0:00",
-          "type": {
-            "state": "pre",
-            "name": "STATUS_SCHEDULED",
-            "completed": false,
-            "detail": "Scheduled",
-            "shortDetail": "Scheduled"
-          }
-        }
-      },
-      {
-        "id": "401998213",
-        "uid": "s:1~l:1~e:401998213",
-        "date": "2026-12-30T01:05:00.000Z",
-        "name": "Harbor Herons at Cedar Valley Drays",
-        "shortName": "HRN @ CVD",
-        "competitions": [
-          {
-            "id": "401998213",
-            "date": "2026-12-30T01:05:00.000Z",
-            "venue": {
-              "fullName": "Drayworks Park",
-              "address": {
-                "city": "Nowhere",
-                "state": "Invented"
-              },
-              "indoor": false
-            },
-            "competitors": [
-              {
-                "id": "401998213-home",
-                "homeAway": "home",
-                "score": "0",
-                "team": {
-                  "abbreviation": "CVD",
-                  "displayName": "Cedar Valley Drays",
-                  "shortDisplayName": "Drays"
+                  "state": "pre",
+                  "name": "STATUS_SCHEDULED",
+                  "completed": false,
+                  "detail": "Scheduled",
+                  "shortDetail": "Scheduled"
                 }
               },
-              {
-                "id": "401998213-away",
-                "homeAway": "away",
-                "score": "0",
-                "team": {
-                  "abbreviation": "HRN",
-                  "displayName": "Harbor Herons",
-                  "shortDisplayName": "Herons"
+              "broadcasts": [
+                {
+                  "market": "national",
+                  "names": [
+                    "FS1"
+                  ]
+                },
+                {
+                  "market": "home",
+                  "names": [
+                    "CreamCity.TV"
+                  ]
                 }
-              }
-            ],
-            "status": {
-              "period": 0,
-              "displayClock": "0:00",
-              "type": {
-                "state": "pre",
-                "name": "STATUS_SCHEDULED",
-                "completed": false,
-                "detail": "Scheduled",
-                "shortDetail": "Scheduled"
-              }
-            },
-            "broadcasts": [
-              {
-                "market": "national",
-                "names": [
-                  "Peacock"
-                ]
-              }
-            ],
-            "geoBroadcasts": [
-              {
+              ],
+              "geoBroadcasts": [
+                {
+                  "type": {
+                    "shortName": "TV"
+                  },
+                  "market": {
+                    "type": "National"
+                  },
+                  "media": {
+                    "shortName": "FS1"
+                  }
+                },
+                {
+                  "type": {
+                    "shortName": "STREAMING"
+                  },
+                  "market": {
+                    "type": "Home"
+                  },
+                  "media": {
+                    "shortName": "CreamCity.TV"
+                  }
+                }
+              ],
+              "odds": [
+                {
+                  "provider": {
+                    "id": "2000",
+                    "name": "DraftKings",
+                    "priority": 1
+                  },
+                  "details": "HOME -1.5",
+                  "overUnder": 9,
+                  "spread": -1.5,
+                  "homeTeamOdds": {
+                    "favorite": true,
+                    "underdog": false
+                  },
+                  "awayTeamOdds": {
+                    "favorite": false,
+                    "underdog": true
+                  },
+                  "pointSpread": {
+                    "displayName": "Spread",
+                    "shortDisplayName": "Spread",
+                    "home": {
+                      "open": {
+                        "line": "-1.5",
+                        "odds": "+120"
+                      },
+                      "close": {
+                        "line": "-1.5",
+                        "odds": "+120"
+                      }
+                    },
+                    "away": {
+                      "open": {
+                        "line": "+1.5",
+                        "odds": "-140"
+                      },
+                      "close": {
+                        "line": "+1.5",
+                        "odds": "-140"
+                      }
+                    }
+                  },
+                  "total": {
+                    "displayName": "Total",
+                    "shortDisplayName": "Total",
+                    "over": {
+                      "open": {
+                        "line": "o9",
+                        "odds": "-110"
+                      },
+                      "close": {
+                        "line": "o9",
+                        "odds": "-110"
+                      }
+                    },
+                    "under": {
+                      "open": {
+                        "line": "u9",
+                        "odds": "-110"
+                      },
+                      "close": {
+                        "line": "u9",
+                        "odds": "-110"
+                      }
+                    }
+                  },
+                  "moneyline": {
+                    "displayName": "Moneyline",
+                    "shortDisplayName": "ML",
+                    "home": {
+                      "open": {
+                        "odds": "-170"
+                      },
+                      "close": {
+                        "odds": "-170"
+                      }
+                    },
+                    "away": {
+                      "open": {
+                        "odds": "+145"
+                      },
+                      "close": {
+                        "odds": "+145"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "status": {
+            "period": 0,
+            "displayClock": "0:00",
+            "type": {
+              "state": "pre",
+              "name": "STATUS_SCHEDULED",
+              "completed": false,
+              "detail": "Scheduled",
+              "shortDetail": "Scheduled"
+            }
+          }
+        },
+        {
+          "id": "401998212",
+          "uid": "s:1~l:1~e:401998212",
+          "date": "2026-12-28T19:10:00.000Z",
+          "name": "Lakeshore Loons at Foundry Ironsides",
+          "shortName": "LKL @ FIS",
+          "competitions": [
+            {
+              "id": "401998212",
+              "date": "2026-12-28T19:10:00.000Z",
+              "venue": {
+                "fullName": "Foundry Field",
+                "address": {
+                  "city": "Nowhere",
+                  "state": "Invented"
+                },
+                "indoor": false
+              },
+              "competitors": [
+                {
+                  "id": "401998212-home",
+                  "homeAway": "home",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "FIS",
+                    "displayName": "Foundry Ironsides",
+                    "shortDisplayName": "Ironsides"
+                  }
+                },
+                {
+                  "id": "401998212-away",
+                  "homeAway": "away",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "LKL",
+                    "displayName": "Lakeshore Loons",
+                    "shortDisplayName": "Loons"
+                  }
+                }
+              ],
+              "status": {
+                "period": 0,
+                "displayClock": "0:00",
                 "type": {
-                  "shortName": "STREAMING"
+                  "state": "pre",
+                  "name": "STATUS_SCHEDULED",
+                  "completed": false,
+                  "detail": "Scheduled",
+                  "shortDetail": "Scheduled"
+                }
+              },
+              "broadcasts": [
+                {
+                  "market": "away",
+                  "names": [
+                    "Loons Sports Net"
+                  ]
+                }
+              ],
+              "geoBroadcasts": [
+                {
+                  "type": {
+                    "shortName": "TV"
+                  },
+                  "market": {
+                    "type": "Away"
+                  },
+                  "media": {
+                    "shortName": "Loons Sports Net"
+                  }
+                }
+              ]
+            }
+          ],
+          "status": {
+            "period": 0,
+            "displayClock": "0:00",
+            "type": {
+              "state": "pre",
+              "name": "STATUS_SCHEDULED",
+              "completed": false,
+              "detail": "Scheduled",
+              "shortDetail": "Scheduled"
+            }
+          }
+        },
+        {
+          "id": "401998213",
+          "uid": "s:1~l:1~e:401998213",
+          "date": "2026-12-30T01:05:00.000Z",
+          "name": "Harbor Herons at Cedar Valley Drays",
+          "shortName": "HRN @ CVD",
+          "competitions": [
+            {
+              "id": "401998213",
+              "date": "2026-12-30T01:05:00.000Z",
+              "venue": {
+                "fullName": "Drayworks Park",
+                "address": {
+                  "city": "Nowhere",
+                  "state": "Invented"
                 },
-                "market": {
-                  "type": "National"
+                "indoor": false
+              },
+              "competitors": [
+                {
+                  "id": "401998213-home",
+                  "homeAway": "home",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "CVD",
+                    "displayName": "Cedar Valley Drays",
+                    "shortDisplayName": "Drays"
+                  }
                 },
-                "media": {
-                  "shortName": "Peacock"
+                {
+                  "id": "401998213-away",
+                  "homeAway": "away",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "HRN",
+                    "displayName": "Harbor Herons",
+                    "shortDisplayName": "Herons"
+                  }
                 }
-              }
-            ]
-          }
-        ],
-        "status": {
-          "period": 0,
-          "displayClock": "0:00",
-          "type": {
-            "state": "pre",
-            "name": "STATUS_SCHEDULED",
-            "completed": false,
-            "detail": "Scheduled",
-            "shortDetail": "Scheduled"
-          }
-        }
-      }
-    ],
-    "soccer/usa.1": [
-      {
-        "id": "742131",
-        "uid": "s:1~l:1~e:742131",
-        "date": "2026-12-29T01:30:00.000Z",
-        "name": "Riverbend FC at Slack Water United",
-        "shortName": "RVB @ SWU",
-        "competitions": [
-          {
-            "id": "742131",
-            "date": "2026-12-29T01:30:00.000Z",
-            "venue": {
-              "fullName": "Pike Street Stadium",
-              "address": {
-                "city": "Nowhere",
-                "state": "Invented"
-              },
-              "indoor": false
-            },
-            "competitors": [
-              {
-                "id": "742131-home",
-                "homeAway": "home",
-                "score": "0",
-                "team": {
-                  "abbreviation": "SWU",
-                  "displayName": "Slack Water United",
-                  "shortDisplayName": "Slack Water"
-                }
-              },
-              {
-                "id": "742131-away",
-                "homeAway": "away",
-                "score": "0",
-                "team": {
-                  "abbreviation": "RVB",
-                  "displayName": "Riverbend FC",
-                  "shortDisplayName": "Riverbend"
-                }
-              }
-            ],
-            "status": {
-              "period": 0,
-              "displayClock": "0:00",
-              "type": {
-                "state": "pre",
-                "name": "STATUS_SCHEDULED",
-                "completed": false,
-                "detail": "Scheduled",
-                "shortDetail": "Scheduled"
-              }
-            },
-            "broadcasts": [],
-            "geoBroadcasts": []
-          }
-        ],
-        "status": {
-          "period": 0,
-          "displayClock": "0:00",
-          "type": {
-            "state": "pre",
-            "name": "STATUS_SCHEDULED",
-            "completed": false,
-            "detail": "Scheduled",
-            "shortDetail": "Scheduled"
-          }
-        }
-      }
-    ],
-    "soccer/eng.1": [],
-    "basketball/mens-college-basketball": [
-      {
-        "id": "401999411",
-        "uid": "s:1~l:1~e:401999411",
-        "date": "2026-12-29T01:00:00.000Z",
-        "name": "Fenwater Tech Otters at Copperline Miners",
-        "shortName": "FEN @ CPR",
-        "competitions": [
-          {
-            "id": "401999411",
-            "date": "2026-12-29T01:00:00.000Z",
-            "venue": {
-              "fullName": "Copper Dome",
-              "address": {
-                "city": "Nowhere",
-                "state": "Invented"
-              },
-              "indoor": false
-            },
-            "competitors": [
-              {
-                "id": "401999411-home",
-                "homeAway": "home",
-                "score": "0",
-                "team": {
-                  "abbreviation": "CPR",
-                  "displayName": "Copperline Miners",
-                  "shortDisplayName": "Copperline",
-                  "conferenceId": "2"
-                },
-                "curatedRank": {
-                  "current": 3
-                }
-              },
-              {
-                "id": "401999411-away",
-                "homeAway": "away",
-                "score": "0",
-                "team": {
-                  "abbreviation": "FEN",
-                  "displayName": "Fenwater Tech Otters",
-                  "shortDisplayName": "Fenwater Tech",
-                  "conferenceId": "30"
-                },
-                "curatedRank": {
-                  "current": 99
-                }
-              }
-            ],
-            "status": {
-              "period": 0,
-              "displayClock": "0:00",
-              "type": {
-                "state": "pre",
-                "name": "STATUS_SCHEDULED",
-                "completed": false,
-                "detail": "Scheduled",
-                "shortDetail": "Scheduled"
-              }
-            },
-            "broadcasts": [],
-            "geoBroadcasts": []
-          }
-        ],
-        "status": {
-          "period": 0,
-          "displayClock": "0:00",
-          "type": {
-            "state": "pre",
-            "name": "STATUS_SCHEDULED",
-            "completed": false,
-            "detail": "Scheduled",
-            "shortDetail": "Scheduled"
-          }
-        }
-      },
-      {
-        "id": "401999412",
-        "uid": "s:1~l:1~e:401999412",
-        "date": "2026-12-29T02:00:00.000Z",
-        "name": "Hollow Creek Hawks at Gully College Coyotes",
-        "shortName": "HLW @ GUL",
-        "competitions": [
-          {
-            "id": "401999412",
-            "date": "2026-12-29T02:00:00.000Z",
-            "venue": {
-              "fullName": "Gully Gym",
-              "address": {
-                "city": "Nowhere",
-                "state": "Invented"
-              },
-              "indoor": false
-            },
-            "competitors": [
-              {
-                "id": "401999412-home",
-                "homeAway": "home",
-                "score": "0",
-                "team": {
-                  "abbreviation": "GUL",
-                  "displayName": "Gully College Coyotes",
-                  "shortDisplayName": "Gully",
-                  "conferenceId": "25"
-                },
-                "curatedRank": {
-                  "current": 99
-                }
-              },
-              {
-                "id": "401999412-away",
-                "homeAway": "away",
-                "score": "0",
-                "team": {
-                  "abbreviation": "HLW",
-                  "displayName": "Hollow Creek Hawks",
-                  "shortDisplayName": "Hollow Creek",
-                  "conferenceId": "25"
-                },
-                "curatedRank": {
-                  "current": 99
-                }
-              }
-            ],
-            "status": {
-              "period": 0,
-              "displayClock": "0:00",
-              "type": {
-                "state": "pre",
-                "name": "STATUS_SCHEDULED",
-                "completed": false,
-                "detail": "Scheduled",
-                "shortDetail": "Scheduled"
-              }
-            },
-            "broadcasts": [],
-            "geoBroadcasts": []
-          }
-        ],
-        "status": {
-          "period": 0,
-          "displayClock": "0:00",
-          "type": {
-            "state": "pre",
-            "name": "STATUS_SCHEDULED",
-            "completed": false,
-            "detail": "Scheduled",
-            "shortDetail": "Scheduled"
-          }
-        }
-      }
-    ],
-    "soccer/esp.1": [
-      {
-        "id": "731461",
-        "uid": "s:1~l:1~e:731461",
-        "date": "2026-12-28T20:00:00.000Z",
-        "name": "Montaraz at Almendro CF",
-        "shortName": "MNT @ ALM",
-        "competitions": [
-          {
-            "id": "731461",
-            "date": "2026-12-28T20:00:00.000Z",
-            "venue": {
-              "fullName": "Estadio Inventado",
-              "address": {
-                "city": "Nowhere",
-                "state": "Invented"
-              },
-              "indoor": false
-            },
-            "competitors": [
-              {
-                "id": "731461-home",
-                "homeAway": "home",
-                "score": "0",
-                "team": {
-                  "abbreviation": "ALM",
-                  "displayName": "Almendro CF",
-                  "shortDisplayName": "Almendro"
-                }
-              },
-              {
-                "id": "731461-away",
-                "homeAway": "away",
-                "score": "0",
-                "team": {
-                  "abbreviation": "MNT",
-                  "displayName": "Montaraz",
-                  "shortDisplayName": "Montaraz"
-                }
-              }
-            ],
-            "status": {
-              "period": 0,
-              "displayClock": "0:00",
-              "type": {
-                "state": "pre",
-                "name": "STATUS_SCHEDULED",
-                "completed": false,
-                "detail": "Scheduled",
-                "shortDetail": "Scheduled"
-              }
-            },
-            "broadcasts": [
-              {
-                "market": "national",
-                "names": [
-                  "ESPN+"
-                ]
-              }
-            ],
-            "geoBroadcasts": [
-              {
+              ],
+              "status": {
+                "period": 0,
+                "displayClock": "0:00",
                 "type": {
-                  "shortName": "STREAMING"
-                },
-                "market": {
-                  "type": "National"
-                },
-                "media": {
-                  "shortName": "ESPN+"
+                  "state": "pre",
+                  "name": "STATUS_SCHEDULED",
+                  "completed": false,
+                  "detail": "Scheduled",
+                  "shortDetail": "Scheduled"
                 }
-              }
-            ]
-          }
-        ],
-        "status": {
-          "period": 0,
-          "displayClock": "0:00",
-          "type": {
-            "state": "pre",
-            "name": "STATUS_SCHEDULED",
-            "completed": false,
-            "detail": "Scheduled",
-            "shortDetail": "Scheduled"
+              },
+              "broadcasts": [
+                {
+                  "market": "national",
+                  "names": [
+                    "Peacock"
+                  ]
+                }
+              ],
+              "geoBroadcasts": [
+                {
+                  "type": {
+                    "shortName": "STREAMING"
+                  },
+                  "market": {
+                    "type": "National"
+                  },
+                  "media": {
+                    "shortName": "Peacock"
+                  }
+                }
+              ]
+            }
+          ],
+          "status": {
+            "period": 0,
+            "displayClock": "0:00",
+            "type": {
+              "state": "pre",
+              "name": "STATUS_SCHEDULED",
+              "completed": false,
+              "detail": "Scheduled",
+              "shortDetail": "Scheduled"
+            }
           }
         }
-      }
-    ]
+      ],
+      "soccer/usa.1": [
+        {
+          "id": "742131",
+          "uid": "s:1~l:1~e:742131",
+          "date": "2026-12-29T01:30:00.000Z",
+          "name": "Riverbend FC at Slack Water United",
+          "shortName": "RVB @ SWU",
+          "competitions": [
+            {
+              "id": "742131",
+              "date": "2026-12-29T01:30:00.000Z",
+              "venue": {
+                "fullName": "Pike Street Stadium",
+                "address": {
+                  "city": "Nowhere",
+                  "state": "Invented"
+                },
+                "indoor": false
+              },
+              "competitors": [
+                {
+                  "id": "742131-home",
+                  "homeAway": "home",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "SWU",
+                    "displayName": "Slack Water United",
+                    "shortDisplayName": "Slack Water"
+                  }
+                },
+                {
+                  "id": "742131-away",
+                  "homeAway": "away",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "RVB",
+                    "displayName": "Riverbend FC",
+                    "shortDisplayName": "Riverbend"
+                  }
+                }
+              ],
+              "status": {
+                "period": 0,
+                "displayClock": "0:00",
+                "type": {
+                  "state": "pre",
+                  "name": "STATUS_SCHEDULED",
+                  "completed": false,
+                  "detail": "Scheduled",
+                  "shortDetail": "Scheduled"
+                }
+              },
+              "broadcasts": [],
+              "geoBroadcasts": []
+            }
+          ],
+          "status": {
+            "period": 0,
+            "displayClock": "0:00",
+            "type": {
+              "state": "pre",
+              "name": "STATUS_SCHEDULED",
+              "completed": false,
+              "detail": "Scheduled",
+              "shortDetail": "Scheduled"
+            }
+          }
+        }
+      ],
+      "soccer/eng.1": [],
+      "basketball/mens-college-basketball": [
+        {
+          "id": "401999411",
+          "uid": "s:1~l:1~e:401999411",
+          "date": "2026-12-29T01:00:00.000Z",
+          "name": "Fenwater Tech Otters at Copperline Miners",
+          "shortName": "FEN @ CPR",
+          "competitions": [
+            {
+              "id": "401999411",
+              "date": "2026-12-29T01:00:00.000Z",
+              "venue": {
+                "fullName": "Copper Dome",
+                "address": {
+                  "city": "Nowhere",
+                  "state": "Invented"
+                },
+                "indoor": false
+              },
+              "competitors": [
+                {
+                  "id": "401999411-home",
+                  "homeAway": "home",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "CPR",
+                    "displayName": "Copperline Miners",
+                    "shortDisplayName": "Copperline",
+                    "conferenceId": "2"
+                  },
+                  "curatedRank": {
+                    "current": 3
+                  }
+                },
+                {
+                  "id": "401999411-away",
+                  "homeAway": "away",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "FEN",
+                    "displayName": "Fenwater Tech Otters",
+                    "shortDisplayName": "Fenwater Tech",
+                    "conferenceId": "30"
+                  },
+                  "curatedRank": {
+                    "current": 99
+                  }
+                }
+              ],
+              "status": {
+                "period": 0,
+                "displayClock": "0:00",
+                "type": {
+                  "state": "pre",
+                  "name": "STATUS_SCHEDULED",
+                  "completed": false,
+                  "detail": "Scheduled",
+                  "shortDetail": "Scheduled"
+                }
+              },
+              "broadcasts": [],
+              "geoBroadcasts": []
+            }
+          ],
+          "status": {
+            "period": 0,
+            "displayClock": "0:00",
+            "type": {
+              "state": "pre",
+              "name": "STATUS_SCHEDULED",
+              "completed": false,
+              "detail": "Scheduled",
+              "shortDetail": "Scheduled"
+            }
+          }
+        },
+        {
+          "id": "401999412",
+          "uid": "s:1~l:1~e:401999412",
+          "date": "2026-12-29T02:00:00.000Z",
+          "name": "Hollow Creek Hawks at Gully College Coyotes",
+          "shortName": "HLW @ GUL",
+          "competitions": [
+            {
+              "id": "401999412",
+              "date": "2026-12-29T02:00:00.000Z",
+              "venue": {
+                "fullName": "Gully Gym",
+                "address": {
+                  "city": "Nowhere",
+                  "state": "Invented"
+                },
+                "indoor": false
+              },
+              "competitors": [
+                {
+                  "id": "401999412-home",
+                  "homeAway": "home",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "GUL",
+                    "displayName": "Gully College Coyotes",
+                    "shortDisplayName": "Gully",
+                    "conferenceId": "25"
+                  },
+                  "curatedRank": {
+                    "current": 99
+                  }
+                },
+                {
+                  "id": "401999412-away",
+                  "homeAway": "away",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "HLW",
+                    "displayName": "Hollow Creek Hawks",
+                    "shortDisplayName": "Hollow Creek",
+                    "conferenceId": "25"
+                  },
+                  "curatedRank": {
+                    "current": 99
+                  }
+                }
+              ],
+              "status": {
+                "period": 0,
+                "displayClock": "0:00",
+                "type": {
+                  "state": "pre",
+                  "name": "STATUS_SCHEDULED",
+                  "completed": false,
+                  "detail": "Scheduled",
+                  "shortDetail": "Scheduled"
+                }
+              },
+              "broadcasts": [],
+              "geoBroadcasts": []
+            }
+          ],
+          "status": {
+            "period": 0,
+            "displayClock": "0:00",
+            "type": {
+              "state": "pre",
+              "name": "STATUS_SCHEDULED",
+              "completed": false,
+              "detail": "Scheduled",
+              "shortDetail": "Scheduled"
+            }
+          }
+        }
+      ],
+      "soccer/esp.1": [
+        {
+          "id": "731461",
+          "uid": "s:1~l:1~e:731461",
+          "date": "2026-12-28T20:00:00.000Z",
+          "name": "Montaraz at Almendro CF",
+          "shortName": "MNT @ ALM",
+          "competitions": [
+            {
+              "id": "731461",
+              "date": "2026-12-28T20:00:00.000Z",
+              "venue": {
+                "fullName": "Estadio Inventado",
+                "address": {
+                  "city": "Nowhere",
+                  "state": "Invented"
+                },
+                "indoor": false
+              },
+              "competitors": [
+                {
+                  "id": "731461-home",
+                  "homeAway": "home",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "ALM",
+                    "displayName": "Almendro CF",
+                    "shortDisplayName": "Almendro"
+                  }
+                },
+                {
+                  "id": "731461-away",
+                  "homeAway": "away",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "MNT",
+                    "displayName": "Montaraz",
+                    "shortDisplayName": "Montaraz"
+                  }
+                }
+              ],
+              "status": {
+                "period": 0,
+                "displayClock": "0:00",
+                "type": {
+                  "state": "pre",
+                  "name": "STATUS_SCHEDULED",
+                  "completed": false,
+                  "detail": "Scheduled",
+                  "shortDetail": "Scheduled"
+                }
+              },
+              "broadcasts": [
+                {
+                  "market": "national",
+                  "names": [
+                    "ESPN+"
+                  ]
+                }
+              ],
+              "geoBroadcasts": [
+                {
+                  "type": {
+                    "shortName": "STREAMING"
+                  },
+                  "market": {
+                    "type": "National"
+                  },
+                  "media": {
+                    "shortName": "ESPN+"
+                  }
+                }
+              ]
+            }
+          ],
+          "status": {
+            "period": 0,
+            "displayClock": "0:00",
+            "type": {
+              "state": "pre",
+              "name": "STATUS_SCHEDULED",
+              "completed": false,
+              "detail": "Scheduled",
+              "shortDetail": "Scheduled"
+            }
+          }
+        }
+      ]
+    },
+    "20261229": {
+      "baseball/mlb": [
+        {
+          "id": "401998213",
+          "uid": "s:1~l:1~e:401998213",
+          "date": "2026-12-30T01:05:00.000Z",
+          "name": "Harbor Herons at Cedar Valley Drays",
+          "shortName": "HRN @ CVD",
+          "competitions": [
+            {
+              "id": "401998213",
+              "date": "2026-12-30T01:05:00.000Z",
+              "venue": {
+                "fullName": "Drayworks Park",
+                "address": {
+                  "city": "Nowhere",
+                  "state": "Invented"
+                },
+                "indoor": false
+              },
+              "competitors": [
+                {
+                  "id": "401998213-home",
+                  "homeAway": "home",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "CVD",
+                    "displayName": "Cedar Valley Drays",
+                    "shortDisplayName": "Drays"
+                  }
+                },
+                {
+                  "id": "401998213-away",
+                  "homeAway": "away",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "HRN",
+                    "displayName": "Harbor Herons",
+                    "shortDisplayName": "Herons"
+                  }
+                }
+              ],
+              "status": {
+                "period": 0,
+                "displayClock": "0:00",
+                "type": {
+                  "state": "pre",
+                  "name": "STATUS_SCHEDULED",
+                  "completed": false,
+                  "detail": "Scheduled",
+                  "shortDetail": "Scheduled"
+                }
+              },
+              "broadcasts": [
+                {
+                  "market": "national",
+                  "names": [
+                    "Peacock"
+                  ]
+                }
+              ],
+              "geoBroadcasts": [
+                {
+                  "type": {
+                    "shortName": "STREAMING"
+                  },
+                  "market": {
+                    "type": "National"
+                  },
+                  "media": {
+                    "shortName": "Peacock"
+                  }
+                }
+              ]
+            }
+          ],
+          "status": {
+            "period": 0,
+            "displayClock": "0:00",
+            "type": {
+              "state": "pre",
+              "name": "STATUS_SCHEDULED",
+              "completed": false,
+              "detail": "Scheduled",
+              "shortDetail": "Scheduled"
+            }
+          }
+        }
+      ],
+      "soccer/usa.1": [
+        {
+          "id": "742141",
+          "uid": "s:1~l:1~e:742141",
+          "date": "2026-12-30T00:30:00.000Z",
+          "name": "North Pike Sentinels at Riverbend FC",
+          "shortName": "NPS @ RVB",
+          "competitions": [
+            {
+              "id": "742141",
+              "date": "2026-12-30T00:30:00.000Z",
+              "venue": {
+                "fullName": "Riverbend Grounds",
+                "address": {
+                  "city": "Nowhere",
+                  "state": "Invented"
+                },
+                "indoor": false
+              },
+              "competitors": [
+                {
+                  "id": "742141-home",
+                  "homeAway": "home",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "RVB",
+                    "displayName": "Riverbend FC",
+                    "shortDisplayName": "Riverbend"
+                  }
+                },
+                {
+                  "id": "742141-away",
+                  "homeAway": "away",
+                  "score": "0",
+                  "team": {
+                    "abbreviation": "NPS",
+                    "displayName": "North Pike Sentinels",
+                    "shortDisplayName": "Sentinels"
+                  }
+                }
+              ],
+              "status": {
+                "period": 0,
+                "displayClock": "0:00",
+                "type": {
+                  "state": "pre",
+                  "name": "STATUS_SCHEDULED",
+                  "completed": false,
+                  "detail": "Scheduled",
+                  "shortDetail": "Scheduled"
+                }
+              },
+              "broadcasts": [
+                {
+                  "market": "national",
+                  "names": [
+                    "MLS Season Pass"
+                  ]
+                }
+              ],
+              "geoBroadcasts": []
+            }
+          ],
+          "status": {
+            "period": 0,
+            "displayClock": "0:00",
+            "type": {
+              "state": "pre",
+              "name": "STATUS_SCHEDULED",
+              "completed": false,
+              "detail": "Scheduled",
+              "shortDetail": "Scheduled"
+            }
+          }
+        }
+      ]
+    }
   },
   "summaries": {
     "742119": {

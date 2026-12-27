@@ -112,6 +112,17 @@ const WATCH_MAP = {
 /** The one team whose Home/Away feed is his. Invented abbreviation. */
 const LOCAL_TEAMS = { 'baseball/mlb': ['CCN'] };
 
+/** The engine's `days_ahead` (CW10): the six Central days after `todayCt`. */
+function daysAhead(todayCt) {
+  const [Y, M, D] = todayCt.split('-').map(Number);
+  const part = (d, o) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...o }).format(d);
+  return [1, 2, 3, 4, 5, 6].map((n) => {
+    const d = new Date(Date.UTC(Y, M - 1, D + n));
+    const day = part(d, { weekday: 'short' });
+    return { date: d.toISOString().slice(0, 10), day: day.toUpperCase(), label: `${day} ${part(d, { month: 'short', day: 'numeric' })}` };
+  });
+}
+
 /**
  * `nextCt` is the engine's `date_next_ct` (published as of 2026-09-21) — the
  * Central day after `todayCt`. The ENGINE computes it, in Central; this file
@@ -123,6 +134,7 @@ function todayGamesPayload(todayCt, nextCt) {
     title: "Today's Games",
     date_ct: todayCt,
     date_next_ct: nextCt,
+    days_ahead: daysAhead(todayCt),
     leagues: LEAGUES,
     services: SERVICES,
     watch_map: WATCH_MAP,
@@ -504,6 +516,109 @@ function slate(todayCt, nextCt, afterCt) {
   // neighbour, and the tomorrow sheet must drop it.
   const after = (hhmm) => ctInstant(afterCt, hhmm);
 
+  /**
+   * TOMORROW (today_games v1.1). The same shape, the next Central day, and
+   * four cases the sheet has to get right:
+   *
+   *   baseball/mlb   two games — and a THIRD dated the day after, which
+   *                  ESPN really does attach to a thin `dates=` and which
+   *                  the sheet's Central-date filter must drop.
+   *   soccer/usa.1   one game with NO broadcasts key at all: tomorrow's
+   *                  listings mostly do not exist yet, and a row with
+   *                  nothing to say must say nothing.
+   *   soccer/eng.1   nothing on. No heading, no "no games" line.
+   *   soccer/esp.1   one game, so the grouping has a league after the empty
+   *                  one and payload order can be seen to hold.
+   */
+  const next = {
+    'baseball/mlb': [
+      event({
+        id: '401998211',
+        date: tmr('18:40'),
+        state: 'pre',
+        venue: 'Cream City Yard',
+        away: { abbr: 'GCF', name: 'Granite City Foremen', short: 'Foremen', score: 0 },
+        home: { abbr: 'CCN', name: 'Cream City Nine', short: 'Nine', score: 0 },
+        broadcasts: [
+          { market: 'national', names: ['FS1'] },
+          { market: 'home', names: ['CreamCity.TV'] },
+        ],
+        geo: [tv('FS1', 'National'), stream('CreamCity.TV', 'Home')],
+        // O7: tomorrow's rows carry the board too — same row builder.
+        odds: odds({ spread: ['-1.5', '+120', '+1.5', '-140'], total: ['9', '-110', '-110'], ml: ['-170', '+145'] }),
+      }),
+      // Listed before the 18:40 game on purpose: sorting by kick is the
+      // sheet's job on this path too.
+      event({
+        id: '401998212',
+        date: tmr('13:10'),
+        state: 'pre',
+        venue: 'Foundry Field',
+        away: { abbr: 'LKL', name: 'Lakeshore Loons', short: 'Loons', score: 0 },
+        home: { abbr: 'FIS', name: 'Foundry Ironsides', short: 'Ironsides', score: 0 },
+        broadcasts: [{ market: 'away', names: ['Loons Sports Net'] }],
+        geo: [tv('Loons Sports Net', 'Away')],
+      }),
+      // The neighbour. A day later, and it must never reach the sheet.
+      event({
+        id: '401998213',
+        date: after('19:05'),
+        state: 'pre',
+        venue: 'Drayworks Park',
+        away: { abbr: 'HRN', name: 'Harbor Herons', short: 'Herons', score: 0 },
+        home: { abbr: 'CVD', name: 'Cedar Valley Drays', short: 'Drays', score: 0 },
+        broadcasts: [{ market: 'national', names: ['Peacock'] }],
+        geo: [stream('Peacock', 'National')],
+      }),
+    ],
+
+    'soccer/usa.1': [
+      event({
+        id: '742131',
+        date: tmr('19:30'),
+        state: 'pre',
+        venue: 'Pike Street Stadium',
+        away: { abbr: 'RVB', name: 'Riverbend FC', short: 'Riverbend', score: 0 },
+        home: { abbr: 'SWU', name: 'Slack Water United', short: 'Slack Water', score: 0 },
+      }),
+    ],
+
+    'soccer/eng.1': [],
+
+    // Tomorrow gets the same filter (C4/C8): one kept by rank, one dropped.
+    'basketball/mens-college-basketball': [
+      event({
+        id: COLLEGE_EVT.cbbNextKeep,
+        date: tmr('19:00'),
+        state: 'pre',
+        venue: 'Copper Dome',
+        away: { abbr: 'FEN', name: 'Fenwater Tech Otters', short: 'Fenwater Tech', score: 0, rank: 99, conf: '30' },
+        home: { abbr: 'CPR', name: 'Copperline Miners', short: 'Copperline', score: 0, rank: 3, conf: '2' },
+      }),
+      event({
+        id: COLLEGE_EVT.cbbNextDrop,
+        date: tmr('20:00'),
+        state: 'pre',
+        venue: 'Gully Gym',
+        away: { abbr: 'HLW', name: 'Hollow Creek Hawks', short: 'Hollow Creek', score: 0, rank: 99, conf: '25' },
+        home: { abbr: 'GUL', name: 'Gully College Coyotes', short: 'Gully', score: 0, rank: 99, conf: '25' },
+      }),
+    ],
+
+    'soccer/esp.1': [
+      event({
+        id: '731461',
+        date: tmr('14:00'),
+        state: 'pre',
+        venue: 'Estadio Inventado',
+        away: { abbr: 'MNT', name: 'Montaraz', short: 'Montaraz', score: 0 },
+        home: { abbr: 'ALM', name: 'Almendro CF', short: 'Almendro', score: 0 },
+        broadcasts: [{ market: 'national', names: ['ESPN+'] }],
+        geo: [stream('ESPN+', 'National')],
+      }),
+    ],
+  };
+
   return {
     _comment:
       'INVENTED ESPN SLATE for ?mock=1. Real league slugs and response shapes; every team, score, channel and event id is fake. Regenerate with: node tools/make-mock-data.js --espn > docs/mock/espn-today.json',
@@ -721,109 +836,25 @@ function slate(todayCt, nextCt, afterCt) {
         }),
       ],
     },
-    /**
-     * TOMORROW (today_games v1.1). The same shape, the next Central day, and
-     * four cases the sheet has to get right:
-     *
-     *   baseball/mlb   two games — and a THIRD dated the day after, which
-     *                  ESPN really does attach to a thin `dates=` and which
-     *                  the sheet's Central-date filter must drop.
-     *   soccer/usa.1   one game with NO broadcasts key at all: tomorrow's
-     *                  listings mostly do not exist yet, and a row with
-     *                  nothing to say must say nothing.
-     *   soccer/eng.1   nothing on. No heading, no "no games" line.
-     *   soccer/esp.1   one game, so the grouping has a league after the empty
-     *                  one and payload order can be seen to hold.
-     */
-    leagues_next: {
-      'baseball/mlb': [
-        event({
-          id: '401998211',
-          date: tmr('18:40'),
-          state: 'pre',
-          venue: 'Cream City Yard',
-          away: { abbr: 'GCF', name: 'Granite City Foremen', short: 'Foremen', score: 0 },
-          home: { abbr: 'CCN', name: 'Cream City Nine', short: 'Nine', score: 0 },
-          broadcasts: [
-            { market: 'national', names: ['FS1'] },
-            { market: 'home', names: ['CreamCity.TV'] },
-          ],
-          geo: [tv('FS1', 'National'), stream('CreamCity.TV', 'Home')],
-          // O7: tomorrow's rows carry the board too — same row builder.
-          odds: odds({ spread: ['-1.5', '+120', '+1.5', '-140'], total: ['9', '-110', '-110'], ml: ['-170', '+145'] }),
-        }),
-        // Listed before the 18:40 game on purpose: sorting by kick is the
-        // sheet's job on this path too.
-        event({
-          id: '401998212',
-          date: tmr('13:10'),
-          state: 'pre',
-          venue: 'Foundry Field',
-          away: { abbr: 'LKL', name: 'Lakeshore Loons', short: 'Loons', score: 0 },
-          home: { abbr: 'FIS', name: 'Foundry Ironsides', short: 'Ironsides', score: 0 },
-          broadcasts: [{ market: 'away', names: ['Loons Sports Net'] }],
-          geo: [tv('Loons Sports Net', 'Away')],
-        }),
-        // The neighbour. A day later, and it must never reach the sheet.
-        event({
-          id: '401998213',
-          date: after('19:05'),
-          state: 'pre',
-          venue: 'Drayworks Park',
-          away: { abbr: 'HRN', name: 'Harbor Herons', short: 'Herons', score: 0 },
-          home: { abbr: 'CVD', name: 'Cedar Valley Drays', short: 'Drays', score: 0 },
-          broadcasts: [{ market: 'national', names: ['Peacock'] }],
-          geo: [stream('Peacock', 'National')],
-        }),
-      ],
-
-      'soccer/usa.1': [
-        event({
-          id: '742131',
-          date: tmr('19:30'),
-          state: 'pre',
-          venue: 'Pike Street Stadium',
-          away: { abbr: 'RVB', name: 'Riverbend FC', short: 'Riverbend', score: 0 },
-          home: { abbr: 'SWU', name: 'Slack Water United', short: 'Slack Water', score: 0 },
-        }),
-      ],
-
-      'soccer/eng.1': [],
-
-      // Tomorrow gets the same filter (C4/C8): one kept by rank, one dropped.
-      'basketball/mens-college-basketball': [
-        event({
-          id: COLLEGE_EVT.cbbNextKeep,
-          date: tmr('19:00'),
-          state: 'pre',
-          venue: 'Copper Dome',
-          away: { abbr: 'FEN', name: 'Fenwater Tech Otters', short: 'Fenwater Tech', score: 0, rank: 99, conf: '30' },
-          home: { abbr: 'CPR', name: 'Copperline Miners', short: 'Copperline', score: 0, rank: 3, conf: '2' },
-        }),
-        event({
-          id: COLLEGE_EVT.cbbNextDrop,
-          date: tmr('20:00'),
-          state: 'pre',
-          venue: 'Gully Gym',
-          away: { abbr: 'HLW', name: 'Hollow Creek Hawks', short: 'Hollow Creek', score: 0, rank: 99, conf: '25' },
-          home: { abbr: 'GUL', name: 'Gully College Coyotes', short: 'Gully', score: 0, rank: 99, conf: '25' },
-        }),
-      ],
-
-      'soccer/esp.1': [
-        event({
-          id: '731461',
-          date: tmr('14:00'),
-          state: 'pre',
-          venue: 'Estadio Inventado',
-          away: { abbr: 'MNT', name: 'Montaraz', short: 'Montaraz', score: 0 },
-          home: { abbr: 'ALM', name: 'Almendro CF', short: 'Almendro', score: 0 },
-          broadcasts: [{ market: 'national', names: ['ESPN+'] }],
-          geo: [stream('ESPN+', 'National')],
-        }),
-      ],
+    // CW10: a future day's slate by its `dates=` value. The day after
+    // tomorrow has games in two leagues; every later day has none.
+    days: {
+      [nextCt.replace(/-/g, '')]: next,
+      [afterCt.replace(/-/g, '')]: {
+        'baseball/mlb': [next['baseball/mlb'][2]],
+        'soccer/usa.1': [
+          event({
+            id: '742141',
+            date: after('18:30'),
+            state: 'pre',
+            venue: 'Riverbend Grounds',
+            away: { abbr: 'NPS', name: 'North Pike Sentinels', short: 'Sentinels', score: 0 },
+            home: { abbr: 'RVB', name: 'Riverbend FC', short: 'Riverbend', score: 0 },
+            broadcasts: [{ market: 'national', names: ['MLS Season Pass'] }],
+          }),
+        ],
+      },
     },
-
     // Only the parlay games, the live college basketball game (B36) and one
     // soccer match carry summaries. The single mock tickets name
     // events this slate does not hold, and "no ESPN event matched" is the

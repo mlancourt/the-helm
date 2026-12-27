@@ -76,11 +76,11 @@ const moduleNs = new Map();
  * the real world happened to supply them. docs/mock/espn-today.json is
  * invented by tools/make-mock-data.js and is fake by construction.
  *
- * Only for `?mock=1`. A NAMED fixture — `?mock=live.local` above all — exists
- * precisely to grade against real event ids on the real slate, so it keeps the
- * real feed.
+ * Only for `?mock=1` and Central Wagering's `wager-*` faces. Any other NAMED
+ * fixture — `?mock=live.local` above all — exists precisely to grade against
+ * real event ids on the real slate, so it keeps the real feed.
  */
-const MOCK_ESPN = MOCK && MOCK_PARAM === '1';
+const MOCK_ESPN = MOCK && /^(1$|wager-)/.test(MOCK_PARAM);
 
 async function mockSlate() {
   // Re-read every call rather than caching in a module variable, so editing
@@ -99,15 +99,18 @@ async function mockSlate() {
 
 const mockEspn = {
   /**
-   * The fake slate is keyed by DATE as well as league, because `today_games`
-   * can now ask for tomorrow (v1.1). Serving `leagues` for both dates would
-   * hand the tomorrow sheet today's games and make the one bug that change
-   * exists to prevent invisible in the mock.
+   * The fake slate is keyed by DATE as well as league, because the board can
+   * ask for any of the days ahead (CW10): a date it holds nothing for is an
+   * empty day, never today's games again. A face may carry `mock_feed`
+   * ({empty, fail}: league slugs) for the answers a slate cannot show.
    */
   async fetchScoreboard(league, dateCompact) {
     const slate = await mockSlate();
-    const next = compactCtDate(slate.date_next_ct);
-    const bucket = next && String(dateCompact) === next ? slate.leagues_next : slate.leagues;
+    const today = String(dateCompact) === compactCtDate(slate.date_ct);
+    const feed = state.snapshot?.mock_feed || {};
+    if (feed.fail?.includes(league)) throw new Error('mock: this league did not answer');
+    if (today && feed.empty?.includes(league)) return [];
+    const bucket = today ? slate.leagues : slate.days?.[dateCompact];
     const raw = Array.isArray(bucket?.[league]) ? bucket[league] : [];
     return raw.map((e) => normalizeEvent(e, league)).filter(Boolean);
   },
@@ -351,7 +354,7 @@ const actions = {
   },
 
   /**
-   * One scoreboard call, on demand — `today_games`' tomorrow sheet and
+   * One scoreboard call, on demand — the board's day sheet and
    * nothing else. The LIVE band owns every CLOCKED fetch; this is a single
    * user-initiated call with no clock behind it, so it has no place in the
    * band's plan. Routed through here rather than imported by the tile so that
@@ -360,7 +363,7 @@ const actions = {
   fetchScoreboard: MOCK_ESPN ? mockEspn.fetchScoreboard : realFetchScoreboard,
 
   /**
-   * One summary call, on demand — a `today_games` fold opening on a game
+   * One summary call, on demand — a board row's fold opening on a game
    * that has started (S3). Same reasoning as the line above: a tap, not a
    * clock, so it is not the band's; routed through here so `?mock=1` reaches
    * no origin.

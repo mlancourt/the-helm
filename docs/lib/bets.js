@@ -1,9 +1,9 @@
 /**
- * The bits of the betting board both bet tiles draw.
+ * The bits the open bets and the Ledger sheet both draw.
  *
  * `bets_live` is the sweat and `bets_ledger` is the look-back, but they share
  * a vocabulary: a streak is a streak, and 🔥 W5 must mean the same thing and
- * wear the same green on both cards. Two copies of this would eventually
+ * wear the same green in both places. Two copies of this would eventually
  * disagree about what "L4" looks like, and the board's credibility is made of
  * exactly that kind of small agreement.
  *

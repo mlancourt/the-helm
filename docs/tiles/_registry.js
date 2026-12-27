@@ -61,10 +61,12 @@ export const REGISTRY = {
   weather: { band: 'LIVE', position: 40, module: './tiles/weather.js', title: 'Weather', feed: 'weather' },
   newsstand: { band: 'HOURLY', position: 50, module: './tiles/newsstand.js', title: 'Downlink' },
   entertainment: { band: 'DAILY', dataOnly: true }, // Downlink-Feed-Spec DL1
-  today_games: { band: 'LIVE', position: 80, module: './tiles/today_games.js', title: "Today's Games", feed: 'live' },
-  bets_live: { band: 'LIVE', position: 90, module: './tiles/bets_live.js', title: 'Open Bets', feed: 'live' },
-  // The look-back to `bets_live`'s sweat, and directly under it.
-  bets_ledger: { band: 'DAILY', position: 100, module: './tiles/bets_ledger.js', title: '📒 The Ledger' },
+  // Central Wagering (Central-Wagering-Spec CW1): the open bets, and the board
+  // and the ledger it draws as well. The band reads both payloads off the
+  // snapshot, card or no card.
+  bets_live: { band: 'LIVE', position: 90, module: './tiles/bets_live.js', title: 'Central Wagering', feed: 'live' },
+  today_games: { band: 'LIVE', dataOnly: true },
+  bets_ledger: { band: 'DAILY', dataOnly: true },
   cards: { band: 'HOURLY', position: 110, module: './tiles/cards.js', title: '🃏 Cards' },
   purser_due: { band: 'DAILY', position: 120, module: './tiles/purser_due.js', title: 'Money' },
   wss_tape: { band: 'DAILY', position: 130, module: './tiles/wss_tape.js', title: 'Crew Tape' },

@@ -309,6 +309,17 @@ const snapshotWith = (tickets, leagues = null, dateCt = null) => {
     check('the board leagues come through in payload order', req.leagues.map((l) => l.slug).join() === 'baseball/mlb,soccer/usa.1');
   }
   {
+    // CW1: today_games has no card, and its leagues, date and filters still reach the plan.
+    const { REGISTRY } = await import('../docs/tiles/_registry.js');
+    const { LEAGUES: ALL } = require('./mock-espn.js');
+    const day = '2026-12-27';
+    const req = requirements(snapshotWith([tkt({ league: ALL[0].slug, kick_ct: `${day} 12:00` })], ALL, day));
+    check('CW1: today_games is data only', REGISTRY.today_games.dataOnly === true && !REGISTRY.today_games.module);
+    check('CW1: every board league is in the plan once, on the board date', req.plan.map((p) => `${p.league}|${p.date}`).sort().join() === ALL.map((l) => `${l.slug}|20261227`).sort().join(), JSON.stringify(req.plan));
+    check('CW1: and each filter rides along untouched', ALL.every((l) => req.leagues.find((x) => x.slug === l.slug).filter === l.filter));
+    check('CW1: the band reads the snapshot, never the registry', !/_registry/.test(fs.readFileSync(path.join(__dirname, '..', 'docs', 'live', 'band.js'), 'utf8')));
+  }
+  {
     // RULE 7: `dates=` is built from date_ct by string ops. A snapshot dated
     // to a day that is not today must be queried as THAT day, unshifted —
     // `new Date('2026-01-02')` would send 20260101 to anyone in Central.

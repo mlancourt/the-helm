@@ -1,5 +1,14 @@
 /**
- * bets_live — the marquee tile.
+ * bets_live — Central Wagering, the marquee tile.
+ *
+ * ONE CARD, THREE PAYLOADS (vault spec `Central-Wagering-Spec.md`, CW1–CW14,
+ * v1.75.0). Its own, then the board (`today_games`) and the settled record
+ * (`bets_ledger`), read off `ctx.snapshot.tiles`. Top to bottom: the book, the
+ * open tickets, the board's league chips and the day strip. The slate sheets
+ * are `today_games.js`'s, the Ledger sheet `bets_ledger.js`'s. A lane that is
+ * gone says so in its own place and never blanks the others (CW12). The lamp
+ * is on the brackets, the titles, `LEDGER ›` and the strip's selected day, and
+ * never on a figure (CW3).
  *
  * Published DAILY, graded LIVE in the browser: the snapshot supplies the
  * tickets and the numbers, `ctx.live` supplies the games and the grades, and
@@ -113,7 +122,7 @@
  * textContent. ESPN text is untrusted exactly like snapshot text is.
  */
 
-import { el, svgEl, pill, empty, clear } from '../lib/dom.js';
+import { el, svgEl, pill, empty, clear, genericCard } from '../lib/dom.js';
 // Pure functions only — no fetch, no clock.
 import { gameProgress, sportOf, LEG_STAT } from '../live/graders.js';
 // The lean (B25–B34): the one module that prices a ticket's chances.
@@ -140,8 +149,9 @@ import {
   playEmoji,
   periodLabel,
 } from '../live/plays.js';
-import { storyRows } from './today_games.js';
-// The streak chip is shared with `bets_ledger` — see lib/bets.js.
+import { storyRows, readBoard, slateOf, openLeague, openSlate, dayStrip } from './today_games.js';
+import { ledgerSheet } from './bets_ledger.js';
+// The streak chip is shared with the Ledger sheet — see lib/bets.js.
 import { streakChip } from '../lib/bets.js';
 import {
   units,
@@ -363,8 +373,8 @@ function parlayGames(t) {
 
 function stat(label, value, tone = '') {
   return el('div', { cls: `stat ${tone}`.trim() }, [
+    el('span', { cls: 'stat-label readout', text: label }),
     el('span', { cls: 'stat-value', text: value }),
-    el('span', { cls: 'stat-label', text: label }),
   ]);
 }
 
@@ -1485,6 +1495,109 @@ function gameSheet(id, league, fetchSummary) {
   };
 }
 
+// --------------------------------------------------- the head and the board
+
+/** Another tile's payload, off the snapshot. */
+function laneOf(ctx, id) {
+  const tile = ctx && ctx.snapshot && ctx.snapshot.tiles ? ctx.snapshot.tiles[id] : null;
+  return tile && typeof tile === 'object' ? tile : null;
+}
+
+/** ⚠︎ with the reason in its tooltip. */
+function warnMark(reason) {
+  return el('span', { cls: 'wager-warn', text: '⚠︎', attrs: { title: reason || null, 'aria-label': reason || 'unavailable' } });
+}
+
+const liveDot = () => el('span', { cls: 'tg-dot', attrs: { 'aria-label': 'live now' }, text: '●' });
+const inPlay = (g) => !!g && g.state === 'in' && !g.dead;
+
+/** CW8, CW9: a section's label over its hairline. */
+const secHead = (text) => el('h3', { cls: 'wager-sec readout', text });
+
+/** CW5: `● 3 LIVE · 2:14 PM`, a game on the board and under a ticket counted once. */
+function headReadout(slot, live, tickets, board) {
+  if (!slot || !live) return;
+  if (live.error) {
+    slot.appendChild(el('span', { cls: 'readout wager-down', text: 'FEED UNAVAILABLE' }));
+    return;
+  }
+  const on = new Set();
+  for (const league of board ? board.leagues : []) {
+    for (const g of slateOf(board, league)?.games || []) if (inPlay(g)) on.add(String(g.id));
+  }
+  for (const t of tickets) {
+    for (const x of t.market === 'parlay' ? parlayGames(t) : [t]) {
+      if (live.games && inPlay(live.games.get(String(x.espn_event_id)))) on.add(String(x.espn_event_id));
+    }
+  }
+  const text = [on.size ? `${on.size} LIVE` : '', live.fetched_at ? ctTime(live.fetched_at) : ''].filter(Boolean).join(' · ');
+  if (text) slot.appendChild(el('span', { cls: 'readout wager-readout' }, [on.size ? liveDot() : null, el('span', { text })]));
+}
+
+/** CW7: the way into the Ledger, or null with nothing there to open. */
+function ledgerLink(tile, openPanel) {
+  const data = tile && tile.data;
+  if (!openPanel || !data || typeof data !== 'object' || Array.isArray(data) || !Object.keys(data).length) return null;
+  if (tile.status === 'error' || tile.status === 'empty') return null;
+  return el('button', {
+    cls: 'wager-ledger readout',
+    text: 'LEDGER ›',
+    attrs: { type: 'button' },
+    on: {
+      click: (e) => {
+        e.stopPropagation();
+        openPanel('The Ledger', ledgerSheet(data));
+      },
+    },
+  });
+}
+
+/**
+ * CW9: one league with games today. A league that answered with none is null;
+ * one whose call failed keeps its chip and its last slate, flagged — a dead
+ * feed never looks like an off day.
+ */
+function leagueChip(board, league) {
+  const slate = slateOf(board, league);
+  if (!slate || (slate.ok && !slate.games.length)) return null;
+  const n = slate.games.length;
+  return el(
+    'button',
+    {
+      cls: 'wager-chip',
+      attrs: { type: 'button' },
+      on: {
+        click: (e) => {
+          e.stopPropagation();
+          openLeague(board, league);
+        },
+      },
+    },
+    [
+      slate.games.some(inPlay) ? liveDot() : null,
+      league.emoji ? el('span', { attrs: { 'aria-hidden': 'true' }, text: league.emoji }) : null,
+      el('span', { text: league.label }),
+      n ? el('span', { cls: 'wager-count', text: `· ${n}` }) : null,
+      slate.ok ? null : warnMark(`${league.label} feed unavailable`),
+    ]
+  );
+}
+
+/** CW9, CW10, CW12: the label, the chips or the one line in their place, the strip. */
+function drawBoard(root, board, tile) {
+  root.appendChild(secHead('THE BOARD'));
+  if (!board) {
+    root.appendChild(el('p', { cls: 'empty' }, ['Board unavailable ', warnMark(tile && tile.error ? String(tile.error) : '')]));
+    return;
+  }
+  const chips = board.leagues.map((league) => leagueChip(board, league)).filter(Boolean);
+  if (chips.length) root.appendChild(el('div', { cls: 'wager-chips' }, chips));
+  else if (!board.leagues.length) root.appendChild(empty('No leagues on the board.'));
+  else root.appendChild(empty(board.leagues.some((league) => !slateOf(board, league)) ? 'awaiting feed' : 'No games today.'));
+  const strip = dayStrip(board, null, (day) => openSlate(board, day));
+  if (strip) root.appendChild(strip);
+}
+
 // --------------------------------------------------------------------- tile
 
 export function render(el_, tile, ctx) {
@@ -1506,10 +1619,21 @@ export function render(el_, tile, ctx) {
       ? (title, id, league) => actions.openPanel(title, gameSheet(String(id), str(league), fetchSummary))
       : null;
 
+  const boardTile = laneOf(ctx, 'today_games');
+  const slates = readBoard(boardTile, ctx);
+  // CW12: with no tickets tile and no board there is nothing to lay out.
+  if (tile && tile.status === 'error' && !slates) {
+    genericCard(el_, tile);
+    return stopStamp;
+  }
+  headReadout(ctx && ctx.readout, ctx && ctx.live, tickets, slates);
+
   el_.appendChild(headerStats(data, grades, games));
   const pulse = pulseStamp(ctx && ctx.live);
   if (pulse) el_.appendChild(pulse);
-  const form = formLine(data.form);
+  const link = ledgerLink(laneOf(ctx, 'bets_ledger'), actions.openPanel);
+  const form = formLine(data.form) || (link && el('div', { cls: 'bets-form' }));
+  if (link) form.appendChild(link);
   if (form) el_.appendChild(form);
   // B10: under the form strip. Absent on an older engine's snapshot, and
   // absent when there is no settled row to report.
@@ -1521,9 +1645,11 @@ export function render(el_, tile, ctx) {
   lookAt(games, summaries);
   if (repaintSheet) repaintSheet();
 
+  el_.appendChild(secHead('OPEN TICKETS'));
   if (!tickets.length) {
     el_.appendChild(empty('No open tickets.'));
     rememberStates(tickets, grades);
+    drawBoard(el_, slates, boardTile);
     return stopStamp;
   }
 
@@ -1583,17 +1709,14 @@ export function render(el_, tile, ctx) {
 
   rememberStates(tickets, grades);
 
-  const stamp = ctx && ctx.live && ctx.live.fetched_at ? ` · feed ${ctTime(ctx.live.fetched_at)}` : '';
-  el_.appendChild(
-    el('p', {
-      cls: 'tile-foot',
-      text: `This is a lean, not a settlement.${stamp}`,
-    })
-  );
+  // The feed's time is in the head (CW5).
+  el_.appendChild(el('p', { cls: 'tile-foot', text: 'This is a lean, not a settlement.' }));
 
   if (ctx && ctx.live && ctx.live.error) {
     el_.appendChild(el('p', { cls: 'tile-foot warn-text', text: 'feed unavailable — showing last known' }));
   }
+
+  drawBoard(el_, slates, boardTile);
 
   // The shell calls this before the next render (and the top of render does
   // the same), so the stamp's interval never outlives its node.

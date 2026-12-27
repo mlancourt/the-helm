@@ -1,6 +1,7 @@
 /**
- * today_games — a menu tile. One button per league Matt follows; the slate
- * lives in a sheet. Replaces `mke_board` (Today's Games spec, G1).
+ * today_games — the board's renderer. No card of its own since 2026-12-27
+ * (Central-Wagering-Spec CW1): `bets_live` draws this payload, and this module
+ * gives it the slate sheets, the day strip and the row they are made of.
  *
  * Matt's ruling, in his words: the local-team scoreboard told him things he
  * already knew. What he wanted instead was the day's slate per league, with
@@ -8,10 +9,10 @@
  * particular person — whether HE can actually watch it.
  *
  * THE DIVISION OF LABOUR. The engine publishes only the league list, the watch
- * map, and the Central date (G5); it never fetches a schedule. Every game, and
- * every score on it, comes from ESPN in the browser on the LIVE band's clock,
- * shared with `bets_live` so one tick serves both tiles. So this module reads
- * `tile.data` for WHICH leagues and `ctx.live.today` for WHAT is on.
+ * map, and the Central dates (G5, CW11); it never fetches a schedule. Today's
+ * games, and every score on them, come from ESPN on the LIVE band's clock,
+ * shared with the tickets. So this module reads the payload for WHICH leagues
+ * and `ctx.live.today` for WHAT is on.
  *
  * HOW TO WATCH (G4) is the only judgement in here, and it is three-way:
  *   ✓ <service>            the broadcast name is in `watch_map` — he has it
@@ -25,35 +26,24 @@
  * particular RSN IS mine" (Brewers.TV), and that statement must outrank the
  * geography.
  *
- * TOMORROW (v1.1, 2026-09-21). One muted line under the grid opens the same
- * slate view pointed at `date_next_ct`. It is deliberately the cheapest thing
- * that could work:
- *   - NO count on the line. A count means fetching all eight leagues on board
- *     load, every load, for a number nobody asked for. The line says
- *     "tomorrow" and costs nothing until it is tapped.
- *   - NO clock behind the sheet. Tomorrow's games do not move, so there is
- *     nothing to poll: the sheet fetches once when it opens and stops. It is
- *     not registered with `live/band.js` and starts no timer.
- *   - ONE combined sheet, not a second menu. Eight taps to find out nobody
- *     plays tomorrow is not a feature.
+ * ANY DAY (CW10, 2026-12-27; it was one line to tomorrow). The strip is TODAY
+ * and the six days the engine sends in `days_ahead`. A tap opens ONE combined
+ * sheet for that day with the strip pinned at its top. TODAY is the band's own
+ * slate and fetches nothing. A future day is fetched on the tap, once per
+ * league per opening of the sheet, and that is all: no count on a day, because
+ * a count means fetching every league on every board load; no timer; nothing
+ * registered with `live/band.js`. The call goes through `live/espn.js`, which
+ * keys by league AND date, and `ctx.actions.fetchScoreboard` overrides it so
+ * `?mock=1` reaches no origin at all.
  *
- * THE ONE FETCH THIS MODULE DOES. Everywhere else on this board a tile reads
- * and the band fetches, because the band owns a CLOCK. Tomorrow has no clock,
- * so there is nothing for the band to own; wiring a second (league, date) plan
- * into it to serve a sheet that may never open would be the more complicated
- * answer, not the safer one. The call still goes through `live/espn.js` —
- * which builds the URL, coalesces duplicates and keys by league AND date, so
- * tomorrow can never be served today's slate — and `ctx.actions.fetchScoreboard`
- * overrides it so `?mock=1` reaches no origin at all.
- *
- * RULE 7: `date_ct` and `date_next_ct` are Central calendar strings. They are
- * rendered from their parts by `prettyDate` and converted to ESPN's `dates=`
- * by string ops in espn.js. Neither is ever handed to `new Date()`, and
- * tomorrow is NEVER computed here — the engine already worked it out in
- * Central, which is the only place that knows when Central's day rolls over.
- * Kick times are a different kind of time: `startDate` is a real UTC instant
- * off `event.date`, so it goes through `ctTime`, which parses it and formats
- * it in Central.
+ * RULE 7: every date in the payload is a Central calendar string. `date_ct` is
+ * rendered from its parts by `prettyDate`, a day's `day` and `label` are
+ * printed as sent, and `date` becomes ESPN's `dates=` by string ops in
+ * espn.js. None is ever handed to `new Date()` and no day is computed here:
+ * the engine already worked them out in Central, which is the only place that
+ * knows when Central's day rolls over. Kick times are a different kind of
+ * time: `startDate` is a real UTC instant off `event.date`, so it goes through
+ * `ctTime`, which parses it and formats it in Central.
  *
  * THE BOARD (v1.2, 2026-10-06, spec O1–O9). Under each game, one row of three
  * chips — spread · total · moneyline — off the odds object ESPN already sends
@@ -104,9 +94,8 @@ function obj(v) {
 const str = (v) => (v === null || v === undefined ? '' : String(v));
 
 /**
- * The leagues, in payload order (G6: the buttons are the payload's list, not
- * a list of what happens to have games). A league with no slug is dropped —
- * there is nothing to fetch for it and nothing to title it with.
+ * The leagues, in payload order. A league with no slug is dropped — there is
+ * nothing to fetch for it and nothing to title it with.
  */
 function leaguesOf(data) {
   const out = [];
@@ -486,13 +475,13 @@ function statusOf(game) {
 }
 
 /**
- * One game. The ONLY row shape this tile has — today's sheet and tomorrow's
- * sheet are the same rows pointed at a different date, and a second builder
- * would be a second set of rules to keep in step.
+ * One game. The ONLY row shape the board has — every sheet, on every day, is
+ * the same rows, and a second builder would be a second set of rules to keep
+ * in step.
  *
  * A game with NO broadcasts renders no chips and no chip row at all. It used
  * to say "no listing", which was wrong even for today and is actively noisy
- * for tomorrow: ESPN populates broadcasts close to kick, so most of tomorrow's
+ * for a day ahead: ESPN populates broadcasts close to kick, so most of that
  * slate has none yet, and forty rows each announcing that ESPN has not decided
  * is forty rows of nothing. Absence is not news — the same standing ruling
  * that keeps `purser_due` silent on an empty stack.
@@ -673,218 +662,158 @@ function paintFold(fold, game, fetchSummary) {
   };
 }
 
-/** The sheet body for one league. */
-function leagueBody(league, entry, data, aux) {
-  const games = sortByKick(entry.games);
-  return (body) => {
-    if (!entry.ok) {
-      body.appendChild(
-        el('p', { cls: 'tg-warn', text: `${league.label} feed unavailable — showing the last slate it sent.` })
-      );
-    }
-    if (!games.length) {
-      body.appendChild(empty(`No ${league.label} games today.`));
-      return;
-    }
-    body.appendChild(el('div', { cls: 'tg-list' }, games.map((g) => gameRow(g, data, league.slug, aux))));
-  };
-}
-
-// ----------------------------------------------------------------- tomorrow
+// -------------------------------------------------------------------- board
 
 /**
- * The tomorrow sheet: every followed league's slate for `date_next_ct`, in one
- * body, grouped by league in PAYLOAD order and sorted by kick within a league.
- *
- * A league with nothing on renders NOTHING — no heading, no "no games" line.
- * Eight empty headers is the noise this design exists to avoid, and the
- * whole-sheet answer ("No games tomorrow.") is one line, said once.
- *
- * A league whose call FAILED is not a league with nothing on, so it says so:
- * rule 8 forbids reporting an empty slate the network invented. If every
- * league answered and every league was empty, that is the one-line case; if
- * some died, the warnings stand on their own rather than being contradicted
- * by a cheerful "no games".
- *
- * The builder returns a teardown that only sets a flag. There is no timer to
- * clear — that is the point of this sheet — but a fetch in flight when the
- * sheet closes must not paint into a body the shell has moved on from.
+ * The payload as the card and the sheets read it, or null when the lane is
+ * gone: absent, in error, or carrying nothing (CW12).
  */
-function tomorrowBody(leagues, data, dateCt, fetchBoard, aux) {
-  const compact = compactCtDate(dateCt);
-
-  return (body) => {
-    let cancelled = false;
-    body.appendChild(el('p', { cls: 'tg-loading', text: 'Fetching tomorrow’s slate…' }));
-
-    Promise.all(
-      leagues.map((league) =>
-        Promise.resolve()
-          .then(() => fetchBoard(league.slug, compact))
-          // ESPN's `dates=` is a hint: a thin day comes back with its
-          // neighbours attached. Tomorrow is the thin day.
-          // Then the league's own filter (C4/C8): Tomorrow gets the same board.
-          .then((events) => ({ league, games: boardFilter(onCtDate(events, compact), league.filter, aux.ticketIds), ok: true }))
-          .catch(() => ({ league, games: [], ok: false }))
-      )
-    )
-      .then((rows) => {
-        if (cancelled) return;
-        clear(body);
-        paintTomorrow(body, rows, data, aux);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        clear(body);
-        body.appendChild(el('p', { cls: 'tg-warn', text: 'feed unavailable — tomorrow’s slate did not load.' }));
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  };
-}
-
-function paintTomorrow(body, rows, data, aux) {
-  const failed = rows.filter((r) => !r.ok);
-  for (const r of failed) {
-    body.appendChild(el('p', { cls: 'tg-warn', text: `${r.league.label} feed unavailable.` }));
-  }
-
-  const playing = rows.filter((r) => r.ok && r.games.length);
-  for (const r of playing) {
-    body.appendChild(el('h3', { cls: 'tg-league-head', text: leagueTitle(r.league) }));
-    body.appendChild(
-      el('div', { cls: 'tg-list' }, sortByKick(r.games).map((g) => gameRow(g, data, r.league.slug, aux)))
-    );
-  }
-
-  if (!playing.length && !failed.length) body.appendChild(empty('No games tomorrow.'));
-}
-
-// --------------------------------------------------------------------- tile
-
-export function render(root, tile, ctx) {
-  const data = obj(tile.data);
-  const leagues = leaguesOf(data);
-  const openPanel = typeof ctx?.actions?.openPanel === 'function' ? ctx.actions.openPanel : null;
-
-  if (!leagues.length) {
-    root.appendChild(empty('No leagues on the board.'));
-    return;
-  }
-
-  // The date the board is FOR comes from the snapshot, not from the band —
-  // the band may not have run yet, and the header must still be honest.
-  const dateCt = str(data.date_ct) || str(ctx?.live?.today?.date_ct);
-  const byLeague = ctx?.live?.today?.leagues || null;
+export function readBoard(tile, ctx) {
+  const data = obj(obj(tile).data);
+  if (obj(tile).status === 'error' || !Object.keys(data).length) return null;
+  const { live, actions = {}, snapshot } = ctx || {};
 
   // What every row needs beyond its game: the Bookie's tickets by event id
-  // (T1, off the snapshot) and the one fetch a fold may make (S3). Both are
-  // resolved here, once, so the row builder stays a function of its inputs.
-  const aux = {
-    tickets: ticketedGames(ctx?.snapshot),
-    fetchSummary: typeof ctx?.actions?.fetchSummary === 'function' ? ctx.actions.fetchSummary : realFetchSummary,
+  // (T1, off the snapshot) and the one fetch a fold may make (S3). The same
+  // ids as a Set are the day filter's (C5).
+  const tickets = ticketedGames(snapshot);
+  return {
+    data,
+    leagues: leaguesOf(data),
+    // The date the board is FOR comes from the snapshot, not from the band.
+    dateCt: str(data.date_ct),
+    // A day this page cannot name or ask ESPN for is no day (rule 9).
+    days: (Array.isArray(data.days_ahead) ? data.days_ahead : [])
+      .map((d) => ({ date: compactCtDate(obj(d).date), day: str(obj(d).day), label: str(obj(d).label) || str(obj(d).day) }))
+      .filter((d) => d.date && d.day),
+    slates: live?.today?.leagues || null,
+    down: live?.error === 'feed unavailable', // every call failed on the last tick
+    openPanel: typeof actions.openPanel === 'function' ? actions.openPanel : null,
+    fetchBoard: typeof actions.fetchScoreboard === 'function' ? actions.fetchScoreboard : realFetchScoreboard,
+    aux: {
+      tickets,
+      ticketIds: new Set(tickets.keys()),
+      fetchSummary: typeof actions.fetchSummary === 'function' ? actions.fetchSummary : realFetchSummary,
+    },
   };
-  // The same ids as a Set, for the Tomorrow sheet's filter (C5).
-  aux.ticketIds = new Set(aux.tickets.keys());
+}
 
-  const buttons = leagues.map((league) => {
-    const entry = byLeague ? byLeague.get(league.slug) : null;
-    const games = entry && Array.isArray(entry.games) ? entry.games : [];
-    const anyLive = games.some((g) => g && g.state === 'in' && !g.dead);
+/** A league's slate today off the band, `{games, ok}` — null until its first answer. */
+export function slateOf(board, league) {
+  const entry = board.slates ? board.slates.get(league.slug) : null;
+  return entry ? { games: Array.isArray(entry.games) ? entry.games : [], ok: !!entry.ok && !board.down } : null;
+}
 
-    // Three states, and they are deliberately distinguishable: no band yet
-    // ("awaiting feed" — we do not know), a known-empty slate (greyed, "no
-    // games today"), and a slate with games (the count, plus a dot if one is
-    // under way). A zero count is never printed as "0 games".
-    let chip;
-    let tone;
-    if (!entry) {
-      chip = el('span', { cls: 'tg-idle', text: 'awaiting feed' });
-      tone = 'wait';
-    } else if (!games.length) {
-      chip = el('span', { cls: 'tg-idle', text: 'no games today' });
-      tone = 'none';
-    } else {
-      chip = el('span', { cls: 'tg-count', text: `${games.length} ${games.length === 1 ? 'game' : 'games'}` });
-      tone = anyLive ? 'live' : 'on';
-    }
+const list = (games, league, board) =>
+  el('div', { cls: 'tg-list' }, sortByKick(games).map((g) => gameRow(g, board.data, league.slug, board.aux)));
 
-    const title = `${leagueTitle(league)}${dateCt ? ` · ${prettyDate(dateCt)}` : ''}`;
-    const build = leagueBody(league, entry || { games: [], ok: true }, data, aux);
-
-    return el(
-      'button',
-      {
-        // Greyed when there is nothing on, but still a button: G6 says the tap
-        // must open the empty state with the date rather than going dead.
-        cls: `tg-btn tg-btn-${tone}`,
-        attrs: { type: 'button' },
-        on: {
-          click: (e) => {
-            // Don't let the tap ride up into the card's Explain handler.
-            e.stopPropagation();
-            // No sheet to open (the test harness, an older shell): inert
-            // rather than broken.
-            if (!openPanel) return;
-            openPanel(title, build);
-          },
-        },
-      },
-      [
-        league.emoji ? el('span', { cls: 'tg-emoji', attrs: { 'aria-hidden': 'true' }, text: league.emoji }) : null,
-        el('span', { cls: 'tg-btn-label', text: league.label }),
-        // The dot is decoration; the pill beside it carries the meaning, and
-        // "live" is spelled out for anyone who cannot see a green circle.
-        anyLive ? el('span', { cls: 'tg-dot', attrs: { 'aria-label': 'live now' }, text: '●' }) : null,
-        chip,
-      ]
+/** One league's slate today: what a chip on the card opens. */
+export function openLeague(board, league) {
+  if (!board.openPanel) return;
+  const { games, ok } = slateOf(board, league);
+  board.openPanel(`${leagueTitle(league)}${board.dateCt ? ` · ${prettyDate(board.dateCt)}` : ''}`, (body) => {
+    body.appendChild(
+      el('div', { cls: 'wager-sheet' }, [
+        ok ? null : el('p', { cls: 'tg-warn', text: `${league.label} feed unavailable — showing the last slate it sent.` }),
+        games.length ? list(games, league, board) : empty(`No ${league.label} games today.`),
+      ])
     );
   });
+}
 
-  root.appendChild(el('div', { cls: 'tg-menu', attrs: { role: 'group', 'aria-label': "Today's Games" } }, buttons));
-
-  // -- the tomorrow line --------------------------------------------------
-  //
-  // Rendered only when the payload carries a date this page can turn into a
-  // `dates=` parameter. An old snapshot with no `date_next_ct` gets no line at
-  // all (rule 9: the rest of the tile renders normally), and so does a
-  // malformed one — a link that cannot be fetched for is a dead end, and a
-  // dead end is worse than an absence.
-  //
-  // No count, no badge, no dot. A count would mean fetching every league on
-  // every board load to answer a question nobody asked.
-  const nextCt = str(data.date_next_ct);
-  if (compactCtDate(nextCt)) {
-    const fetchBoard =
-      typeof ctx?.actions?.fetchScoreboard === 'function' ? ctx.actions.fetchScoreboard : realFetchScoreboard;
-    const tomorrowTitle = `Tomorrow · ${prettyDate(nextCt)}`;
-    const build = tomorrowBody(leagues, data, nextCt, fetchBoard, aux);
-
-    root.appendChild(
-      el('button', {
-        cls: 'tg-tomorrow',
-        attrs: { type: 'button' },
-        text: `Tomorrow → ${prettyDate(nextCt)}`,
-        on: {
-          click: (e) => {
-            e.stopPropagation();
-            if (!openPanel) return;
-            openPanel(tomorrowTitle, build);
-          },
+/**
+ * CW10: TODAY and the days ahead, as sent. `selected` and what `pick` is
+ * handed are one of `board.days`, or null for today. No days, no strip.
+ */
+export function dayStrip(board, selected, pick) {
+  if (!board.days.length) return null;
+  const cell = (day, text) =>
+    el('button', {
+      cls: 'wager-day readout',
+      text,
+      attrs: { type: 'button', 'aria-pressed': String(day === selected), 'aria-label': day ? day.label : null },
+      on: {
+        click: (e) => {
+          e.stopPropagation();
+          pick(day);
         },
-      })
-    );
-  }
+      },
+    });
+  return el('div', { cls: 'wager-days', attrs: { role: 'group', 'aria-label': 'Games by day' } }, [
+    cell(null, 'TODAY'),
+    ...board.days.map((d) => cell(d, d.day)),
+  ]);
+}
 
-  const bits = [];
-  if (ctx?.live?.fetched_at) bits.push(`feed ${ctTime(ctx.live.fetched_at)}`);
-  if (dateCt) bits.push(prettyDate(dateCt));
-  if (bits.length) root.appendChild(el('p', { cls: 'tile-foot', text: bits.join(' · ') }));
-  else root.appendChild(el('p', { cls: 'tile-foot', text: 'Scores arrive with the LIVE band.' }));
+/**
+ * The combined sheet for one day: every followed league's slate, grouped by
+ * league in PAYLOAD order, the strip pinned at the top. `day` is null for
+ * today, which is the band's slate and fetches nothing. `loaded` holds the
+ * days this opening has already asked for, so hopping back costs no call; the
+ * shell's panel swaps the body (and the title) in place.
+ */
+export function openSlate(board, day = null, loaded = new Map()) {
+  if (!board.openPanel) return;
+  const title = day ? day.label : `Today${board.dateCt ? ` · ${prettyDate(board.dateCt)}` : ''}`;
+  board.openPanel(title, (body) => {
+    const slate = el('div');
+    body.appendChild(el('div', { cls: 'wager-sheet' }, [dayStrip(board, day, (next) => openSlate(board, next, loaded)), slate]));
 
-  if (ctx?.live?.error) {
-    root.appendChild(el('p', { cls: 'tile-foot warn-text', text: 'feed unavailable — showing last known' }));
+    if (!day) {
+      const rows = board.leagues.map((league) => ({ league, ...slateOf(board, league) })).filter((r) => r.games);
+      if (rows.length) paintSlate(slate, rows, 'today', board);
+      else slate.appendChild(empty('awaiting feed'));
+      return null;
+    }
+
+    slate.appendChild(el('p', { cls: 'tg-loading', text: `Fetching ${day.label}…` }));
+    if (!loaded.has(day.date)) loaded.set(day.date, fetchDay(board, day.date));
+    let closed = false;
+    loaded.get(day.date).then((rows) => {
+      // A slate that lands after the sheet closed or moved on paints nothing.
+      if (closed) return;
+      clear(slate);
+      paintSlate(slate, rows, day.label, board);
+    });
+    return () => {
+      closed = true;
+    };
+  });
+}
+
+/**
+ * One call per league. ESPN's `dates=` is a hint — a thin day comes back with
+ * its neighbours attached — so the Central-day filter runs here too, and then
+ * the league's own (C4/C8).
+ */
+function fetchDay(board, date) {
+  return Promise.all(
+    board.leagues.map(async (league) => {
+      try {
+        const events = await board.fetchBoard(league.slug, date);
+        return { league, games: boardFilter(onCtDate(events, date), league.filter, board.aux.ticketIds), ok: true };
+      } catch {
+        return { league, games: [], ok: false };
+      }
+    })
+  );
+}
+
+/**
+ * A league with nothing on renders NOTHING — no heading, no "no games" line;
+ * the whole-sheet answer is one line, said once. A league whose call FAILED is
+ * not a league with nothing on, so it says so (rule 8), and the warnings are
+ * never contradicted by a cheerful "no games".
+ */
+function paintSlate(node, rows, label, board) {
+  const failed = rows.filter((r) => !r.ok);
+  const playing = rows.filter((r) => r.games.length);
+  for (const r of failed) {
+    node.appendChild(el('p', { cls: 'tg-warn', text: `${r.league.label} feed unavailable${r.games.length ? ' — showing the last slate it sent' : ''}.` }));
   }
+  for (const r of playing) {
+    node.appendChild(el('h3', { cls: 'tg-league-head readout', text: leagueTitle(r.league) }));
+    node.appendChild(list(r.games, r.league, board));
+  }
+  if (!playing.length && !failed.length) node.appendChild(empty(`No games ${label}.`));
 }

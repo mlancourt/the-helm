@@ -1,13 +1,15 @@
 /**
- * bets_ledger — The Ledger.
+ * bets_ledger — The Ledger sheet's renderer. No card of its own since
+ * 2026-12-27 (Central-Wagering-Spec CW1, CW7): `bets_live`'s `LEDGER ›` opens
+ * it, what the card's face drew first and what its sheet drew under it.
  *
  * The look-back. `bets_live` is the sweat: open slips, graded in the browser,
- * moving on a 45-second tick. This is the other half — settled tickets only,
+ * moving on the band's tick. This is the other half — settled tickets only,
  * computed once a run by the engine, published on the DAILY band. Vault spec
  * `Bets-Ledger-Tile-Spec.md`, rulings L1–L10.
  *
  * NOTHING HERE IS A LEAN, AND NOTHING HERE SETTLES ANYTHING. Every figure on
- * this tile is a settled fact the Bookie already wrote down. So the wording
+ * this sheet is a settled fact the Bookie already wrote down. So the wording
  * rule that governs `bets_live` — "lean, not settlement" — is deliberately
  * ABSENT from this footer: repeating it here would describe the wrong tile.
  *
@@ -314,7 +316,7 @@ function rowsChip(data) {
 function section(title, kids) {
   const body = kids.filter(Boolean);
   if (!body.length) return null;
-  return el('div', { cls: 'ledger-sec' }, [el('h3', { cls: 'ledger-sec-head', text: title }), ...body]);
+  return el('div', { cls: 'ledger-sec' }, [el('h3', { cls: 'ledger-sec-head readout', text: title }), ...body]);
 }
 
 /**
@@ -538,8 +540,24 @@ function sheetFoot(data) {
   return el('p', { cls: 'tile-foot', text: bits.join('  ·  ') });
 }
 
+/** What the card's face drew. */
+function faceBody(data) {
+  const face = el('div', { cls: 'ledger-face' }, [headLine(data)]);
+  const chips = [passesChip(data.passes), rowsChip(data)].filter(Boolean);
+  const kids = [
+    sparkline(data, arr(data.curve)),
+    windowsStrip(data.windows),
+    chips.length ? el('div', { cls: 'ledger-chips' }, chips) : null,
+  ].filter(Boolean);
+  // A thin log, or a payload from a schema this module has not met.
+  if (!kids.length) kids.push(empty('Nothing settled since the slate.'));
+  for (const k of kids) face.appendChild(k);
+  return face;
+}
+
 /** The whole sheet, as a builder the shell calls with a body to fill. */
-function sheetBody(data) {
+export function ledgerSheet(raw) {
+  const data = obj(raw) || {};
   return (body) => {
     const parts = [
       sportSection(data.by_sport),
@@ -547,54 +565,7 @@ function sheetBody(data) {
       priceSection(data.price),
       receiptsSection(data.receipts),
     ].filter(Boolean);
-    if (!parts.length) body.appendChild(empty('Nothing settled yet.'));
-    for (const p of parts) body.appendChild(p);
-    body.appendChild(sheetFoot(data));
+    if (!parts.length) parts.push(empty('Nothing settled yet.'));
+    body.appendChild(el('div', { cls: 'wager-sheet' }, [faceBody(data), ...parts, sheetFoot(data)]));
   };
-}
-
-// ---------------------------------------------------------------------- tile
-
-export function render(root, tile, ctx) {
-  const data = obj(tile && tile.data) || {};
-  const openPanel =
-    ctx && ctx.actions && typeof ctx.actions.openPanel === 'function' ? ctx.actions.openPanel : null;
-
-  const face = el('div', { cls: 'ledger-face' });
-
-  face.appendChild(headLine(data));
-
-  const spark = sparkline(data, arr(data.curve));
-  if (spark) face.appendChild(spark);
-
-  const strip = windowsStrip(data.windows);
-  if (strip) face.appendChild(strip);
-
-  const chips = [passesChip(data.passes), rowsChip(data)].filter(Boolean);
-  if (chips.length) face.appendChild(el('div', { cls: 'ledger-chips' }, chips));
-
-  // Nothing to lay out at all — a thin log, or a payload from a schema this
-  // module has not met. The card says so instead of drawing an empty frame.
-  if (!face.childNodes.length || (!spark && !strip && !chips.length)) {
-    face.appendChild(empty('Nothing settled since the slate.'));
-  }
-
-  // The whole face is the tap target, not a button: a <button> here would
-  // swallow the shell's long-press-to-Explain, which every tile owes.
-  if (openPanel) {
-    const open = () => openPanel('📒 The Ledger', sheetBody(data));
-    face.setAttribute('role', 'button');
-    face.setAttribute('tabindex', '0');
-    face.setAttribute('aria-label', 'Open the ledger breakdown');
-    face.addEventListener('click', open);
-    face.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        if (typeof e.preventDefault === 'function') e.preventDefault();
-        open();
-      }
-    });
-    face.classList.add('ledger-tappable');
-  }
-
-  root.appendChild(face);
 }

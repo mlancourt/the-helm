@@ -392,8 +392,9 @@ and a version string — so adding a character to the wordmark means rebuilding
 it; anything outside the set falls through to the system stack mid-word.
 
 A second inlined face, **Helm Console** (a subset of Audiowide, SIL OFL 1.1,
-about 8 KB), sets the titles and the small uppercase labels of the five
-bracketed cards: Hunter, Comms, Calendar, Architect and Health. Nothing else wears it. Both faces
+about 8 KB), sets the titles and the small uppercase labels of the eight
+bracketed cards: Hunter, Comms, Calendar, Architect, Health, Weather, Downlink
+and Central Wagering. Nothing else wears it. Both faces
 are described in `docs/fonts/README.md`.
 
 The version lives in **one place**: `APP_VERSION` in `docs/config.js`. The chip
@@ -489,23 +490,30 @@ rule 9 and harms nothing, so the engine and the page can be retired out of step.
 `mke_board` — "Local Team Scoreboard" — went this way on 2026-09-17, replaced by
 `today_games`.
 
-### Today's Games
+### Central Wagering — the bets, the board and the ledger (`bets_live`)
 
-`today_games` is a **menu tile** at position 20: one button per league Matt
-follows, and the day's slate in a sheet.
+One card (vault `Central-Wagering-Spec.md`, CW1–CW14) drawing three payloads:
+its own open tickets, the board (`today_games`) and the settled record
+(`bets_ledger`, behind `LEDGER ›`).
 
-The engine publishes only the league list, the watch map, the services he has,
-his local teams, and `date_ct` — it never fetches a schedule. Every game, and
-every score on it, comes from ESPN in the browser on the LIVE band's clock,
-shared with `bets_live` (see below).
+For the board the engine publishes only the league list, the watch map, the
+services he has, his local teams, `date_ct` and `days_ahead` — it never fetches
+a schedule. Every game, and every score on it, comes from ESPN in the browser on
+the LIVE band's clock, shared with the tickets (see below).
 
-A button shows `{n} games` and a pulsing green dot when one of them is under
-way. A league with nothing on greys and says "no games today" — and still opens,
-so the sheet can say which league and which date. Before the band's first pass
-a button says "awaiting feed", because "no games today" is a claim and the page
-does not yet have the standing to make it.
+A league with games today gets a chip: its count, and a pulsing green dot when
+one is under way. A league with nothing on gets none. A league whose call failed
+keeps its chip with a ⚠︎, because a dead feed is not an off day. Before the
+band's first pass the board says "awaiting feed".
 
-**How to watch** is the one judgement the tile makes, and it is three-way:
+The strip under the chips is TODAY and the six days in `days_ahead`. A day ahead
+is fetched when it is tapped, once per league per opening, and never on a clock.
+
+**Looking at its states.** `?mock=wager-sunday`, `-no-tickets`, `-no-games`,
+`-failed`, `-no-days`, `-no-board`, `-no-ledger` and `-gone`, all on the fake
+ESPN slate.
+
+**How to watch** is the one judgement the board makes, and it is three-way:
 
 | Case | Chip |
 |---|---|
@@ -520,7 +528,7 @@ vault** — `watch_map` is a hand-kept list, not truth, and YouTube TV's lineup
 moves.
 
 Adding a league is one line in the vault's `today-games.json`; the page needs
-nothing, and a league it has never heard of gets a button labelled from the tail
+nothing, and a league it has never heard of gets a chip labelled from the tail
 of its slug.
 
 ### Downlink — the news feed (`newsstand`, draws `entertainment`)
@@ -875,7 +883,7 @@ and the tile does not editorialise either.
 
 ### The LIVE band
 
-`bets_live` is graded, `today_games` is filled and `weather` is fetched **in the
+The tickets are graded, the board is filled and `weather` is fetched **in the
 browser**, not by the engine. The page calls `site.api.espn.com` and
 `api.weather.gov` directly (both CORS-open, neither needs a key), and displays
 `radar.weather.gov`'s pre-rendered loop as an `<img>`. With the Worker, those
@@ -1149,8 +1157,9 @@ The Worker validates only that the body parses and carries `schema`. Everything
 else is the page's problem, and the page tolerates schema growth: an unknown
 tile id renders as a generic key/value card, a registered tile missing from the
 snapshot renders as an empty grey card. `reminders`, `local_events` and `dinner` are data the
-`calendar` tile draws, and `entertainment` is data `newsstand` (Downlink) draws,
-so they have no card of their own.
+`calendar` tile draws, `entertainment` is data `newsstand` (Downlink) draws, and
+`today_games` and `bets_ledger` are data `bets_live` (Central Wagering) draws, so
+they have no card of their own.
 
 Tiles in the contract today: `bets_live`, `today_games`, `weather`, `cards`,
 `newsstand`, `entertainment`, `calendar`, `local_events`, `reminders`, `dinner`,

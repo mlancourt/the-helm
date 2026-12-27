@@ -3658,6 +3658,37 @@ function mockTopLatest() {
   };
 }
 
+/**
+ * Central Wagering's other faces (CW9, CW10, CW12). The default snapshot's own
+ * days carry a future day with games in two leagues and one with none.
+ * `mock_feed` is for app.js's fake ESPN: leagues that answer empty today, or
+ * do not answer.
+ */
+function wagerSnapshot(face) {
+  const snap = snapshot();
+  const { bets_live: bets, today_games: games } = snap.tiles;
+  const drop = (id) => delete snap.tiles[id];
+  if (face === 'sunday') {
+    // Four leagues with games, seven without.
+    const more = [['nfl', 'football/nfl', 'NFL', '🏈'], ['nba', 'basketball/nba', 'NBA', '🏀'], ['ucl', 'soccer/uefa.champions', 'Champions League', '🏆'], ['uel', 'soccer/uefa.europa', 'Europa League', '🏆'], ['seriea', 'soccer/ita.1', 'Serie A', '🇮🇹']];
+    games.data.leagues = [...more.map(([id, slug, label, emoji]) => ({ id, slug, label, emoji })), ...games.data.leagues];
+    snap.mock_feed = { empty: ['soccer/esp.1', 'football/college-football'] };
+  }
+  if (face === 'no-tickets') bets.data.tickets = [];
+  if (face === 'no-games') snap.mock_feed = { empty: games.data.leagues.map((l) => l.slug) };
+  if (face === 'failed') snap.mock_feed = { fail: ['baseball/mlb'] };
+  if (face === 'no-days') delete games.data.days_ahead;
+  if (face === 'no-board') drop('today_games');
+  if (face === 'no-ledger') drop('bets_ledger');
+  if (face === 'gone') {
+    drop('today_games');
+    drop('bets_ledger');
+    Object.assign(bets, { status: 'error', error: 'mock: the bet log did not parse', data: null });
+  }
+  return snap;
+}
+const WAGER_FACES = ['sunday', 'no-tickets', 'no-games', 'failed', 'no-days', 'no-board', 'no-ledger', 'gone'];
+
 /** Downlink's lane states (DL14): one payload gone, or both. The rest of its faces are device state. */
 function downlinkSnapshot(face) {
   const snap = snapshot();
@@ -3668,6 +3699,7 @@ function downlinkSnapshot(face) {
 }
 
 const MODES = [
+  ...WAGER_FACES.map((f) => [`--wager-${f}`, () => wagerSnapshot(f)]),
   ['--downlink-ent-gone', () => downlinkSnapshot('ent-gone')],
   ['--downlink-news-gone', () => downlinkSnapshot('news-gone')],
   ['--downlink-both-gone', () => downlinkSnapshot('both-gone')],
