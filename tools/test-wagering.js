@@ -82,6 +82,8 @@ async function main() {
   check('nothing in play: the time alone, no dot', quiet.readout.textContent === ctTime(LIVE.fetched_at), quiet.readout.textContent);
   const dead = draw(T, { ...LIVE, error: 'feed unavailable' });
   check('a failed fetch says FEED UNAVAILABLE', dead.readout.textContent === 'FEED UNAVAILABLE' && dead.readout.querySelectorAll('.wager-down').length === 1);
+  const sick = draw(T, { ...LIVE, error: 'some feeds unavailable' });
+  check('some feeds down: the readout stays, with one warn mark', sick.readout.textContent.includes('LIVE') && sick.readout.querySelectorAll('.wager-warn').length === 1 && sick.readout.querySelectorAll('.wager-down').length === 0, sick.readout.textContent);
   check('no band yet: nothing in the slot', draw(T, null).readout.childNodes.length === 0);
 
   console.log('\nthe Ledger (CW7)');

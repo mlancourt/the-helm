@@ -1517,7 +1517,8 @@ const secHead = (text) => el('h3', { cls: 'wager-sec readout', text });
 /** CW5: `● 3 LIVE · 2:14 PM`, a game on the board and under a ticket counted once. */
 function headReadout(slot, live, tickets, board) {
   if (!slot || !live) return;
-  if (live.error) {
+  // The band's two error strings: every call failed, or only some did. One sick league is its chip's mark (CW9), not the head's.
+  if (live.error === 'feed unavailable') {
     slot.appendChild(el('span', { cls: 'readout wager-down', text: 'FEED UNAVAILABLE' }));
     return;
   }
@@ -1531,7 +1532,7 @@ function headReadout(slot, live, tickets, board) {
     }
   }
   const text = [on.size ? `${on.size} LIVE` : '', live.fetched_at ? ctTime(live.fetched_at) : ''].filter(Boolean).join(' · ');
-  if (text) slot.appendChild(el('span', { cls: 'readout wager-readout' }, [on.size ? liveDot() : null, el('span', { text })]));
+  if (text) slot.appendChild(el('span', { cls: 'readout wager-readout' }, [on.size ? liveDot() : null, el('span', { text }), live.error ? warnMark(live.error) : null]));
 }
 
 /** CW7: the way into the Ledger, or null with nothing there to open. */
