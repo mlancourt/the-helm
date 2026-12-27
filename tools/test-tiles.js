@@ -2820,6 +2820,7 @@ async function main() {
   };
 
   const cardBtns = (root) => root.querySelectorAll('.cards-btn');
+  const cellsOf = (sheet) => sheet.querySelectorAll('.stat').map((c) => c.childNodes.map((n) => n.textContent).join(' ')).join('|');
   const labelsOf = (root) => cardBtns(root).map((b) => b.querySelector('.cards-btn-label').textContent);
 
   /** Tag, class, attributes and text of every node — a DOM, as one string. */
@@ -2999,7 +3000,9 @@ async function main() {
     check('nor hands endsCt to a date reader', !/(msUntil|ctTime|Date\.parse|new Date)\s*\(\s*[a-z]*\.?endsCt/i.test(CARDS_SRC));
     check('the end time is formatted off the instant', /ctTime\(\s*item\.endsUtc\s*\)/.test(CARDS_SRC));
     check('and the countdown counted off it too', /msUntil\(\s*item\.endsUtc\s*\)/.test(CARDS_SRC));
-    check('it holds no state between renders', !/localStorage/.test(CARDS_SRC));
+    check('CT6: the one storage key is helm.cards.seen', (CARDS_SRC.match(/'helm\.[a-z.]+'/g) || []).join() === "'helm.cards.seen'");
+    check('and the engine\'s `new` flag is read nowhere', !/\bf\.new\b|isNew/.test(CARDS_SRC));
+    check('CT8: no price is ever summed', !/\.reduce\(|\+=/.test(CARDS_SRC));
 
     // -- the live countdown, on the Watching sheet ----------------------------
     //
@@ -3286,13 +3289,10 @@ async function main() {
 
       // -- the board -------------------------------------------------------
       check('Watching is the first button', labelsOf(pcBoard).join('|') === 'Watching|Selling|PC', labelsOf(pcBoard).join('|'));
-      check('and it opens its own sheet, titled 🎯 Watching', pcView.panel.last.title === '🎯 Watching', pcView.panel.last.title);
-      check('the chip counts arrivals, not finds', pcBoard.querySelector('.cards-count').textContent.startsWith('1'), pcBoard.querySelector('.cards-count').textContent);
+      check('and it opens its own sheet, titled Watching', pcView.panel.last.title === 'Watching', pcView.panel.last.title);
+      check('CT6: `new: true` on a find raises no pill by itself', countOf(pcBoard, 'cards-count') === 0);
       check('the faint line counts the two classes', /79 1\/N/.test(textOf(pcBoard)) && /29 1\/1s/.test(textOf(pcBoard)), textOf(pcBoard));
-      const quietPc = new El('div');
-      cards.render(quietPc, cardsTile(pcData({ finds: FINDS.map((f) => ({ ...f, new: false })) })), { id: 'cards', actions: {} });
-      check('nothing new means no chip at all, not a zero', countOf(quietPc, 'cards-count') === 0);
-      check('but the button is still tappable', !cardBtns(quietPc)[0].getAttribute('disabled'));
+      check('and the button is tappable without one', !cardBtns(pcBoard)[0].getAttribute('disabled'));
       const noFinds = new El('div');
       cards.render(noFinds, cardsTile(pcData({ finds: [] })), { id: 'cards', actions: {} });
       check('zero finds is the same: no chip, live button', countOf(noFinds, 'cards-count') === 0 && !cardBtns(noFinds)[0].getAttribute('disabled'));
@@ -3377,7 +3377,7 @@ async function main() {
       check('all_in comes from the payload verbatim', /\$111\.11/.test(textOf(oddAllIn.sheet)) && !/\$105\.00/.test(textOf(oddAllIn.sheet)), textOf(oddAllIn.sheet).slice(0, 200));
       oddAllIn.panel.close();
       check('the seller line carries the listed date verbatim', /listed 2026-09-19/.test(textOf(pcSheet)));
-      check('and an arrival wears the new mark', countOf(pcSheet, 'cards-new-mark') === 1);
+      check('CT7: and `new: true` marks no row by itself', countOf(pcSheet, 'cards-new-mark') === 0);
 
       // -- photos, links -----------------------------------------------------
       const pcImgs = pcSheet.querySelectorAll('IMG');
@@ -3477,6 +3477,103 @@ async function main() {
     check('and it is not the warn amber', !!warnToken && warnToken.trim() !== (pcOneToken || '').trim(), `${warnToken} vs ${pcOneToken}`);
     check('the badge never reaches for --warn', !/\.pc-one\b[^{]*\{[^}]*var\(--warn\)/.test(CARDS_CSS));
 
+    // -- the seen marks (CT6, CT7) --------------------------------------------
+    console.log('\ncards — what this device has not scrolled through');
+    {
+      const KEY = 'helm.cards.seen';
+      const hadStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+      const setStore = (value) => Object.defineProperty(globalThis, 'localStorage', { value, configurable: true, writable: true });
+      const store = (seed) => {
+        const kept = seed === undefined ? {} : { [KEY]: typeof seed === 'string' ? seed : JSON.stringify(seed) };
+        return { kept, getItem: (k) => (k in kept ? kept[k] : null), setItem(k, v) { kept[k] = v; }, keys: () => JSON.parse(kept[KEY]) };
+      };
+      const watchers = [];
+      globalThis.IntersectionObserver = class {
+        constructor(cb, opts) { Object.assign(this, { cb, opts, on: [], live: true }); watchers.push(this); }
+        observe(n) { this.on.push(n); }
+        disconnect() { this.live = false; }
+      };
+      const show = (row, ratio) => watchers[watchers.length - 1].cb([{ target: row, intersectionRatio: ratio, isIntersecting: ratio > 0 }]);
+      const board = (st, finds = FINDS) => {
+        setStore(st);
+        const pnl = fakePanel();
+        const root = new El('div');
+        cards.render(root, cardsTile(deskData({ pc: pcPayload({ finds }) })), { id: 'cards', actions: pnl.actions });
+        return { root, pnl, tap() { cardsTap(cardBtns(root)[0]); return pnl.last.body; } };
+      };
+      const pill = (v) => v.root.querySelectorAll('.cards-count').map((n) => n.textContent).join('|');
+      const marked = (sheet) => sheet.querySelectorAll('.pc-row').filter((r) => r.querySelector('.cards-new-mark')).map((r) => r.querySelector('.cards-title').textContent).join('|');
+      try {
+        const first = store();
+        check('no key: every find is baselined and nothing is counted', pill(board(first)) === '' && first.keys().join() === 'b1,b2,b3,o1,o2', first.kept[KEY]);
+        check('an unreadable key is baselined again', pill(board(store('{nope'))) === '');
+
+        const some = store(['b1', 'o1', 'o2']);
+        const v = board(some);
+        check('the pill counts the unseen finds, whatever `new` says', pill(v) === '2 NEW', pill(v));
+        check('it is on Watching alone', !!cardBtns(v.root)[0].querySelector('.cards-count') && countOf(v.root, 'cards-count') === 1);
+        check('drawing the face marks nothing seen', some.keys().length === 3);
+        const sheet = v.tap();
+        const rows = sheet.querySelectorAll('.pc-row');
+        check('CT7: the unseen rows wear the mark, order as delivered', marked(sheet) === 'BOOK-TWO|BOOK-THREE', marked(sheet));
+        check('opening the sheet marks nothing by itself', some.keys().length === 3);
+        show(rows[1], 0.6);
+        check('a row partly in view is still unseen', some.keys().length === 3 && marked(sheet) === 'BOOK-TWO|BOOK-THREE');
+        show(rows[1], 1);
+        check('fully in view: stored, and its mark comes off', some.keys().includes('b2') && !some.keys().includes('b3') && marked(sheet) === 'BOOK-THREE', marked(sheet));
+        v.pnl.close();
+        check('the pill is right after the sheet closes', pill(v) === '1 NEW', pill(v));
+        check('and the watch is let go', !watchers[watchers.length - 1].live);
+        const again = v.tap();
+        show(again.querySelectorAll('.pc-row')[2], 1);
+        v.pnl.close();
+        check('at zero there is no pill', pill(v) === '' && countOf(v.root, 'cards-count') === 0);
+
+        // A snapshot landing while the sheet is open: the pill redraws on the board that is up now.
+        const mid = store(['b1', 'b2', 'o1', 'o2']);
+        const old = board(mid);
+        const midSheet = old.tap();
+        const fresh = board(mid);
+        show(midSheet.querySelectorAll('.pc-row')[2], 1);
+        old.pnl.close();
+        check('a board rebuilt behind the sheet gets the new count', pill(fresh) === '', pill(fresh));
+
+        const byUrl = [find({ item_id: null, url: 'https://example.com/mock/pc/u' }), find({ item_id: null, url: null })];
+        check('no item_id: the url is the key; neither, and it is never unseen', pill(board(store([]), byUrl)) === '1 NEW');
+
+        const long = store(Array.from({ length: 260 }, (_, i) => `old${i}`));
+        const trim = board(long);
+        const trimSheet = trim.tap();
+        show(trimSheet.querySelectorAll('.pc-row')[0], 1);
+        trim.pnl.close();
+        check('the trim: what is in the snapshot plus the newest 200', long.keys().length === 201 && long.keys()[0] === 'old60' && long.keys()[200] === 'b1', `${long.keys().length} ${long.keys()[0]}`);
+
+        const boom = () => { throw new Error('blocked'); };
+        for (const [label, st] of [['reads throw', { getItem: boom, setItem: boom }], ['writes throw', { getItem: () => null, setItem: boom }], ['there is none', undefined]]) {
+          let threw = null;
+          let out = '';
+          try { const b = board(st); out = pill(b) + marked(b.tap()); b.pnl.close(); } catch (e) { threw = e; }
+          check(`storage: ${label} → no pill, no marks, no throw`, !threw && out === '', threw ? threw.message : out);
+        }
+        const full = store(['b1']);
+        const f = board(full);
+        const fSheet = f.tap();
+        full.setItem = boom;
+        show(fSheet.querySelectorAll('.pc-row')[1], 1);
+        f.pnl.close();
+        check('a write that fails mid-sheet drops the marks and the pill', marked(fSheet) === '' && pill(f) === '');
+
+        check('CT5: Selling and PC carry no chip in any of these', [v, old, fresh, trim, f].every((b) => cardBtns(b.root).slice(1).every((n) => !n.querySelector('.cards-count'))));
+        delete globalThis.IntersectionObserver;
+        const bare = board(store(['b1']));
+        check('a browser with no IntersectionObserver still opens the sheet', marked(bare.tap()) === 'BOOK-TWO|BOOK-THREE|ONE-ONE|ONE-TWO');
+        bare.pnl.close();
+      } finally {
+        delete globalThis.IntersectionObserver;
+        if (hadStorage) Object.defineProperty(globalThis, 'localStorage', hadStorage); else delete globalThis.localStorage;
+      }
+    }
+
     // -- 🏷️ Selling (data.shop): Matt's own storefront, and the ruling about age ---
     //
     // PC is neither a gate nor a hunt. Most of what is below is about what
@@ -3506,8 +3603,8 @@ async function main() {
       // -- the board ---------------------------------------------------------
       check('Selling is the second button', labelsOf(shopBoard).join('|') === 'Watching|Selling|PC', labelsOf(shopBoard).join('|'));
       check('it is live, not greyed', !cardBtns(shopBoard)[1].className.includes('cards-btn-soon'));
-      check('and it opens its own sheet, titled 🏷️ Selling', shopView.panel.last.title === '🏷️ Selling', shopView.panel.last.title);
-      check('the chip is the engine\'s active count', shopBoard.querySelector('.cards-count').textContent === '4', shopBoard.querySelector('.cards-count').textContent);
+      check('and it opens its own sheet, titled Selling', shopView.panel.last.title === 'Selling', shopView.panel.last.title);
+      check('CT5: no chip on the button', countOf(shopBoard, 'cards-count') === 0);
       check('the faint line says what is listed', /4 listed/.test(textOf(shopBoard)), textOf(shopBoard));
       check('and what has dropped off', /2 dropped off/.test(textOf(shopBoard)), textOf(shopBoard));
       check('no amber dot on this face', countOf(shopBoard, 'cards-dot') === 0);
@@ -3526,9 +3623,16 @@ async function main() {
       check('while Watching stays live', !cardBtns(noShop)[0].className.includes('cards-btn-soon'));
       check('with no PC line under the menu', !/listed/.test(textOf(noShop)));
 
+      // -- the totals (CT8) --------------------------------------------------
+      check('a payload with no ask_total draws LISTED alone', cellsOf(shopSheet) === 'listed 4', cellsOf(shopSheet));
+      const asking = openShop({ ask_total: 1234.5 });
+      check('with one: LISTED and ASKING, the engine\'s figure and not the rows\' sum', cellsOf(asking.sheet) === 'listed 4|asking $1,234.50', cellsOf(asking.sheet));
+      check('the cells come first', asking.sheet.childNodes[0].className === 'bets-stats');
+      asking.panel.close();
+
       // -- the Listed section ------------------------------------------------
       const shopHeads = shopSheet.querySelectorAll('.cards-head').map((h) => h.textContent);
-      check('two sections, listed then gone', shopHeads.join('|') === 'Listed (4)|No longer active', shopHeads.join('|'));
+      check('two sections, listed then gone', shopHeads.join('|') === 'Listed|No longer active', shopHeads.join('|'));
       const shopTitles = shopSheet.querySelectorAll('.shop-row').map((r) => r.querySelector('.cards-title').textContent);
       check('every listing is a row, in the order delivered', shopTitles.join('|') === 'OFFERS-ONE|LOT-AUCTION|NO-DAYS|PLAIN-ONE', shopTitles.join('|'));
       const shopLines = shopSheet.querySelectorAll('.shop-line').map((n) => n.textContent);
@@ -3628,11 +3732,11 @@ async function main() {
       // -- empty, ragged, half-broken -----------------------------------------
       const emptyShop = openShop({ listings: [], gone: [], active: 0 });
       check('an empty shop says so rather than going blank', /Nothing listed right now/.test(textOf(emptyShop.sheet)));
-      check('the section is still headed, at zero', /Listed \(0\)/.test(textOf(emptyShop.sheet)));
+      check('the section is still headed', emptyShop.sheet.querySelector('.cards-head').textContent === 'Listed');
+      check('CT8: and zero is a figure', cellsOf(emptyShop.sheet) === 'listed 0', cellsOf(emptyShop.sheet));
       check('with no gone section over nothing', !/No longer active/.test(textOf(emptyShop.sheet)));
       check('and the footer still appears once', countOf(emptyShop.sheet, 'cards-foot') === 1);
-      check('the board still shows the chip', emptyShop.board.querySelector('.cards-count').textContent === '0');
-      check('and the faint line', /0 listed/.test(textOf(emptyShop.board)));
+      check('the board still says so on the faint line', /0 listed/.test(textOf(emptyShop.board)));
       emptyShop.panel.close();
 
       const shopErrors = openShop({ errors: ['eBay Browse API: the storefront sweep timed out'] });
@@ -3664,7 +3768,7 @@ async function main() {
       check('no "undefined" survives it', !/undefined/.test(textOf(raggedShop.sheet)));
       check('no "NaN" either', !/NaN/.test(textOf(raggedShop.sheet)));
       check('and no "null" printed as a word', !/\bnull\b/.test(textOf(raggedShop.sheet)));
-      check('an active count that never arrived raises no chip', countOf(raggedShop.board, 'cards-count') === 0);
+      check('CT8: a figure that never arrived draws no cell', cellsOf(raggedShop.sheet) === '');
       raggedShop.panel.close();
 
       // -- nothing ticks in here ----------------------------------------------
@@ -3744,9 +3848,8 @@ async function main() {
       check('PC is the third button', labelsOf(keepBoard)[2] === 'PC', labelsOf(keepBoard).join('|'));
       check('wearing 🎖️', cardBtns(keepBoard)[2].querySelector('.cards-emoji').textContent === '🎖️');
       check('in its own tone', cardBtns(keepBoard)[2].className.includes('cards-btn-keep'), cardBtns(keepBoard)[2].className);
-      const keepChip = cardBtns(keepBoard)[2].querySelector('.cards-count');
-      check('the chip is the engine\'s count, a plain number', !!keepChip && keepChip.textContent === '5' && keepChip.className === 'cards-count cards-count-keep', keepChip && `${keepChip.className} ${keepChip.textContent}`);
-      check('it opens its own sheet, titled 🎖️ PC', keepView.panel.last.title === '🎖️ PC', keepView.panel.last.title);
+      check('CT5: no chip on the button', countOf(keepBoard, 'cards-count') === 0);
+      check('it opens its own sheet, titled PC', keepView.panel.last.title === 'PC', keepView.panel.last.title);
       check('and the builder hands back no teardown', keepView.teardown === null);
       check('the PC sheet starts no clock', timers.live.size === 0, String(timers.live.size));
       check('nor a visibility listener', docListenerCount('visibilitychange') === 0);
@@ -3759,18 +3862,19 @@ async function main() {
       check('and that button is inert', cardBtns(noKeep)[2].getAttribute('disabled') === 'disabled');
       check('while the other two stay live', countOf(noKeep, 'cards-btn-soon') === 1);
 
-      // -- the board line -----------------------------------------------------
-      const boardLine = keepSheet.querySelector('.keep-board');
-      check('the board line, exactly', !!boardLine && boardLine.textContent === '5 cards · basis $705.00 · book $705.00 · 1 no book', boardLine && boardLine.textContent);
-      check('no net line when book equals basis', !/net/.test(boardLine.textContent));
+      // -- the totals (CT9) ---------------------------------------------------
+      const netCell = (v) => v.sheet.querySelectorAll('.stat').find((c) => c.childNodes[0].textContent === 'net');
+      check('CARDS, BOOK, BASIS and NO BOOK; no NET when the two agree', cellsOf(keepSheet) === 'cards 5|book $705.00|basis $705.00|no book 1', cellsOf(keepSheet));
+      check('the one-line board is gone', countOf(keepSheet, 'keep-board') === 0 && !/keep-board/.test(CARDS_CSS));
       const netView = openKeep({ book_total: 755 });
-      const netLine = netView.sheet.querySelector('.keep-board').textContent;
-      check('a net line when book and basis differ', netLine === '5 cards · basis $705.00 · book $755.00 · 1 no book · net +$50.00', netLine);
+      check('a net up: signed, good, before NO BOOK', cellsOf(netView.sheet) === 'cards 5|book $755.00|basis $705.00|net +$50.00|no book 1' && netCell(netView).className === 'stat good', cellsOf(netView.sheet));
       const underView = openKeep({ book_total: 690, no_book: 0 });
-      const underLine = underView.sheet.querySelector('.keep-board').textContent;
-      check('a negative net is signed, and no_book 0 says nothing', underLine === '5 cards · basis $705.00 · book $690.00 · net -$15.00', underLine);
-      const dustView = openKeep({ book_total: 705.0000001 });
-      check('float dust is not a net', !/net/.test(dustView.sheet.querySelector('.keep-board').textContent));
+      check('a net down: signed, bad; no_book 0 draws nothing', cellsOf(underView.sheet) === 'cards 5|book $690.00|basis $705.00|net -$15.00' && netCell(underView).className === 'stat bad', cellsOf(underView.sheet));
+      check('float dust is not a net', !netCell(openKeep({ book_total: 705.0000001 })));
+      for (const side of ['book_total', 'basis_total']) {
+        const one = openKeep({ [side]: null });
+        check(`no ${side}: neither its cell nor a net`, one.sheet.querySelectorAll('.stat').length === 3 && !netCell(one), cellsOf(one.sheet));
+      }
 
       // -- the rows -------------------------------------------------------------
       const keepRows = keepSheet.querySelectorAll('.keep-row');
@@ -3834,7 +3938,7 @@ async function main() {
       } catch (e) { raggedThrew = e; }
       check('a ragged keep never throws', !raggedThrew, raggedThrew && raggedThrew.message);
       check('every entry lays out as a row', ragged && countOf(ragged.sheet, 'keep-row') === 4);
-      check('a count that never arrived raises no chip', ragged && !cardBtns(ragged.board)[2].querySelector('.cards-count'));
+      check('figures that never arrived draw no cell', ragged && cellsOf(ragged.sheet) === 'no book 1', ragged && cellsOf(ragged.sheet));
       const allKeepText = [keepView, netView, underView, ragged, emptyKeep].map((v) => `${textOf(v.sheet)} ${textOf(v.board)}`).join(' ');
       check('no "undefined", "NaN" or "null" anywhere on the PC face', !/undefined|NaN|\bnull\b|Invalid Date/.test(allKeepText), (allKeepText.match(/.{0,40}(undefined|NaN|\bnull\b).{0,40}/) || [''])[0]);
 

@@ -2206,10 +2206,10 @@ function cardsPayload() {
  * no serial (no badge), one the Breaker has not booked (`no book`, book null
  * — and basis null too, which is what keeps the totals honest AND equal), and
  * one still listed (the faint delist note). `basis_total === book_total`, as
- * the Breaker books at cost today, so the default sheet prints no net line.
- * `--cards-keep-net` books one card above cost so the net line has a reason.
+ * the Breaker books at cost today, so the default sheet draws no net cell.
+ * `--cards-keep-net` books one card above cost and `--cards-keep-down` below it.
  */
-function cardsKeep({ bookedUp = false } = {}) {
+function cardsKeep({ book = 140 } = {}) {
   const search = (q) => `https://example.com/mock/keep/search?q=${encodeURIComponent(q)}`;
   const cards = [
     {
@@ -2229,7 +2229,7 @@ function cardsKeep({ bookedUp = false } = {}) {
     },
     {
       row: 12, sport: 'Football', player: 'Delphine Okafor', year: '2024', set: 'Northwind Signatures', card_no: '7',
-      serial: '12/25', grade: null, acquired: addDays(TODAY, -14), basis: 140, book: bookedUp ? 190 : 140,
+      serial: '12/25', grade: null, acquired: addDays(TODAY, -14), basis: 140, book,
       book_state: 'booked', booked: addDays(TODAY, -2), still_listed: true,
       item_url: 'https://example.com/mock/keep/item/NOT-RENDERED', search_url: search('Delphine Okafor Northwind 12/25'),
     },
@@ -2274,6 +2274,7 @@ function cardsShop() {
     updated_at: agoIso(22),
     seller: 'mock_storefront',
     active: 4,
+    ask_total: 306.5, // the engine's sum of the prices below (CT8)
     calls: 1,
     // Newest-listed first, as the engine delivers it. The page must not
     // re-sort, so the mock is deliberately not in price or age order.
@@ -2994,6 +2995,7 @@ function cardsShopEmptySnapshot() {
   data.shop.listings = [];
   data.shop.gone = [];
   data.shop.active = 0;
+  data.shop.ask_total = 0;
   snap.tiles.cards = { band: 'HOURLY', updated_at: agoIso(18), status: 'ok', error: null, data };
   return snap;
 }
@@ -3007,12 +3009,19 @@ function cardsNoPcSnapshot() {
   return snap;
 }
 
-/** One keeper booked above cost, so the PC sheet's net line has a reason to print. */
-function cardsKeepNetSnapshot() {
+/** One keeper booked off cost, so the PC sheet's net cell has a reason to draw. */
+function cardsKeepNetSnapshot(book) {
   const snap = snapshot();
   const data = cardsPayload();
-  data.keep = cardsKeep({ bookedUp: true });
+  data.keep = cardsKeep({ book });
   snap.tiles.cards = { band: 'HOURLY', updated_at: agoIso(18), status: 'ok', error: null, data };
+  return snap;
+}
+
+/** A payload cached before the engine sent `ask_total` (CT8). */
+function cardsNoAskSnapshot() {
+  const snap = snapshot();
+  delete snap.tiles.cards.data.shop.ask_total;
   return snap;
 }
 
@@ -3711,7 +3720,9 @@ const MODES = [
   ['--cards-no-shop', () => cardsNoShopSnapshot()],
   ['--cards-shop-empty', () => cardsShopEmptySnapshot()],
   ['--cards-pc-errors', () => cardsPcErrorsSnapshot()],
-  ['--cards-keep-net', () => cardsKeepNetSnapshot()],
+  ['--cards-keep-net', () => cardsKeepNetSnapshot(190)],
+  ['--cards-keep-down', () => cardsKeepNetSnapshot(95)],
+  ['--cards-no-ask', () => cardsNoAskSnapshot()],
   ['--newsstand-stale', () => newsstandStaleSnapshot()],
   // Not a snapshot: the Worker's `top:latest`, for ?mock=1's Top Stories.
   ['--top', () => mockTopLatest()],

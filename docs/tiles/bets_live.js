@@ -371,7 +371,8 @@ function parlayGames(t) {
 
 // -------------------------------------------------------------------- header
 
-function stat(label, value, tone = '') {
+/** One cell: a readout label over a big figure. The cards sheets draw their totals with it (CT8). */
+export function stat(label, value, tone = '') {
   return el('div', { cls: `stat ${tone}`.trim() }, [
     el('span', { cls: 'stat-label readout', text: label }),
     el('span', { cls: 'stat-value', text: value }),

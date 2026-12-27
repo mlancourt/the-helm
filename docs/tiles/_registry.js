@@ -67,7 +67,6 @@ export const REGISTRY = {
   bets_live: { band: 'LIVE', position: 90, module: './tiles/bets_live.js', title: 'Central Wagering', feed: 'live' },
   today_games: { band: 'LIVE', dataOnly: true },
   bets_ledger: { band: 'DAILY', dataOnly: true },
-  cards: { band: 'HOURLY', position: 110, module: './tiles/cards.js', title: '🃏 Cards' },
   purser_due: { band: 'DAILY', position: 120, module: './tiles/purser_due.js', title: 'Money' },
   wss_tape: { band: 'DAILY', position: 130, module: './tiles/wss_tape.js', title: 'Crew Tape' },
   // Site Pulse (S1): with the WSS cluster, straight after the tape — the tape
@@ -83,6 +82,7 @@ export const REGISTRY = {
   // 📈 WSS (WSS-GM-Tile-Spec): the business's scorecard, straight after
   // Vendor Bills — the WSS cluster's fourth. 136, nothing moved.
   wss_gm: { band: 'DAILY', position: 136, module: './tiles/wss_gm.js', title: '📈 WSS' },
+  cards: { band: 'HOURLY', position: 139, module: './tiles/cards.js', title: 'Cards' }, // Cards-Station-Spec CT11
   ship_status: { band: 'DAILY', position: 140, module: './tiles/ship_status.js', title: 'Ship Status' },
   // Off-board: the shell skips `ask` by id (it is the sheet), not by band or position.
   ask: { band: 'ASK', position: 999, module: './tiles/ask.js', title: 'Ask' },

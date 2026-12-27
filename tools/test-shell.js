@@ -386,7 +386,7 @@ console.log('\nsubhead never contains me.name');
   check('every url() in style.css is inline data', urls.every((u) => u.startsWith('data:')), urls.filter((u) => !u.startsWith('data:')).join(', '));
 
   const faces = [...CSS.matchAll(/@font-face\s*\{([\s\S]*?)\}/g)].map((m) => m[1]);
-  // Two faces since v1.69.0 (Matt, 2026-12-26): the wordmark's, and the console face of the eight bracketed cards.
+  // Two faces since v1.69.0 (Matt, 2026-12-26): the wordmark's, and the console face of the nine bracketed cards.
   check('there are exactly two @font-face rules', faces.length === 2, `found ${faces.length}`);
   check('they are Helm Display and Helm Console', /'Helm Display'/.test(faces[0] || '') && /'Helm Console'/.test(faces[1] || ''));
   const blobs = [...CSS.matchAll(/base64,([A-Za-z0-9+/=]+)\)/g)].map((m) => Buffer.from(m[1], 'base64'));
@@ -402,11 +402,11 @@ console.log('\nsubhead never contains me.name');
   const missing = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ·,.'’-–/()&"].filter((ch) => !woff2Chars(blobs[1]).has(ch.codePointAt(0)));
   check('the console face holds every character a title can print', missing.length === 0, missing.join(''));
   check('the wordmark names a system fallback after it', /\.wordmark\s*\{[\s\S]*?font-family:[^;]*sans-serif/.test(CSS));
-  // The eight bracketed titles — Central Wagering, Calendar, Architect, Health, Hunter, Downlink, Weather and Comms — wear the console face, and still name a
+  // The nine bracketed titles — Central Wagering, Calendar, Architect, Cards, Health, Hunter, Downlink, Weather and Comms — wear the console face, and still name a
   // system fallback, so a corrupt blob leaves the title readable.
   check(
-    "the Calendar, Architect, Health, Hunter, Downlink, Weather and Comms titles are set in 'Helm Console' with a sans-serif fallback",
-    /\.card\[data-tile="calendar"\] \.card-title,\s*\.card\[data-tile="captains_log"\] \.card-title,\s*\.card\[data-tile="doc"\] \.card-title,\s*\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="newsstand"\] \.card-title,\s*\.card\[data-tile="weather"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Console',[^;]*sans-serif/.test(CSS)
+    "the Calendar, Architect, Cards, Health, Hunter, Downlink, Weather and Comms titles are set in 'Helm Console' with a sans-serif fallback",
+    /\.card\[data-tile="calendar"\] \.card-title,\s*\.card\[data-tile="captains_log"\] \.card-title,\s*\.card\[data-tile="cards"\] \.card-title,\s*\.card\[data-tile="doc"\] \.card-title,\s*\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="newsstand"\] \.card-title,\s*\.card\[data-tile="weather"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Console',[^;]*sans-serif/.test(CSS)
   );
   check("the readout is the console face over a mono fallback", /\.readout\s*\{[^}]*font:[^;]*'Helm Console',[^;]*monospace/.test(CSS));
   // One weight and no tabular figures: the per-second clock and Comms' silent sentence keep the mono stack,
@@ -420,6 +420,23 @@ console.log('\nsubhead never contains me.name');
     (CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/'Helm Console'/g) || []).length === 3
   );
   check('Helm Display is the wordmark alone', (CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/'Helm Display'/g) || []).length === 2);
+
+  // Cards' lamp (Cards-Station-Spec CT1–CT4): the brackets, the titles, the Watching pill and an unseen
+  // find's mark. `lamps` is every rule that reads it off this card.
+  {
+    const rules = [...CSS.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim().split(/,\s*/), body: m[2] }));
+    const uses = rules.filter((r) => /--cardstock\b/.test(r.body));
+    check('CT1: --cardstock is #e6cfa9, read only by this card and its panel', uses.length === 2 && uses[0].sel.join() === ':root' && /--cardstock: #e6cfa9;/.test(uses[0].body)
+      && uses[1].sel.join() === '.card[data-tile="cards"],.panel[data-tile="cards"]' && uses[1].body.trim() === '--lamp: var(--cardstock);');
+    const lamps = rules.filter((r) => /var\(--lamp\)/.test(r.body)).flatMap((r) => r.sel).filter((s) => /cards|pc-|shop-|keep-|stat/.test(s));
+    check('CT3: the lamp is on the brackets, the titles, the pill and the mark alone', lamps.join() === '.card[data-tile="cards"]::before,.panel[data-tile="cards"] .panel-title,.card[data-tile="cards"] .card-title,.cards-count,.cards-new-mark', lamps.join());
+    check('CT2: a plain line at --r-sm, by the shared rule', rules.some((r) => r.sel.includes('.card[data-tile="cards"]') && /border: 1px solid var\(--line\); border-radius: var\(--r-sm\)/.test(r.body)));
+    const own = rules.filter((r) => r.sel.some((s) => /\.cards-|data-tile="cards"\]$/.test(s)));
+    check('no glow, gradient or motion of its own', own.length > 10 && !own.some((r) => /gradient|shadow|animation|transition/.test(r.body)));
+    check('no colour literal outside :root', !rules.some((r) => !r.sel.includes(':root') && /#[0-9a-f]{3,8}\b/i.test(r.body)));
+    check('CT5: the two retired chip rules are gone', !/cards-count-(shop|keep)/.test(CSS));
+    check('CT8: the cells are the book\'s rule, not a copy', rules.filter((r) => r.sel.includes('.stat')).length === 1 && rules.filter((r) => r.sel.some((s) => /data-tile="cards"\] \.stat$/.test(s))).every((r) => r.body.trim() === 'flex-basis: auto; padding-inline: 8px;'));
+  }
   check('neither face is applied to body text', !/^\s*(html, body|body)\s*\{[^}]*Helm (Display|Console)/m.test(CSS));
 
   check('index.html links nothing off-origin', !/<link[^>]+href=["']https?:/i.test(HTML));
@@ -452,7 +469,7 @@ console.log('\nsubhead never contains me.name');
     const ORDER = [
       'hunter', 'yeoman', 'calendar', 'captains_log', 'doc', 'weather', 'newsstand',
       'bets_live',
-      'cards', 'purser_due', 'wss_tape', 'wss_traffic', 'wss_ap', 'wss_invoices', 'wss_gm', 'ship_status',
+      'purser_due', 'wss_tape', 'wss_traffic', 'wss_ap', 'wss_invoices', 'wss_gm', 'cards', 'ship_status',
     ];
 
     // The tens, and the first tile to cash them in. `captains_log` was slotted
@@ -487,7 +504,9 @@ console.log('\nsubhead never contains me.name');
     // (Downlink-Feed-Spec DL1).
     // Reminders (20) and Lake Country (70) left the board on 2026-12-26: the
     // calendar draws them (Calendar-Agenda-Spec CA1). Their tens stay empty.
-    const INSERTS = { hunter: 5, yeoman: 7, captains_log: 25, doc: 27, wss_traffic: 132, wss_ap: 134, wss_invoices: 135, wss_gm: 136 };
+    // Cards moved from 110 to 139 on 2026-12-27 (Cards-Station-Spec CT11):
+    // second to last, straight above Ship Status. 110 is empty.
+    const INSERTS = { hunter: 5, yeoman: 7, captains_log: 25, doc: 27, wss_traffic: 132, wss_ap: 134, wss_invoices: 135, wss_gm: 136, cards: 139 };
     const anchored = (id) => REGISTRY[id].position % 10 === 0 || id in INSERTS;
 
     // -- the registry ------------------------------------------------------
@@ -524,6 +543,7 @@ console.log('\nsubhead never contains me.name');
         `${REGISTRY[ORDER[i - 1]]?.position} ${REGISTRY[id]?.position} ${REGISTRY[ORDER[i + 1]]?.position}`
       );
     }
+    check('CT4, CT11: Cards, no emoji, at 139 between wss_gm and ship_status', REGISTRY.cards.title === 'Cards' && REGISTRY.cards.position === 139 && onBoard.slice(-3).join() === 'wss_gm,cards,ship_status');
     check('ask is band ASK, off-board at 999', REGISTRY.ask.band === 'ASK' && REGISTRY.ask.position === 999);
     check('yeoman is band ASK and still on the board (Y15)', REGISTRY.yeoman.band === 'ASK' && onBoard.includes('yeoman'));
     check('the shell skips ask BY ID, not by band', /if \(id === 'ask'\) continue;/.test(CODE) && !/entry\?\.band === 'ASK'\) continue/.test(CODE));

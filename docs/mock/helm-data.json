@@ -6509,6 +6509,7 @@
           "updated_at": "2026-12-27T20:07:41.315Z",
           "seller": "mock_storefront",
           "active": 4,
+          "ask_total": 306.5,
           "calls": 1,
           "listings": [
             {

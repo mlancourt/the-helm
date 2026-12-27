@@ -392,9 +392,9 @@ and a version string — so adding a character to the wordmark means rebuilding
 it; anything outside the set falls through to the system stack mid-word.
 
 A second inlined face, **Helm Console** (a subset of Audiowide, SIL OFL 1.1,
-about 8 KB), sets the titles and the small uppercase labels of the eight
-bracketed cards: Hunter, Comms, Calendar, Architect, Health, Weather, Downlink
-and Central Wagering. Nothing else wears it. Both faces
+about 8 KB), sets the titles and the small uppercase labels of the nine
+bracketed cards: Hunter, Comms, Calendar, Architect, Health, Weather, Downlink,
+Central Wagering and Cards. Nothing else wears it. Both faces
 are described in `docs/fonts/README.md`.
 
 The version lives in **one place**: `APP_VERSION` in `docs/config.js`. The chip
@@ -682,9 +682,10 @@ deleting `thumb()` is a five-line change.
 partitions on `one_of_one` rather than trusting the boundary to be where it
 looks, re-sorting neither half. Two sections, `Bookends (n)` then
 `One of ones (n)`, and a `Showing 6 of 108` line above them whenever the caps
-(per class and per seller) held something back. The chip on the button counts
-**arrivals**, not finds: there is no gate here to have cleared, so a count of
-finds would be a number with no decision in it.
+(per class and per seller) held something back. The pill on the button counts
+the finds **this device has not scrolled through**, not all of them: there is no
+gate here to have cleared, so a count of finds would be a number with no
+decision in it.
 
 A row reads serial → grade → money, the reverse emphasis of a Watch row:
 

@@ -89,6 +89,7 @@
 
 import { el, empty, genericCard, safeUrl } from '../lib/dom.js';
 import { ctTime, usd, msUntil, countdown } from '../lib/fmt.js';
+import { stat } from './bets_live.js';
 
 /**
  * The two cadences, and the line between them.
@@ -102,6 +103,14 @@ import { ctTime, usd, msUntil, countdown } from '../lib/fmt.js';
 const HOUR_MS = 3600000;
 const FAST_MS = 1000;
 const SLOW_MS = 30000;
+
+const LS_SEEN = 'helm.cards.seen';
+const SEEN_EXTRA = 200; // seen keys kept past the finds still in the snapshot
+const IN_VIEW = 0.99; // a row's whole height, give or take a subpixel
+
+let finds = []; // the Watching finds of the last render
+let seen = null; // Set of seen find keys, or null when storage is unavailable
+let paintPill = () => {}; // redraws the pill on the board as it stands now
 
 /** A plain object, or {} — the payload is untrusted in shape as well as text. */
 function obj(v) {
@@ -128,6 +137,68 @@ function count(v) {
 function setClass(node, cls, on) {
   if (on) node.classList.add(cls);
   else node.classList.remove(cls);
+}
+
+// ---------------------------------------------------------- seen marks (CT6)
+
+/** Reads the set. First sight baselines what is here; any storage failure means no pill and no marks. */
+function loadSeen() {
+  seen = null;
+  let raw;
+  try {
+    raw = globalThis.localStorage.getItem(LS_SEEN);
+  } catch {
+    return;
+  }
+  try {
+    const v = JSON.parse(raw);
+    if (Array.isArray(v)) seen = new Set(v.filter((k) => typeof k === 'string'));
+  } catch {
+    /* unreadable: baselined again below */
+  }
+  if (seen || !finds.length) return;
+  seen = new Set();
+  markSeen(finds);
+}
+
+function markSeen(list) {
+  if (!seen) return;
+  for (const f of list) if (f.key) seen.add(f.key);
+  const here = new Set(finds.map((f) => f.key));
+  const gone = [...seen].filter((k) => !here.has(k)).slice(-SEEN_EXTRA);
+  seen = new Set([...gone, ...[...seen].filter((k) => here.has(k))]);
+  try {
+    globalThis.localStorage.setItem(LS_SEEN, JSON.stringify([...seen]));
+  } catch {
+    seen = null;
+  }
+}
+
+const unseen = (find) => !!seen && !!find.key && !seen.has(find.key);
+
+/**
+ * Marks each unseen find seen once its row has been fully in view, and takes
+ * its mark off. `rows` is `[{find, row}]`. Returns a teardown, or null when
+ * there is nothing to watch.
+ */
+function watchRows(rows) {
+  const waiting = rows.filter((r) => unseen(r.find));
+  if (!waiting.length || typeof IntersectionObserver !== 'function') return null;
+  const io = new IntersectionObserver(
+    (entries) => {
+      const met = entries.filter((e) => e.intersectionRatio >= IN_VIEW).map((e) => e.target);
+      if (!met.length) return;
+      markSeen(waiting.filter((r) => met.includes(r.row)).map((r) => r.find));
+      for (const r of waiting) {
+        const line = r.row.querySelector('.pc-foot-line');
+        const mark = r.row.querySelector('.cards-new-mark');
+        if (mark && !unseen(r.find)) line.removeChild(mark);
+      }
+    },
+    { threshold: IN_VIEW }
+  );
+  for (const r of waiting) io.observe(r.row);
+  return () => io.disconnect();
 }
 
 // ---------------------------------------------------------------------- bits
@@ -314,7 +385,13 @@ function startClock(clocks) {
 }
 
 /** A section heading, printed only when the section has something under it. */
-const sectionHead = (text) => el('h4', { cls: 'cards-head', text });
+const sectionHead = (text) => el('h4', { cls: 'readout cards-head', text });
+
+/** A sheet's totals (CT8, CT9), or null. A figure that never arrived is a null cell, and is not drawn. */
+function totals(cells) {
+  const drawn = cells.filter(Boolean);
+  return drawn.length ? el('div', { cls: 'bets-stats' }, drawn) : null;
+}
 
 /**
  * The small ⚠︎ a stale tile wears, or null.
@@ -368,6 +445,7 @@ function staleMark(tile, faces) {
 function planFind(raw) {
   const f = obj(raw);
   return {
+    key: str(f.item_id).trim() || str(f.url).trim(),
     title: str(f.title).trim(),
     player: str(f.player).trim(),
     type: str(f.type).trim().toUpperCase(),
@@ -382,7 +460,6 @@ function planFind(raw) {
     listed: str(f.listed).trim(),
     url: str(f.url),
     image: str(f.image),
-    isNew: f.new === true,
     serial: str(f.serial).trim(),
     num: num(f.num),
     den: num(f.den),
@@ -417,7 +494,7 @@ function gradeChip(find) {
   ]);
 }
 
-/** `cardvault · 2,410 fb · listed 2026-09-19`, with the new mark at the end. */
+/** `cardvault · 2,410 fb · listed 2026-09-19`, with the new mark at the end of an unseen one (CT7). */
 function pcFootLine(find) {
   const bits = [];
   if (find.seller) bits.push(el('span', { text: find.seller }));
@@ -432,10 +509,11 @@ function pcFootLine(find) {
     if (bits.length) bits.push(sep());
     bits.push(el('span', { text: `listed ${find.listed}` }));
   }
-  if (!bits.length && !find.isNew) return null;
+  const fresh = unseen(find);
+  if (!bits.length && !fresh) return null;
   return el('div', { cls: 'pc-foot-line' }, [
     el('span', { cls: 'pc-who-line' }, bits),
-    find.isNew ? newMark() : null,
+    fresh ? newMark() : null,
   ]);
 }
 
@@ -494,12 +572,12 @@ function pcRow(find, clocks) {
  * INSIDE each class is the engine's. This partitions on `one_of_one` rather
  * than trusting the boundary to be where it looks, and re-sorts neither half.
  *
- * The builder returns the clock's teardown. The shell holds it and calls it
- * when the sheet closes or another one opens — a countdown left running
- * behind a closed sheet would tick against detached nodes forever.
+ * The builder returns one teardown for the clock, the row watch and the
+ * pill's redraw. The shell holds it and calls it when the sheet closes or
+ * another one opens — a countdown left running behind a closed sheet would
+ * tick against detached nodes forever.
  */
 function pcBody(pc, data, tile) {
-  const finds = arr(pc.finds).map(planFind);
   const firsts = finds.filter((f) => !f.oneOfOne);
   const ones = finds.filter((f) => f.oneOfOne);
   const errors = arr(pc.errors).filter(Boolean).map(String);
@@ -509,6 +587,13 @@ function pcBody(pc, data, tile) {
 
   return (body) => {
     const clocks = [];
+    const rows = [];
+    const list = (some) =>
+      el('div', { cls: 'pc-list' }, some.map((find) => {
+        const row = pcRow(find, clocks);
+        rows.push({ find, row });
+        return row;
+      }));
 
     // What the net could not reach, said once and quietly, at the top —
     // because everything below it may be an incomplete picture.
@@ -532,18 +617,22 @@ function pcBody(pc, data, tile) {
       // order is the engine's and it is the order they are read in.
       if (firsts.length) {
         body.appendChild(sectionHead(`First off the press (${firsts.length})`));
-        body.appendChild(el('div', { cls: 'pc-list' }, firsts.map((f) => pcRow(f, clocks))));
+        body.appendChild(list(firsts));
       }
       if (ones.length) {
         body.appendChild(sectionHead(`One of ones (${ones.length})`));
-        body.appendChild(el('div', { cls: 'pc-list' }, ones.map((f) => pcRow(f, clocks))));
+        body.appendChild(list(ones));
       }
     }
 
     const foot = [str(data.pc_footer).trim(), 'eBay data via Browse API'].filter(Boolean).join(' · ');
     body.appendChild(el('p', { cls: 'cards-foot', text: foot }));
 
-    return startClock(clocks);
+    const stops = [startClock(clocks), watchRows(rows)];
+    return () => {
+      for (const stop of stops) if (stop) stop();
+      paintPill();
+    };
   };
 }
 
@@ -689,7 +778,7 @@ function goneRow(g) {
 }
 
 /**
- * The Selling sheet: errors, what is listed, what has dropped off, one footer.
+ * The Selling sheet: errors, its totals, what is listed, what has dropped off, one footer.
  *
  * Nothing in here ticks, so — unlike Watching — the builder hands back no
  * teardown. A storefront is a slow-moving thing and a countdown on it would
@@ -699,6 +788,9 @@ function shopBody(shop, data, tile) {
   const listings = arr(shop.listings).map(planShopItem);
   const gone = arr(shop.gone).map(planGone);
   const errors = arr(shop.errors).filter(Boolean).map(String);
+  const active = num(shop.active);
+  // The engine's sum of the asking prices, printed. This page adds up no money.
+  const asking = num(shop.ask_total);
 
   return (body) => {
     // What the sweep could not reach, said once and quietly, at the top —
@@ -709,7 +801,13 @@ function shopBody(shop, data, tile) {
     const warn = staleMark(tile, [['Selling', shop]]);
     if (warn) body.appendChild(warn);
 
-    body.appendChild(sectionHead(`Listed (${listings.length})`));
+    const cells = totals([
+      active === null ? null : stat('listed', String(active)),
+      asking === null ? null : stat('asking', usd(asking)),
+    ]);
+    if (cells) body.appendChild(cells);
+
+    body.appendChild(sectionHead('Listed'));
     if (!listings.length) {
       body.appendChild(empty('Nothing listed right now.'));
     } else {
@@ -741,7 +839,7 @@ function shopBody(shop, data, tile) {
  * Read off the Breaker's tracker by the engine. A row is a card he owns and
  * means to keep, what he paid for it (`basis`) and what the Breaker books it
  * at (`book`). Today those are the same number for every card — the Breaker
- * books at cost until a comp is written — so the sheet's board line says net
+ * books at cost until a comp is written — so the sheet draws a net cell
  * ONLY when the two totals actually differ. `net +$0.00` would be the tile
  * pretending to know something.
  *
@@ -821,7 +919,7 @@ function keeperRow(k) {
 /** `+$12.00` / `-$5.00` — the only place a net is spoken, and only when real. */
 const signedUsd = (n) => (n > 0 ? `+${usd(n)}` : usd(n));
 
-/** The PC sheet: errors, one board line, the keepers, one footer. No teardown. */
+/** The PC sheet: errors, its totals, the keepers, one footer. No teardown. */
 function keepBody(keep, data, tile) {
   const keepers = arr(keep.cards).map(planKeeper);
   const errors = arr(keep.errors).filter(Boolean).map(String);
@@ -837,17 +935,16 @@ function keepBody(keep, data, tile) {
     const warn = staleMark(tile, [['PC', keep]]);
     if (warn) body.appendChild(warn);
 
-    const line = [];
-    if (total !== null) line.push(`${total} cards`);
-    if (basis !== null) line.push(`basis ${usd(basis)}`);
-    if (book !== null) line.push(`book ${usd(book)}`);
-    if (noBook !== null && noBook > 0) line.push(`${noBook} no book`);
-    if (basis !== null && book !== null) {
-      // Compared in cents, so float dust never prints a net of nothing.
-      const diff = Math.round((book - basis) * 100) / 100;
-      if (diff !== 0) line.push(`net ${signedUsd(diff)}`);
-    }
-    if (line.length) body.appendChild(el('p', { cls: 'keep-board', text: line.join(' · ') }));
+    // Compared in cents, so float dust never prints a net of nothing.
+    const net = basis === null || book === null ? 0 : Math.round((book - basis) * 100) / 100;
+    const cells = totals([
+      total === null ? null : stat('cards', String(total)),
+      book === null ? null : stat('book', usd(book)),
+      basis === null ? null : stat('basis', usd(basis)),
+      net === 0 ? null : stat('net', signedUsd(net), net > 0 ? 'good' : 'bad'),
+      noBook > 0 ? stat('no book', String(noBook)) : null,
+    ]);
+    if (cells) body.appendChild(cells);
 
     if (!keepers.length) {
       body.appendChild(empty('No keepers on file.'));
@@ -866,12 +963,12 @@ function keepBody(keep, data, tile) {
 function soonButton(face) {
   return el('button', { cls: 'cards-btn cards-btn-soon', attrs: { type: 'button', disabled: 'disabled' } }, [
     el('span', { cls: 'cards-emoji', attrs: { 'aria-hidden': 'true' }, text: face.emoji }),
-    el('span', { cls: 'cards-btn-label', text: face.label }),
+    el('span', { cls: 'readout cards-btn-label', text: face.label }),
     el('span', { cls: 'cards-soon', text: 'soon' }),
   ]);
 }
 
-function liveButton(face, { chipNode = null, open = null }) {
+function liveButton(face, open) {
   return el(
     'button',
     {
@@ -889,8 +986,7 @@ function liveButton(face, { chipNode = null, open = null }) {
     },
     [
       el('span', { cls: 'cards-emoji', attrs: { 'aria-hidden': 'true' }, text: face.emoji }),
-      el('span', { cls: 'cards-btn-label', text: face.label }),
-      chipNode,
+      el('span', { cls: 'readout cards-btn-label', text: face.label }),
     ]
   );
 }
@@ -905,6 +1001,7 @@ const isFace = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
 export function render(root, tile, ctx) {
   const data = obj(tile && tile.data);
+  paintPill = () => {};
 
   // Rule 9: the pull failed outright and there is no shape to lay out. The
   // generic card prints what IS there instead of this module inventing a desk.
@@ -918,69 +1015,38 @@ export function render(root, tile, ctx) {
 
   const buttons = [];
 
-  // 🎯 Watching (`data.pc`) — first. Its chip counts arrivals and nothing
-  // else: there is no gate here to have cleared, so a count of finds would be
-  // a number with no decision in it. Zero new means no chip; the button stays
-  // tappable, because "nothing new tonight" is worth being able to confirm.
-  // `pc: null` is the engine degraded, so the button greys to "soon" rather
+  // A null face is the engine degraded, so its button greys to "soon" rather
   // than vanishing off the menu.
+  const button = (lit, face, build) =>
+    buttons.push(lit ? liveButton(face, openPanel ? () => openPanel(face.label, build()) : null) : soonButton(face));
+
+  // 🎯 Watching (`data.pc`) — first, and the only button with a pill: the
+  // finds this device has not scrolled through (CT6). None means no pill; the
+  // button stays tappable, because "nothing new tonight" is worth confirming.
   const hasPc = isFace(data.pc);
   const pc = obj(data.pc);
-  if (!hasPc) {
-    buttons.push(soonButton(WATCHING_FACE));
-  } else {
-    const fresh = arr(pc.finds).filter((f) => obj(f).new === true).length;
-    buttons.push(
-      liveButton(WATCHING_FACE, {
-        chipNode: fresh
-          ? el('span', { cls: 'cards-count cards-count-pc' }, [
-              el('span', { text: String(fresh) }),
-              el('span', { cls: 'cards-count-new', text: 'new' }),
-            ])
-          : null,
-        open: openPanel ? () => openPanel('🎯 Watching', pcBody(pc, data, tile)) : null,
-      })
-    );
+  finds = arr(pc.finds).map(planFind);
+  loadSeen();
+  button(hasPc, WATCHING_FACE, () => pcBody(pc, data, tile));
+  if (hasPc) {
+    const watching = buttons[0];
+    let pill = null;
+    paintPill = () => {
+      if (pill) watching.removeChild(pill);
+      const n = finds.filter(unseen).length;
+      pill = n ? watching.appendChild(el('span', { cls: 'cards-count', text: `${n} NEW` })) : null;
+    };
+    paintPill();
   }
 
-  // 🏷️ Selling (`data.shop`) — second. Its chip is `active`, the engine's own
-  // count of what is up — a plain number with no decision in it.
+  // 🏷️ Selling (`data.shop`) and 🎖️ PC (`data.keep`): no count on either
+  // button (CT5). Their totals open their sheets.
   const hasShop = isFace(data.shop);
   const shop = obj(data.shop);
   const shopActive = num(shop.active);
-  if (!hasShop) {
-    buttons.push(soonButton(SELLING_FACE));
-  } else {
-    buttons.push(
-      liveButton(SELLING_FACE, {
-        chipNode:
-          shopActive === null
-            ? null
-            : el('span', { cls: 'cards-count cards-count-shop', text: String(shopActive) }),
-        open: openPanel ? () => openPanel('🏷️ Selling', shopBody(shop, data, tile)) : null,
-      })
-    );
-  }
-
-  // 🎖️ PC (`data.keep`) — third. Its chip is `count`, the engine's tally of
-  // keepers — a plain number. `keep: null` means the engine could not read
-  // the Breaker's tracker, and the button greys to "soon".
-  const hasKeep = isFace(data.keep);
+  button(hasShop, SELLING_FACE, () => shopBody(shop, data, tile));
   const keep = obj(data.keep);
-  const keepCount = num(keep.count);
-  if (!hasKeep) {
-    buttons.push(soonButton(KEEP_FACE));
-  } else {
-    buttons.push(
-      liveButton(KEEP_FACE, {
-        chipNode:
-          keepCount === null
-            ? null
-            : el('span', { cls: 'cards-count cards-count-keep', text: String(keepCount) }),
-        open: openPanel ? () => openPanel('🎖️ PC', keepBody(keep, data, tile)) : null,
-      })
-    );
-  }
+  button(isFace(data.keep), KEEP_FACE, () => keepBody(keep, data, tile));
 
   root.appendChild(el('div', { cls: 'cards-menu', attrs: { role: 'group', 'aria-label': 'Cards' } }, buttons));
 

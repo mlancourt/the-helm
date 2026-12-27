@@ -98,6 +98,8 @@
   /* Central Wagering's lamp (CW3): the brackets, the titles, LEDGER › and the strip's selected day.
      Never a figure, pill, bar, dot, play or count (test-wagering scans it). */
   --wager: #ff7a1a;
+  /* Cards' lamp (CT1): pale tan, clear of --brass, --wager and --wx (test-shell scans it). */
+  --cardstock: #e6cfa9;
   --good: #30d158;
   --warn: #ffd60a;
   --bad: #ff453a;
@@ -352,8 +354,8 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 /* The two stations: Comms (WT14/WT15) and Hunter (HS2–HS4), the Calendar
    (CA2/CA3), whose lamp is plain --text, the Architect (AT2–AT4), Health
-   (HV2–HV4), Weather (WS1–WS4), Downlink (DL2–DL4) and Central Wagering
-   (CW2–CW4). Every other card wears the accent in the system face; these wear their own lamp, the console face and a
+   (HV2–HV4), Weather (WS1–WS4), Downlink (DL2–DL4), Central Wagering
+   (CW2–CW4) and Cards (CT1–CT4). Every other card wears the accent in the system face; these wear their own lamp, the console face and a
    bracketed frame. `--lamp` is whichever one the card carries. */
 .card[data-tile="hunter"] { --lamp: var(--hunter); }
 .card[data-tile="calendar"] { --lamp: var(--text); }
@@ -361,6 +363,8 @@ button:active:not(:disabled) { opacity: 0.6; }
 .panel[data-tile="bets_live"] { --lamp: var(--wager); }
 .card[data-tile="captains_log"],
 .panel[data-tile="captains_log"] { --lamp: var(--architect); }
+.card[data-tile="cards"],
+.panel[data-tile="cards"] { --lamp: var(--cardstock); }
 .card[data-tile="doc"],
 .panel[data-tile="doc"] { --lamp: var(--vitals); }
 .card[data-tile="newsstand"],
@@ -376,6 +380,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card[data-tile="bets_live"],
 .card[data-tile="calendar"],
 .card[data-tile="captains_log"],
+.card[data-tile="cards"],
 .card[data-tile="doc"],
 .card[data-tile="hunter"],
 .card[data-tile="newsstand"],
@@ -384,6 +389,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card[data-tile="bets_live"]::before,
 .card[data-tile="calendar"]::before,
 .card[data-tile="captains_log"]::before,
+.card[data-tile="cards"]::before,
 .card[data-tile="doc"]::before,
 .card[data-tile="hunter"]::before,
 .card[data-tile="newsstand"]::before,
@@ -415,12 +421,14 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card-readout:empty { display: none; }
 
 .panel[data-tile="bets_live"]:has(.wager-sheet) .panel-title, /* the slate and the Ledger; the game sheet keeps its own head (CW2) */
+.panel[data-tile="cards"] .panel-title,
 .panel[data-tile="doc"] .panel-title,
 .panel[data-tile="newsstand"] .panel-title,
 .panel[data-tile="weather"] .panel-title,
 .card[data-tile="bets_live"] .card-title,
 .card[data-tile="calendar"] .card-title,
 .card[data-tile="captains_log"] .card-title,
+.card[data-tile="cards"] .card-title,
 .card[data-tile="doc"] .card-title,
 .card[data-tile="hunter"] .card-title,
 .card[data-tile="newsstand"] .card-title,
@@ -3302,9 +3310,9 @@ button.dl-tag { cursor: pointer; }
 
 /* ------------------------------------------------------------------- cards
 
-   The trading-card desk. A two-button menu on the board — 🎯 Watching
-   (payload `pc`) and 🎖️ PC (payload `shop`); class names follow the payload
-   keys, not the labels. The listings live in the sheet, where a row is a
+   The trading-card desk. A three-button menu on the board — 🎯 Watching
+   (payload `pc`), 🏷️ Selling (`shop`) and 🎖️ PC (`keep`); class names follow
+   the payload keys, not the labels. The listings live in the sheet, where a row is a
    40px photo beside a few short lines.
 
    Neither face is a gate, so nothing on this tile is green or ticked, and
@@ -3312,31 +3320,31 @@ button.dl-tag { cursor: pointer; }
    (The warn tone is kept for feed trouble — the ⚠︎ and the errors line.) */
 
 .cards-menu {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 7px;
 }
 
+/* Each takes the width its label needs, so all three share a phone's one row, pill and all. */
 .cards-btn {
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
   min-height: 40px;
-  padding: 8px 11px;
+  padding: 8px 9px;
   border-radius: var(--r-md);
   border: 1px solid var(--edge);
   background: var(--bg-sink);
   color: var(--text-dim);
   font: inherit;
-  font-size: 13px;
-  font-weight: 560;
   text-align: left;
   cursor: pointer;
 }
 .cards-btn:hover { color: var(--text); border-color: var(--edge); }
 .cards-btn:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
-.cards-btn-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cards-btn-label { color: inherit; white-space: nowrap; }
 .cards-emoji { font-size: 12px; line-height: 1; }
 
 .cards-btn-shop { background: color-mix(in srgb, var(--info) 18%, var(--bg-raise)); color: var(--info);  border-color: var(--edge); }
@@ -3360,29 +3368,23 @@ button.dl-tag { cursor: pointer; }
 
 .cards-count {
   margin-left: auto;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
+  flex: 0 0 auto;
+  white-space: nowrap;
   padding: 1px 7px;
   border-radius: 999px;
-  background: var(--brass);
+  background: var(--lamp);
   color: var(--bg);
   font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.cards-count-keep { background: var(--text-dim); }
-.cards-count-new { font-size: 11px; opacity: 0.8; }
 
 /* -- the sheet -------------------------------------------------------- */
 
-.cards-head {
-  margin: 16px 0 6px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-faint);
-}
+.cards-head { margin: 16px 0 6px; }
 .cards-head:first-child { margin-top: 2px; }
+/* The totals are the book's cells (CW6), each as wide as its figure: dollars outgrow a third of a phone. */
+.panel[data-tile="cards"] .stat { flex-basis: auto; padding-inline: 8px; }
 
 .cards-row-link { text-decoration: none; color: inherit; -webkit-tap-highlight-color: transparent; }
 .cards-row-link:hover .cards-title { color: var(--brass); text-decoration: underline; }
@@ -3618,12 +3620,6 @@ button.dl-tag { cursor: pointer; }
    tick, no percentage, no countdown. `still listed` is a faint note that a
    delist is owed, the muted text colour and nothing else. */
 
-.keep-board {
-  margin: 2px 0 8px;
-  font-size: 12px;
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-}
 .keep-list { display: flex; flex-direction: column; }
 .keep-row {
   display: flex;
@@ -3653,11 +3649,12 @@ button.dl-tag { cursor: pointer; }
 
 .cards-new-mark {
   flex: 0 0 auto;
+  margin: -2px 0; /* no taller than its line, so a mark coming off moves no row */
   padding: 1px 5px;
   border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--brass) 18%, var(--bg-raise));
+  background: color-mix(in srgb, var(--lamp) 18%, var(--bg-raise));
   border: 1px solid var(--edge);
-  color: var(--brass);
+  color: var(--lamp);
   font-size: 11px;
   font-weight: 700;
 }
