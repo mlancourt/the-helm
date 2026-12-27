@@ -42,7 +42,7 @@
    Inlined for the same reason as the wordmark face; 8.1 KB raw. It carries
    printable ASCII and · › ‘ ’ ° – — … × • so a label never falls through to
    another face mid-word. It has one weight and no tabular figures, so it is
-   for the chrome of the three bracketed cards — their titles and `.readout`
+   for the chrome of the four bracketed cards — their titles and `.readout`
    labels — and never for a sentence or a clock that ticks by the second (the
    calendar's next-up line moves once a minute, which is fine). */
 @font-face {
@@ -84,6 +84,9 @@
   /* Hunter's lamp (HS2) — signal cyan. His card and his sheet only: every use
      sits under [data-tile="hunter"] (test-hunter scans it). */
   --hunter: #5fd4e6;
+  /* The Architect's lamp (AT3) — hot purple. That card and its sheet only:
+     every use sits under [data-tile="captains_log"] (test-architect scans it). */
+  --architect: #bf5af2;
   --good: #30d158;
   --warn: #ffd60a;
   --bad: #ff453a;
@@ -123,7 +126,7 @@
    half pixel. One size is off it by ruling: the weather tile's temperature,
    60 (WF11). Set by eye and off the scale on purpose: glyph sizes (emoji,
    dots, the × and ↻), text inside an SVG, and the display-face titles
-   (the wordmark; Hunter, Comms and Calendar). Control sizes, not type (HS15): Hunter's
+   (the wordmark; Hunter, Comms, Calendar and Architect). Control sizes, not type (HS15): Hunter's
    56px transmit button and the 12px frame brackets. Bars and tracks 2–3px tall keep literal radii — that
    is geometry, not a corner. */
 
@@ -336,22 +339,26 @@ button:active:not(:disabled) { opacity: 0.6; }
   color: var(--brass);
 }
 
-/* The two stations: Comms (WT14/WT15) and Hunter (HS2–HS4), and the Calendar
-   (CA2/CA3), whose lamp is plain --text. Every other card wears the accent in
+/* The two stations: Comms (WT14/WT15) and Hunter (HS2–HS4), the Calendar
+   (CA2/CA3), whose lamp is plain --text, and the Architect (AT2–AT4). Every other card wears the accent in
    the system face; these wear their own lamp, the console face and a
    bracketed frame. `--lamp` is whichever one the card carries. */
 .card[data-tile="hunter"] { --lamp: var(--hunter); }
 .card[data-tile="calendar"] { --lamp: var(--text); }
+.card[data-tile="captains_log"],
+.panel[data-tile="captains_log"] { --lamp: var(--architect); }
 .card[data-tile="yeoman"] { --lamp: var(--wren); background: color-mix(in srgb, var(--wren) 6%, var(--bg-raise)); }
 
 /* The frame (HS3, HS14): a plain line, and brackets on its corners — one
-   lamp-coloured border cut down to four 12px squares, the same on all three
+   lamp-coloured border cut down to four 12px squares, the same on all four
    (Comms took all four in v1.67.1, Matt: to match Hunter's).
    The corner steps in to --r-sm so a 12px arm has a straight run past it. */
 .card[data-tile="calendar"],
+.card[data-tile="captains_log"],
 .card[data-tile="hunter"],
 .card[data-tile="yeoman"] { position: relative; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .card[data-tile="calendar"]::before,
+.card[data-tile="captains_log"]::before,
 .card[data-tile="hunter"]::before,
 .card[data-tile="yeoman"]::before {
   content: '';
@@ -380,6 +387,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 .card-readout:empty { display: none; }
 
 .card[data-tile="calendar"] .card-title,
+.card[data-tile="captains_log"] .card-title,
 .card[data-tile="hunter"] .card-title,
 .card[data-tile="yeoman"] .card-title {
   /* 'Helm Console' (Audiowide); a wide face, so it is set smaller and tighter than the wordmark was */
@@ -1565,26 +1573,24 @@ button:active:not(:disabled) { opacity: 0.6; }
 
    The brief another system writes at 06:02, laid out and not summarized.
 
-   Two kinds of row, and the difference is the only design decision in here:
-   a NOTE headline runs to as many lines as it needs, because there are at
-   most two of them and they are the point of the brief; a RADAR headline
-   clamps to two and the rest is one tap away. Nothing is coloured by age,
-   nothing is badged by how long it has been open, and there is no urgency
-   token anywhere below — the brief says all of that in its own words.
+   Two kinds of narrative row, and the difference is the only design decision
+   among them: a NOTE headline runs to as many lines as it needs, because
+   there are at most two of them and they are the point of the brief; a RADAR
+   headline clamps to two and the rest is one tap away. Nothing is coloured
+   by age and nothing is badged by how long it has been open.
 
-   The one coloured rule is the not-today line, which is the tile saying what
-   it is showing rather than an opinion about it. */
+   The tones are state: the readout's verdict, the not-today line, and an
+   overdue item's date line. A flagged row wears none. The open items under
+   the brief are the same card's second payload (AT8, AT9). */
 
-.clog-face { display: flex; flex-direction: column; gap: 12px; }
+.clog-face { display: flex; flex-direction: column; gap: 18px; }
 .clog-tappable { cursor: pointer; }
 .clog-tappable:focus-visible { outline: 1px solid var(--brass); outline-offset: 3px; border-radius: var(--r-sm); }
 
-.clog-stamp {
-  align-self: flex-end;
-  font-size: 11px;
-  color: var(--text-faint);
-  font-variant-numeric: tabular-nums;
-}
+/* Its own row under the title, a hairline beneath it (AT5). */
+.clog-readout { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.clog-readout-warn { color: var(--warn); }
+.clog-readout-bad { color: var(--bad); }
 
 /* Hard point 2: a brief that is not today's is written in today-tense, so the
    face has to say so. Amber, and carrying its own date — never silently
@@ -1647,27 +1653,27 @@ button:active:not(:disabled) { opacity: 0.6; }
 .clog-more { font-size: 12px; color: var(--text-dim); margin-top: 1px; }
 .clog-omitted { font-size: 12px; color: var(--text-faint); }
 
-/* C13 — Ship State, the face. The Log's own rows, verbatim: no tone token, no
-   text-transform, nothing chosen by a value. A value too long for the line is
-   cut by an ellipsis (never rewritten); the sheet has all of it. */
-.clog-ship { display: flex; flex-direction: column; gap: 5px; }
+/* The flagged status rows (AT6), the Log's own words: no tone token, no
+   text-transform, nothing chosen by a value. Two lines, then an ellipsis;
+   the sheet has all of it. */
+.clog-ship { display: flex; flex-direction: column; gap: 8px; }
 .clog-ship-row { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.clog-ship-label { flex: 0 0 auto; font-size: 13px; font-weight: 650; color: var(--text); }
-.clog-ship-row .clog-ship-label { min-width: 6.4em; }
-/* width 0 + grow: a nowrap value must contribute NOTHING to the card's
-   min-content, or the grid column (and the whole board) widens to fit it. */
-.clog-ship-value {
-  flex: 1 1 0; width: 0; min-width: 0;
-  font-size: 13px; line-height: 1.35;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.clog-face-stale .clog-ship-value { color: var(--text-dim); }
-/* The narrative's presence, one dim line; the menu chips are the shared ones. */
-.clog-narrative {
-  display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 6px;
-  font-size: 12px; color: var(--text-faint);
-}
+.clog-ship-text { flex: 1 1 0; min-width: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.clog-ship-label { font-weight: 600; color: var(--text); }
+.clog-ship-value { color: var(--text-dim); }
 .clog-waiting { font-size: 12px; color: var(--text-faint); }
+
+/* -- the open items, on the face and in the sheet ------------------------ */
+
+.clog-open { display: flex; flex-direction: column; gap: 8px; }
+.clog-sentence { font-size: 14px; line-height: 1.4; color: var(--text); overflow-wrap: anywhere; }
+/* Nearer its own sentence than the one above it. */
+.clog-date { margin: 6px 0 2px; color: var(--lamp); }
+.clog-late { color: var(--bad); }
+.clog-row-id { font-size: 12px; color: var(--text-faint); }
+.clog-faint, .clog-gone { margin: 0; font-size: 12px; color: var(--text-faint); overflow-wrap: anywhere; }
+.clog-gone-mark { color: var(--text-dim); cursor: help; }
+.clog-open-sheet { display: flex; flex-direction: column; gap: 18px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
 
 /* -- the brief in full -------------------------------------------------- */
 
@@ -3391,38 +3397,6 @@ button:active:not(:disabled) { opacity: 0.6; }
 .hunter-msg:last-child { border-bottom: 0; }
 .hunter-full { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 /* ------------------------------------------------------------ /hunter */
-
-/* ------------------------------------------------------------ open_items ("📌 Open Items")
-
-   The Architect's register in three piles (Open-Items-Tile-Spec OI1–OI13):
-   each pile's label and count, its first two items, `+N more`. The tone
-   token appears ONLY on the overdue marks (--warn), scoped to this tile's
-   card and its sheet; an untagged line is faint. test-open-items scans this
-   block. */
-
-.oi-face { display: flex; flex-direction: column; gap: 10px; }
-.oi-tappable { cursor: pointer; }
-.oi-tappable:focus-visible { outline: 1px solid var(--brass); outline-offset: 3px; border-radius: var(--r-sm); }
-.oi-quiet { margin: 4px 0; font-size: 13px; color: var(--text-faint); }
-
-.oi-pile { display: flex; flex-direction: column; gap: 2px; }
-.panel .oi-pile { margin-bottom: 16px; }
-.oi-pile-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 650; color: var(--text-dim); }
-.oi-pile-count { font-variant-numeric: tabular-nums; }
-.oi-item { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
-.oi-item:last-child { border-bottom: 0; }
-.oi-lead { font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.oi-text { flex: 1 1 0; min-width: 0; color: var(--text); overflow-wrap: anywhere; }
-.oi-row { font-size: 12px; color: var(--text-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.oi-nothing, .oi-more { font-size: 12px; color: var(--text-faint); padding: 2px 0; }
-.oi-overdue-count { font-size: 13px; font-weight: 650; }
-.oi-faint { margin: 0; font-size: 12px; color: var(--text-faint); overflow-wrap: anywhere; }
-.oi-rowlist, .oi-asof { margin-top: 6px; }
-
-/* The one tone hook — and nowhere else. */
-.card[data-tile="open_items"] .oi-overdue,
-.panel[data-tile="open_items"] .oi-overdue { color: var(--warn); }
-/* ------------------------------------------------------------ /open_items */
 
 /* ---------------------------------------------------------------- yeoman
 

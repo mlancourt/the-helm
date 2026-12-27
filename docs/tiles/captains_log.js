@@ -1,5 +1,12 @@
 /**
- * captains_log — the morning brief.
+ * captains_log — the Architect tile (vault Architect-Tile-Spec AT1–AT14): the
+ * morning brief, and what is still open across the stack.
+ *
+ * TWO LANES, TWO PAYLOADS. This tile's own data is the Captain's Log brief;
+ * `open_items` keeps its own tile in the snapshot (the registry marks it
+ * data-only) and is read here off `ctx.snapshot`. One that fails never blanks
+ * the other (AT12). The page's only sums are the two pile counts added, the
+ * marks counted for the readout, and `+N more`.
  *
  * Another system in Matt's vault writes this at 06:02 every morning and has
  * fired 75 straight mornings. It is the first thing he reads. The engine
@@ -49,31 +56,26 @@
  * NOTHING HERE HAS AN OPINION (hard point 9, standing ruling 9/11 + 9/16). No
  * age counter, no "day 3", no "still open", no urgency word the tile invents.
  * The brief says all of that in its own words when it means it. The single
- * exception is the not-today line, and that is not urgency — it is the tile
- * saying what it is showing, which it owes (hard point 2).
+ * exceptions are the not-today line, which is the tile saying what it is
+ * showing (hard point 2), and the word on a dated item whose `overdue` the
+ * engine set (AT9).
  *
  * RULE 7, THE DISQUALIFYING ONE: `brief_date` is a Central 'YYYY-MM-DD'
- * string and is NEVER handed to `new Date()`. The face label is built from
- * `weekday` and a slice of that string, both already Central and both the
- * engine's own; `shortDate()` is pure string arithmetic. There is no
- * `new Date`, no `Date.parse` and no clock in this file, and a test asserts
- * there never will be.
+ * string and is NEVER handed to `new Date()`; it is printed as sent, and an
+ * open item's date is its `date_label`. There is no `new Date`, no
+ * `Date.parse` and no clock in this file, and a test asserts there never
+ * will be.
  *
  * RULE 10: this is the longest untrusted string on the board and it quotes
  * real email text. Every headline, body, title and footer lands via
  * textContent, through `el()`.
  *
- * SHIP STATE IS THE FACE (spec C13, v1.42.0). Since Captain's Log SKILL v3.1
- * every brief carries a `## Ship State` block — nine fixed status rows — and
- * the engine publishes it as `ship_state: {rows: [{label, emoji, value}],
- * quiet_day}`. When it is there, the face is those rows, every one of them,
- * in payload order (a tenth row the SKILL grows is drawn too), each value the
- * Log's own string: one line, cut by CSS with an ellipsis if it will not fit,
- * the whole of it in the sheet. Never rewritten, never coloured — a Tripwire
- * row that is not CLEAR is the Log's alarm in the Log's words. Under them,
- * one dim line says whether the brief has narrative today (each section's
- * title and live count, its menu chips by the rules above) or `quiet day`.
- * A snapshot without `ship_state` keeps the old face exactly.
+ * SHIP STATE (spec C13, as AT5/AT6 amend it). The brief's status rows arrive
+ * as `ship_state: {rows: [{label, emoji, value}], quiet_day}`, `emoji` being
+ * the Log's own mark: ✅, ⚠️ or 🚨. The readout counts the marks; the face
+ * prints only the rows that are not ✅, in the Log's words, and never Overall
+ * (the readout is Overall). The sheet has every row whole. A mark this file
+ * does not know counts as flagged: it is never assumed green.
  *
  * FRESHNESS (spec C7, v1.7). The engine owns the clock and publishes
  * `freshness: {state, label}`: `today`; `waiting` (before 06:30, yesterday's
@@ -83,11 +85,12 @@
  * `is_today: false`.
  */
 
-import { el, empty } from '../lib/dom.js';
-import { shortDate } from '../lib/fmt.js';
+import { el, empty, genericCard } from '../lib/dom.js';
+
+const TITLE = 'Architect';
 
 const arr = (v) => (Array.isArray(v) ? v : []);
-const str = (v) => (v === null || v === undefined ? '' : String(v));
+const str = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
 
 /** A plain object, or null. An array is not one — hostile payloads send both. */
 function obj(v) {
@@ -161,23 +164,6 @@ function waiting(data) {
 // ------------------------------------------------------------------ the face
 
 /**
- * 'Mon 9/21 · 06:11'.
- *
- * Both halves are the engine's, both already Central, and neither is parsed:
- * the weekday is the first three characters of `weekday`, the date is
- * `shortDate()` splitting the 'YYYY-MM-DD' string on '-', and the clock is
- * the first token of `generated_at_ct`. That last one drops the zone tag for
- * width on a phone; the sheet prints `generated_at_ct` whole. A slice of a
- * given string, never a reformat of a parsed instant (rule 7).
- */
-function stampText(data) {
-  const wd = str(data.weekday).slice(0, 3);
-  const day = [wd, shortDate(str(data.brief_date))].filter(Boolean).join(' ');
-  const clock = str(data.generated_at_ct).trim().split(/\s+/)[0] || '';
-  return [day, clock].filter(Boolean).join(' · ');
-}
-
-/**
  * Hard point 2: the face carries its own date, and says the date is not today's.
  * With `freshness` the words are the engine's label (C7 — it knows whether the
  * Log fired); without it, the old line.
@@ -211,44 +197,48 @@ function shipRows(data) {
   return rows.length ? rows : null;
 }
 
-/**
- * One status row: emoji, label, value — the Log's strings, nothing composed.
- * The value is ONE line on the face (CSS ellipsis, never a rewrite); its whole
- * text rides in `title` and in the sheet. No class here depends on the value.
- */
-function shipRow(row) {
-  const value = str(row.value);
-  return el('div', { cls: 'clog-ship-row' }, [
-    el('span', { cls: 'clog-emoji', attrs: { 'aria-hidden': 'true' }, text: str(row.emoji) }),
-    el('span', { cls: 'clog-ship-label', text: str(row.label) }),
-    ' ', // so a screen reader (and a copy) reads "Roster 11/11", not "Roster11/11"
-    el('span', { cls: 'clog-ship-value', text: value, attrs: value ? { title: value } : undefined }),
-  ]);
+const markOf = (row) => str(row.emoji).replace(/\uFE0F/g, '').trim();
+const isOverall = (row) => str(row.label).trim().toLowerCase() === 'overall';
+
+/** AT6: the rows the face prints — every one that is not ✅, Overall never. */
+export function flaggedRows(data) {
+  return (shipRows(obj(data) || {}) || []).filter((r) => !isOverall(r) && markOf(r) !== '✅');
 }
 
 /**
- * The narrative's presence, as one dim line under the rows: each non-status
- * section with live items, by its own title and live count, wearing its menu
- * chips (C8's rules, unchanged) — or `quiet day` when the brief says so.
- * Nothing when there is nothing; an all-resolved section is not news.
+ * AT5: the readout's words and tone, counted from the marks and never read
+ * out of a verdict. No rows to count (an older snapshot) is no verdict, only
+ * the time. A brief that is not today's has no verdict and no time: its own
+ * line under the readout says which brief this is. Before 06:30 (`waiting`)
+ * that is not a fault, so it takes no tone (C7).
  */
-function narrativeLine(data) {
-  if (obj(data.ship_state) && data.ship_state.quiet_day === true) {
-    return el('div', { cls: 'clog-narrative', text: 'quiet day' });
-  }
-  const parts = [];
-  for (const sec of arr(data.sections)) {
-    const s = obj(sec);
-    if (!s || str(s.kind) === 'state') continue;
-    const live = liveItems(s);
-    if (!live.length) continue;
-    if (parts.length) parts.push(el('span', { cls: 'clog-narrative-sep', attrs: { 'aria-hidden': 'true' }, text: '·' }));
-    parts.push(el('span', { cls: 'clog-narrative-sec', text: `${str(s.title) || str(s.id) || 'Section'} ${live.length}` }));
-    for (const menu of menusOf(s)) parts.push(el('span', { cls: 'clog-menu', text: menu }));
-  }
-  if (!parts.length) return null;
-  parts.push(el('span', { cls: 'clog-narrative-go', attrs: { 'aria-hidden': 'true' }, text: '→' }));
-  return el('div', { cls: 'clog-narrative' }, parts);
+export function readoutText(tile, data) {
+  if (!data || notToday(tile, data)) return { text: 'NO BRIEF TODAY', tone: 'warn' };
+  if (waiting(data)) return { text: 'NO BRIEF TODAY', tone: '' };
+  const flagged = flaggedRows(data);
+  let verdict = '';
+  let tone = '';
+  if (flagged.some((r) => markOf(r) === '🚨')) [verdict, tone] = ['ALERT', 'bad'];
+  else if (flagged.length) [verdict, tone] = [`${flagged.length} ${flagged.length === 1 ? 'WANTS' : 'WANT'} A LOOK`, 'warn'];
+  else if ((shipRows(data) || []).some((r) => !isOverall(r))) verdict = 'ALL CLEAR';
+  return { text: [verdict, str(data.generated_at_ct)].filter(Boolean).join(' · '), tone };
+}
+
+/**
+ * One flagged row: mark, label, the Log's own string whole. Two lines on the
+ * face (a CSS clamp, never a rewrite); all of it in `title` and in the sheet.
+ */
+function shipRow(row) {
+  const label = str(row.label);
+  const value = str(row.value);
+  return el('div', { cls: 'clog-ship-row' }, [
+    el('span', { cls: 'clog-emoji', attrs: { 'aria-hidden': 'true' }, text: str(row.emoji) }),
+    el('div', { cls: 'clog-ship-text clog-clamp', attrs: value ? { title: value } : undefined }, [
+      label ? el('span', { cls: 'clog-ship-label', text: label }) : null,
+      label && value ? ' — ' : null,
+      el('span', { cls: 'clog-ship-value', text: value }),
+    ]),
+  ]);
 }
 
 /**
@@ -324,7 +314,7 @@ function omittedLine(entry) {
 // ----------------------------------------------------------------- the sheet
 
 /**
- * '06:11 CDT · v2.9 · scheduled · 7 items'.
+ * 'Monday 2026-09-21 · 06:11 CDT · v2.9 · scheduled · 7 items'.
  *
  * `live_count` printed exactly as the engine published it (hard point 3).
  * Nothing here adds anything up: hand this tile a payload whose `live_count`
@@ -334,6 +324,7 @@ function omittedLine(entry) {
 function metaLine(data) {
   const count = Number(data.live_count);
   const bits = [
+    [str(data.weekday), str(data.brief_date)].filter(Boolean).join(' '),
     str(data.generated_at_ct),
     str(data.framework_version),
     str(data.run_mode),
@@ -441,55 +432,147 @@ function sheetBody(data) {
   };
 }
 
+// ---------------------------------------------------------------- open items
+
+/** Open items the face shows before `+N more` (AT8). */
+const OPEN_ROWS = 2;
+/** AT9: dated items on the face, one fewer when the brief has something on it too. */
+export const datedCap = (busy) => (busy ? 2 : 3);
+
+/** The piles as sent: id, label (its id when it has none), count (its items' when that is not a whole number), items. */
+function pilesOf(open) {
+  return arr(open.piles).map(obj).filter(Boolean).map((p) => {
+    const items = arr(p.items).map(obj).filter(Boolean);
+    const n = Number.isInteger(p.count) && p.count >= 0 ? p.count : items.length;
+    return { id: str(p.id), label: str(p.label) || str(p.id), n, items };
+  });
+}
+
+/** The named piles, in the order named, as one: {n, items}. A pile not in the payload is nothing. */
+function merged(open, ids) {
+  const picked = ids.flatMap((id) => pilesOf(obj(open) || {}).filter((p) => p.id === id));
+  return { n: picked.reduce((sum, p) => sum + p.n, 0), items: picked.flatMap((p) => p.items) };
+}
+
+/** AT8: what is on Matt, then what is waiting, as one list. */
+export const openList = (open) => merged(open, ['cue', 'wait']);
+
+/** One item: its date line when it has one (AT9), the sentence, and in the sheet its row id. */
+function openItem(it, withRow) {
+  const late = it.overdue === true;
+  const when = [str(it.date_label), late ? 'overdue' : ''].filter(Boolean).join(' · ');
+  const row = withRow ? str(it.row) : '';
+  return el('div', { cls: 'clog-open-item' }, [
+    when ? el('div', { cls: late ? 'readout clog-date clog-late' : 'readout clog-date', text: when }) : null,
+    el('div', { cls: 'clog-sentence' }, [str(it.text), row ? el('span', { cls: 'clog-row-id', text: ` ${row}` }) : null]),
+  ]);
+}
+
+/** A label with its count, then up to `max` items; `+N more` is what the count has past them. */
+function openBlock(label, { n, items }, max, withRow) {
+  const shown = items.slice(0, max);
+  return el('div', { cls: 'clog-open' }, [
+    el('div', { cls: 'readout clog-open-head', text: `${label} · ${n}` }),
+    ...shown.map((it) => openItem(it, withRow)),
+    !n && !shown.length ? el('div', { cls: 'clog-more', text: 'nothing' }) : null,
+    n > shown.length ? el('div', { cls: 'clog-more', text: `+${n - shown.length} more` }) : null,
+  ]);
+}
+
+/** AT12: the open items could not be read; the reason is that tile's own. */
+function openGone(tile) {
+  const reason = str(obj(tile) && tile.error) || (tile ? 'no reason given' : 'not in this snapshot');
+  return el('p', { cls: 'clog-gone' }, [
+    'Open items unavailable ',
+    el('span', { cls: 'clog-gone-mark', text: '⚠︎', attrs: { title: reason, 'aria-label': reason } }),
+  ]);
+}
+
+/** `Untagged: A1, A2`, when the payload names any. */
+function rowList(label, v) {
+  const rows = arr(obj(v) && v.rows).filter((r) => typeof r === 'string' && r);
+  return rows.length ? el('p', { cls: 'clog-faint', text: `${label}: ${rows.join(', ')}` }) : null;
+}
+
+/** AT11: every pile on its own — On you, Waiting, Dated, then any this file has not met — and the lapses. */
+function openSheet(open, tile) {
+  const known = ['cue', 'wait', 'dated'];
+  const piles = open ? pilesOf(open) : [];
+  const ordered = [...known.flatMap((id) => piles.filter((p) => p.id === id)), ...piles.filter((p) => !known.includes(p.id))];
+  return el('div', { cls: 'clog-open-sheet' }, [
+    el('h3', { cls: 'clog-sec-title', text: 'Open items' }),
+    ...(open
+      ? [
+        ...ordered.map((p) => openBlock(p.label, p, p.items.length, true)),
+        rowList('Untagged', open.untagged),
+        rowList('Bad tags', open.bad_tags),
+        str(open.as_of_label) ? el('p', { cls: 'clog-faint', text: str(open.as_of_label) }) : null,
+      ]
+      : [openGone(tile)]),
+  ]);
+}
+
 // ---------------------------------------------------------------------- tile
 
+/** A lane's data, or null when it failed or has nothing in it (AT12). */
+function laneData(tile) {
+  const data = obj(tile) && tile.status !== 'error' ? obj(tile.data) : null;
+  return data && Object.keys(data).length ? data : null;
+}
+
 export function render(root, tile, ctx) {
-  const data = obj(tile && tile.data) || {};
-  const openPanel =
-    ctx && ctx.actions && typeof ctx.actions.openPanel === 'function' ? ctx.actions.openPanel : null;
-
-  const stale = notToday(tile, data);
-  const face = el('div', { cls: stale ? 'clog-face clog-face-stale' : 'clog-face' });
-
-  const stamp = stampText(data);
-  if (stamp) face.appendChild(el('div', { cls: 'clog-stamp', text: stamp }));
-  if (stale) face.appendChild(notTodayLine(data));
-  else if (waiting(data)) face.appendChild(waitingLine(data));
-
-  const rows = shipRows(data);
-  if (rows) {
-    // C13: the status rows ARE the face, then one line for the narrative.
-    // No omitted lines here — the sheet still lists them (C11).
-    face.appendChild(el('div', { cls: 'clog-ship' }, rows.map(shipRow)));
-    const narrative = narrativeLine(data);
-    if (narrative) face.appendChild(narrative);
-  } else {
-    // Payload order throughout. The framework decides what leads the brief and
-    // the page does not get a vote.
-    for (const s of arr(data.sections)) {
-      const node = faceSection(s);
-      if (node) face.appendChild(node);
-    }
-    for (const o of arr(data.omitted)) face.appendChild(omittedLine(o));
+  const openTile = obj(obj(ctx && ctx.snapshot) && ctx.snapshot.tiles)?.open_items;
+  const data = laneData(tile);
+  const open = laneData(openTile);
+  if (!data && !open) {
+    genericCard(root, tile || {}); // rule 9
+    return;
   }
 
-  // Nothing arrived at all — the 06:02 fire did not happen, or the payload is
-  // a shape this module cannot lay out. The shell has already printed the
-  // engine's own `error` above this, so the card says the one thing left to
-  // say rather than standing empty and looking like a tile that crashed.
-  if (!face.childNodes.length) face.appendChild(empty('No brief.'));
+  const stale = !!data && notToday(tile, data);
+  const face = el('div', { cls: stale ? 'clog-face clog-face-stale' : 'clog-face' });
 
+  const { text, tone } = readoutText(tile, data);
+  if (text) face.appendChild(el('div', { cls: `readout clog-readout${tone ? ` clog-readout-${tone}` : ''}`, text }));
+  if (stale) face.appendChild(notTodayLine(data));
+  else if (data && waiting(data)) face.appendChild(waitingLine(data));
+
+  // The brief: the rows that want a look, then the narrative (AT6, AT7), in
+  // payload order. The framework decides what leads and the page gets no vote.
+  const flagged = data ? flaggedRows(data) : [];
+  const sections = data ? arr(data.sections).filter((s) => str(obj(s) && s.kind) !== 'state').map(faceSection).filter(Boolean) : [];
+  if (flagged.length) face.appendChild(el('div', { cls: 'clog-ship' }, flagged.map(shipRow)));
+  for (const node of sections) face.appendChild(node);
+  // A snapshot from before Ship State names what was left out; since then the sheet does (C13).
+  if (data && !shipRows(data)) for (const o of arr(data.omitted)) face.appendChild(omittedLine(o));
+  if (!data) face.appendChild(empty('No brief.'));
+
+  if (open) {
+    face.appendChild(openBlock('OPEN', openList(open), OPEN_ROWS, false));
+    face.appendChild(openBlock('DATED', merged(open, ['dated']), datedCap(flagged.length + sections.length > 0), false));
+    // OI9: a row with no tag shows as a lapse, never silently.
+    const untagged = obj(open.untagged) && open.untagged.count;
+    if (Number.isInteger(untagged) && untagged > 0) face.appendChild(el('div', { cls: 'clog-faint', text: `${untagged} untagged` }));
+  } else {
+    face.appendChild(openGone(openTile));
+  }
+
+  const openPanel =
+    ctx && ctx.actions && typeof ctx.actions.openPanel === 'function' ? ctx.actions.openPanel : null;
   if (openPanel) {
-    const title = [str(data.weekday), str(data.brief_date)].filter(Boolean).join(' ');
-    const open = () => openPanel(title ? `Captain's Log — ${title}` : "Captain's Log", sheetBody(data));
+    const show = () => openPanel(TITLE, (body) => {
+      if (data) sheetBody(data)(body);
+      else body.appendChild(empty('No brief.'));
+      body.appendChild(openSheet(open, openTile));
+    });
     face.setAttribute('role', 'button');
     face.setAttribute('tabindex', '0');
-    face.setAttribute('aria-label', "Open the full Captain's Log");
-    face.addEventListener('click', open);
+    face.setAttribute('aria-label', 'Open the full brief and every open item');
+    face.addEventListener('click', show);
     face.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         if (typeof e.preventDefault === 'function') e.preventDefault();
-        open();
+        show();
       }
     });
     face.classList.add('clog-tappable');

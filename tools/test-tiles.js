@@ -5799,8 +5799,9 @@ async function main() {
       cOpen !== -1 && cNext > cOpen ? CSS_ALL.slice(cOpen, cNext).replace(/\/\*[\s\S]*?\*\//g, '') : '';
 
     // A46: mock-value assertions read the fixture in both modes.
-    // SHIP is the brief as the engine publishes it since v1.42.0 (C13: Ship
-    // State is the face). FULL is the same brief with the status block taken
+    // The open items this card also draws are held by tools/test-architect.js;
+    // every render here has no snapshot, so that lane reads as gone.
+    // SHIP is the brief as the engine publishes it since v1.42.0. FULL is the same brief with the status block taken
     // off — the PRE-C13 face an older snapshot still gets — and every check
     // written before C13 keeps running against it unchanged.
     const SHIP = fixture.tiles?.captains_log?.data;
@@ -5837,14 +5838,7 @@ async function main() {
     // -- the face -------------------------------------------------------------
     const board = drawClog(FULL || {});
     check('the face renders', !!board.querySelector('.clog-face'));
-    check(
-      'the stamp is the weekday and date the engine named, plus the clock',
-      // Derived from the payload, not frozen: the mock is regenerated with
-      // whatever today is, and a literal date here broke the suite the first
-      // morning after it was written.
-      clogTexts(board, 'clog-stamp').join('') === `${String(FULL && FULL.weekday).slice(0, 3)} ${Number(String(FULL && FULL.brief_date).slice(5, 7))}/${Number(String(FULL && FULL.brief_date).slice(8, 10))} · 06:11`,
-      clogTexts(board, 'clog-stamp').join('')
-    );
+    check('with no status rows the readout is the time as sent, and no verdict', clogTexts(board, 'clog-readout').join('') === FULL.generated_at_ct, clogTexts(board, 'clog-readout').join(''));
     check('two sections on the face', countOf(board, 'clog-sec') === 2, String(countOf(board, 'clog-sec')));
     check(
       'each under the title the engine gave it',
@@ -5896,7 +5890,7 @@ async function main() {
     // ever sees.
     const doctored = openClog({ ...FULL, live_count: 99 });
     check('the sheet prints live_count as published', /· 99 items/.test(textOf(doctored.sheet)), textOf(doctored.sheet).slice(0, 120));
-    check('and nothing in the module adds anything up', !/reduce\(/.test(CLOG_SRC));
+    check('the one sum in the module is the pile counts (AT8)', (CLOG_SRC.match(/reduce\(/g) || []).length === 1 && /reduce\(\(sum, p\) => sum \+ p\.n, 0\)/.test(CLOG_SRC));
     doctored.panel.close();
     const one = openClog({ ...FULL, live_count: 1 });
     check('one item is an item, not items', /· 1 item(?!s)/.test(textOf(one.sheet)));
@@ -6016,9 +6010,9 @@ async function main() {
     const full = openClog(FULL || {});
     check('tapping the face opens the sheet', !!full.sheet);
     check(
-      'headed by the weekday and the date, verbatim',
-      full.title === `Captain's Log — ${FULL && FULL.weekday} ${FULL && FULL.brief_date}`,
-      full.title
+      'headed Architect, the run line leading with the weekday and the date, verbatim',
+      full.title === 'Architect' && clogTexts(full.sheet, 'clog-meta').join('').startsWith(`${FULL && FULL.weekday} ${FULL && FULL.brief_date} · `),
+      `${full.title} / ${clogTexts(full.sheet, 'clog-meta').join('')}`
     );
     check(
       'with the run line under it',
@@ -6046,8 +6040,8 @@ async function main() {
     // The footer is the brief's own bookkeeping, not an item of it.
     check('the footer is in the sheet', countOf(full.sheet, 'clog-footer-text') === 1);
     check('under a rule of its own', /\.clog-footer\b[^{]*\{[^}]*border-top/.test(CLOG_CSS));
-    check('it is the last block in the sheet', full.sheet.childNodes.slice(-1)[0].classList.contains('clog-footer'));
-    check('the source path is the final line', countOf(full.sheet, 'clog-source') === 1 && textOf(full.sheet).includes(`${FULL && FULL.brief_date}-Brief.md`));
+    check('it closes the brief: only the open items come after it (AT11)', full.sheet.childNodes.slice(-2).map((n) => n.className).join() === 'clog-footer,clog-open-sheet');
+    check('the source path is in it', countOf(full.sheet, 'clog-source') === 1 && textOf(full.sheet).includes(`${FULL && FULL.brief_date}-Brief.md`));
     check('and it is set in mono', /\.clog-source\b[^{]*\{[^}]*font-family:[^;]*monospace/.test(CLOG_CSS));
     check('the footer never reaches the face', !/75th consecutive morning/.test(textOf(board)));
     check('nor does the source path', !/02-Personal/.test(textOf(board)));
@@ -6058,8 +6052,7 @@ async function main() {
     check('no new Date anywhere in the module', !/new Date\(/.test(CLOG_SRC));
     check('and no Date.parse', !/Date\.parse/.test(CLOG_SRC));
     check('and no clock at all', !/Date\.now|performance\.now/.test(CLOG_SRC));
-    check('it never imports one either', !/from '\.\.\/lib\/fmt\.js'[\s\S]{0,0}/.test('') && /import \{ shortDate \} from '\.\.\/lib\/fmt\.js'/.test(CLOG_SRC));
-    check('the face label is built from weekday and the date string', /data\.weekday/.test(CLOG_SRC) && /shortDate\(/.test(CLOG_SRC));
+    check('it never imports one either', !/lib\/fmt\.js/.test(CLOG_SRC));
 
     // The scan above catches the spelling. This catches the behaviour, three
     // layers down: lib/fmt.js included, nothing underneath this tile may
@@ -6101,7 +6094,7 @@ async function main() {
       textOf(staleRoot.querySelector('.clog-not-today'))
     );
     check('and the weekday with it', /Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday/.test(textOf(staleRoot.querySelector('.clog-not-today'))));
-    check('the Ship State rows still render', countOf(staleRoot, 'clog-ship-row') === 9, String(countOf(staleRoot, 'clog-ship-row')));
+    check('the flagged rows still render', countOf(staleRoot, 'clog-ship-row') === 2, String(countOf(staleRoot, 'clog-ship-row')));
     check(
       "C7: the amber line is the engine's label, then the date it is showing",
       textOf(staleRoot.querySelector('.clog-not-today')) === `⚠︎Log didn't fire today · showing ${staleTile.data.weekday} ${staleTile.data.brief_date}`,
@@ -6120,69 +6113,53 @@ async function main() {
     check('and is_today alone is enough', countOf(byFlag, 'clog-not-today') === 1);
     check("today's brief says nothing about it", countOf(board, 'clog-not-today') === 0 && countOf(board, 'clog-face-stale') === 0);
 
-    // -- C13: Ship State is the face ------------------------------------------
+    // -- Ship State: the flagged rows on the face, all of it in the sheet ------
     //
-    // Nine status rows, the Log's own strings, one line each; the narrative is
-    // one dim line under them; the sheet is status-first. No colour on a row,
-    // no class chosen by a value, nothing rewritten.
-    console.log('\ncaptains_log — C13 Ship State + C7 freshness');
+    // AT6 (vault Architect-Tile-Spec): a ✅ row and Overall are never on the
+    // face. The Log's own strings, no colour on a row, no class chosen by a
+    // value, nothing rewritten; the sheet is status-first (C13).
+    console.log('\ncaptains_log — Ship State + C7 freshness');
     const SHIP_ROWS = (SHIP && SHIP.ship_state && SHIP.ship_state.rows) || [];
-    check('the mock brief carries nine status rows', SHIP_ROWS.length === 9, String(SHIP_ROWS.length));
+    const FLAGGED = SHIP_ROWS.filter((r) => r.emoji !== '✅' && r.label !== 'Overall');
+    check('the mock brief carries eight status rows, two of them flagged', SHIP_ROWS.length === 8 && FLAGGED.length === 2, `${SHIP_ROWS.length} ${FLAGGED.length}`);
     check('and the ship-state section, kind state, in sections[]', !!(SHIP && SHIP.sections.find((x) => x.id === 'ship-state' && x.kind === 'state')));
     const shipBoard = drawClog(SHIP || {});
-    check('the face is the nine rows', countOf(shipBoard, 'clog-ship-row') === 9, String(countOf(shipBoard, 'clog-ship-row')));
-    check('in payload order, labels verbatim',
-      clogTexts(shipBoard, 'clog-ship-label').join('|') === SHIP_ROWS.map((r) => r.label).join('|'),
+    check('the face is the flagged rows, in payload order, labels verbatim',
+      clogTexts(shipBoard, 'clog-ship-label').join('|') === FLAGGED.map((r) => r.label).join('|'),
       clogTexts(shipBoard, 'clog-ship-label').join('|'));
     check('each value is the Log\'s string, whole in the DOM (the cut is CSS)',
-      clogTexts(shipBoard, 'clog-ship-value').join('|') === SHIP_ROWS.map((r) => r.value).join('|'));
+      clogTexts(shipBoard, 'clog-ship-value').join('|') === FLAGGED.map((r) => r.value).join('|'));
     check('and its full text rides in the title',
-      shipBoard.querySelectorAll('.clog-ship-value').every((n, i) => n.getAttribute('title') === SHIP_ROWS[i].value));
-    check('the emoji is drawn, aria-hidden', clogTexts(shipBoard.querySelector('.clog-ship'), 'clog-emoji').join('') === SHIP_ROWS.map((r) => r.emoji).join(''));
-    check('one line: nowrap + ellipsis on the value', /\.clog-ship-value\b[^{]*\{[^}]*white-space:\s*nowrap[^}]*text-overflow:\s*ellipsis/.test(CLOG_CSS));
-    check('no old section frames on the C13 face', countOf(shipBoard, 'clog-sec') === 0 && countOf(shipBoard, 'clog-item') === 0);
-    check('no omitted lines on the C13 face', countOf(drawClog({ ...SHIP, omitted: [{ id: 'x', title: 'X' }] }), 'clog-omitted') === 0);
-    // The narrative line: each non-state section's own title + its live count + its menus.
-    check(
-      'the narrative is one dim line: title, live count, the menus',
-      clogTexts(shipBoard, 'clog-narrative-sec').join(' | ') === "Architect's Note 2 | On Your Radar Today 5",
-      clogTexts(shipBoard, 'clog-narrative-sec').join(' | ')
-    );
-    check('exactly one narrative line, and it is last',
-      countOf(shipBoard, 'clog-narrative') === 1 && shipBoard.querySelector('.clog-face').childNodes.slice(-1)[0].classList.contains('clog-narrative'));
-    check('its chips are the brief\'s menus, deduped per section',
-      clogTexts(shipBoard.querySelector('.clog-narrative'), 'clog-menu').join(' | ') === 'act / defer / drop | act / defer / drop | act / drop',
-      clogTexts(shipBoard.querySelector('.clog-narrative'), 'clog-menu').join(' | '));
-    check('the status rows never count as narrative', !/Ship State/.test(textOf(shipBoard.querySelector('.clog-narrative'))));
+      shipBoard.querySelectorAll('.clog-ship-text').every((n, i) => n.getAttribute('title') === FLAGGED[i].value));
+    check('mark, label, a dash, the verdict', shipBoard.querySelectorAll('.clog-ship-row').every((n, i) => textOf(n).replace(/\s+/g, ' ').trim() === `${FLAGGED[i].emoji}${FLAGGED[i].label} — ${FLAGGED[i].value}`.replace(/\s+/g, ' ').trim()), textOf(shipBoard.querySelector('.clog-ship-row')));
+    check('two lines: the row wears the clamp', shipBoard.querySelectorAll('.clog-ship-text').every((n) => n.classList.contains('clog-clamp')) && /\.clog-clamp\b[^{]*\{[^}]*-webkit-line-clamp:\s*2/.test(CLOG_CSS));
+    check('AT7: the narrative sections draw under them, tags verbatim',
+      clogTexts(shipBoard, 'clog-sec-title').join(' | ') === "Architect's Note | On Your Radar Today"
+      && clogTexts(shipBoard, 'clog-menu').join(' | ') === 'act / defer / drop | act / defer / drop | act / drop',
+      clogTexts(shipBoard, 'clog-sec-title').join(' | '));
+    check('no omitted lines on the face', countOf(drawClog({ ...SHIP, omitted: [{ id: 'x', title: 'X' }] }), 'clog-omitted') === 0);
     const allResolved = drawClog({ ...SHIP, sections: SHIP.sections.map((x) => (x.kind === 'state' ? x : { ...x, items: x.items.map((i) => ({ ...i, resolved: true })) })) });
-    check('no live narrative → no narrative line', countOf(allResolved, 'clog-narrative') === 0);
-    // Values carry no opinion: a Tripwire that is not CLEAR renders the identical class set.
-    const alarm = drawClog({ ...SHIP, ship_state: { ...SHIP.ship_state, rows: SHIP_ROWS.map((r) => (r.label === 'Tripwire' ? { ...r, value: '🚨 1 hit — an invented send in a window' } : r)) } });
-    check('a Tripwire alarm row: same classes as CLEAR (no colour the page chose)', clogClasses(alarm).join('|') === clogClasses(shipBoard).join('|'));
-    check('and its words are printed as given', textOf(alarm).includes('🚨 1 hit — an invented send in a window'));
+    check('no live narrative → no section', countOf(allResolved, 'clog-sec') === 0);
     check('no tone token in the Ship State styles',
-      !/var\(--(warn|good|bad|info)\)/.test((CLOG_CSS.match(/\.clog-(ship|narrative|waiting)[^{]*\{[^}]*\}/g) || []).join('\n')));
+      !/var\(--(warn|good|bad|info)\)/.test((CLOG_CSS.match(/\.clog-(ship|waiting)[^{]*\{[^}]*\}/g) || []).join('\n')));
     check('no text-transform on the Log\'s words',
-      !/text-transform/.test((CLOG_CSS.match(/\.clog-(ship|narrative|waiting)[^{]*\{[^}]*\}/g) || []).join('\n')));
+      !/text-transform/.test((CLOG_CSS.match(/\.clog-(ship|waiting)[^{]*\{[^}]*\}/g) || []).join('\n')));
     check('the module chooses no class from a value', !/cls:\s*`[^`]*\$\{[^}]*value/.test(CLOG_SRC));
-    // A tenth row the SKILL grows is drawn, and a row with no label still renders.
-    const ten = drawClog({ ...SHIP, ship_state: { ...SHIP.ship_state, rows: [...SHIP_ROWS, { label: 'Lab', emoji: '🧪', value: 'a tenth row' }, { label: null, emoji: null, value: 'an unshaped row' }] } });
-    check('a tenth (and eleventh) row is drawn, not dropped', countOf(ten, 'clog-ship-row') === 11 && /a tenth row/.test(textOf(ten)) && /an unshaped row/.test(textOf(ten)));
+    // A row the SKILL grows is drawn, and a row with no label or mark still renders.
+    const ten = drawClog({ ...SHIP, ship_state: { ...SHIP.ship_state, rows: [...SHIP_ROWS, { label: 'Lab', emoji: '🧪', value: 'a ninth row' }, { label: null, emoji: null, value: 'an unshaped row' }] } });
+    check('a new row, and an unshaped one, are drawn, not dropped', countOf(ten, 'clog-ship-row') === 4 && /a ninth row/.test(textOf(ten)) && /an unshaped row/.test(textOf(ten)));
     // Hostile shapes: never throws.
     let shipThrew = null;
     try {
       for (const bad of [{ rows: 'x' }, { rows: [null, 3, 'x', {}] }, [], 'x', { rows: [] }]) drawClog({ ...SHIP, ship_state: bad });
     } catch (e) { shipThrew = e; }
     check('hostile ship_state shapes do not throw', !shipThrew, String(shipThrew));
-    check('an empty rows[] falls back to the pre-C13 face', countOf(drawClog({ ...SHIP, ship_state: { rows: [], quiet_day: false } }), 'clog-sec') > 0);
 
     // Quiet day.
     const quietSnap = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'mock', 'clog-quiet.json'), 'utf8'));
     const quiet = openClog(quietSnap.tiles.captains_log.data);
-    check('quiet day: nine rows', countOf(quiet.root, 'clog-ship-row') === 9);
-    check('and the narrative line reads exactly "quiet day"', clogTexts(quiet.root, 'clog-narrative').join('') === 'quiet day', clogTexts(quiet.root, 'clog-narrative').join(''));
-    check('no omitted lines on the quiet face', countOf(quiet.root, 'clog-omitted') === 0);
-    check('the quiet sheet still lists both omitted sections', countOf(quiet.sheet, 'clog-omitted') === 2);
+    check('quiet day: no row, no section, no omitted line', ['clog-ship-row', 'clog-sec', 'clog-omitted'].every((c) => countOf(quiet.root, c) === 0));
+    check('the quiet sheet still lists all eight rows and both omitted sections', countOf(quiet.sheet, 'clog-ship-entry') === 8 && countOf(quiet.sheet, 'clog-omitted') === 2);
     quiet.panel.close();
 
     // The sheet, status first.
@@ -6191,10 +6168,10 @@ async function main() {
     check('sheet: the run line, then Ship State', sheetKids[0].classList.contains('clog-meta') && sheetKids[1].classList.contains('clog-ship-sheet'));
     check('every row in full, wrapping', clogTexts(shipOpen.sheet, 'clog-ship-full').join('|') === SHIP_ROWS.map((r) => r.value).join('|'));
     check('then the narrative sections, in payload order',
-      clogTexts(shipOpen.sheet, 'clog-sec-title').join(' | ') === "Ship State | Architect's Note | On Your Radar Today",
+      clogTexts(shipOpen.sheet, 'clog-sec-title').join(' | ') === "Ship State | Architect's Note | On Your Radar Today | Open items",
       clogTexts(shipOpen.sheet, 'clog-sec-title').join(' | '));
     check('Ship State appears once, not twice', clogTexts(shipOpen.sheet, 'clog-sec-title').filter((t) => t === 'Ship State').length === 1);
-    check('the footer is still last', sheetKids.slice(-1)[0].classList.contains('clog-footer'));
+    check('the footer still closes the brief', sheetKids.slice(-2)[0].classList.contains('clog-footer'));
     check('live_count is printed, status rows not in it', /· 7 items/.test(textOf(shipOpen.sheet)));
     shipOpen.panel.close();
     const legacyState = openClog({ ...FULL, sections: [...FULL.sections, SHIP.sections.find((x) => x.kind === 'state')] });
@@ -6212,7 +6189,7 @@ async function main() {
       clogTexts(waitRoot, 'clog-waiting').join('') === `${wd.weekday} ${wd.brief_date} · waiting for today's`,
       clogTexts(waitRoot, 'clog-waiting').join(''));
     check('  the waiting line carries no warn tone', !/\.clog-waiting\b[^{]*\{[^}]*var\(--warn\)/.test(CLOG_CSS));
-    check('  yesterday\'s Ship State still shows', countOf(waitRoot, 'clog-ship-row') === 9);
+    check('  yesterday\'s flagged rows still show', countOf(waitRoot, 'clog-ship-row') === 2);
     const firedSnap = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'mock', 'clog-fired.json'), 'utf8'));
     const firedRoot = new El('div');
     clog.render(firedRoot, firedSnap.tiles.captains_log, { id: 'captains_log', actions: {} });
@@ -6243,7 +6220,7 @@ async function main() {
     const errSnap = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'mock', 'clog-error.json'), 'utf8'));
     const errRoot = new El('div');
     let errThrew = null;
-    try { clog.render(errRoot, errSnap.tiles.captains_log, { id: 'captains_log', actions: {} }); } catch (e) { errThrew = e; }
+    try { clog.render(errRoot, errSnap.tiles.captains_log, { id: 'captains_log', actions: {}, snapshot: errSnap }); } catch (e) { errThrew = e; }
     check('a morning the brief never fired renders', !errThrew, errThrew && errThrew.message);
     check('and says so rather than standing blank', /No brief\./.test(textOf(errRoot)));
     check('it invents no date for a brief that does not exist', !/\d{4}-\d{2}-\d{2}/.test(textOf(errRoot)), textOf(errRoot));
@@ -6308,16 +6285,17 @@ async function main() {
     check('and composes no dollar string', !/\$\{[^}]*\}\s*(?:usd|dollars)|['"`]\$['"`]/.test(CLOG_SRC));
 
     // -- hard point 9: no urgency the tile invents ----------------------------
-    for (const phrase of ['still open', 'day 3', 'days old', 'overdue', 'urgent', 'needs attention', 'stale for']) {
+    for (const phrase of ['still open', 'day 3', 'days old', 'urgent', 'needs attention', 'stale for']) {
       check(`the module never says "${phrase}"`, !new RegExp(phrase.replace(/ /g, '[ -]?'), 'i').test(CLOG_SRC));
     }
+    check('`overdue` is the engine\'s flag, never worked out', /it\.overdue === true/.test(CLOG_SRC) && (CLOG_SRC.match(/overdue/g) || []).length === 2);
     check('it imports no age helper', !/\bago\b|ageChip|dueLabel|airLabel|daysBetween/.test(CLOG_SRC));
     check('and the stylesheet paints nothing by age', !/\.clog-(count|more|omitted|stamp)\b[^{]*\{[^}]*var\(--(warn|bad|good)\)/.test(CLOG_CSS));
     check('the block is the captains_log block and nothing else', !/\.purser-|\.ledger-|\.news-|\.cards-/.test(CLOG_CSS));
 
     // -- rule 10 --------------------------------------------------------------
     check('nothing is ever set as markup', !/innerHTML|insertAdjacentHTML|outerHTML/.test(CLOG_SRC_RAW));
-    check('every string goes through el()', /import \{ el, empty \} from '\.\.\/lib\/dom\.js'/.test(CLOG_SRC));
+    check('every string goes through el()', /import \{ el, empty, genericCard \} from '\.\.\/lib\/dom\.js'/.test(CLOG_SRC));
 
     // -- the registry ---------------------------------------------------------
     check('the tile points at the module', /captains_log:[^}]*module:\s*'\.\/tiles\/captains_log\.js'/.test(REGISTRY_SRC));

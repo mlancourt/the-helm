@@ -48,14 +48,11 @@ export const REGISTRY = {
   calendar: { band: 'DAILY', position: 10, module: './tiles/calendar.js', title: '📅 Calendar', feed: 'weather' },
   reminders: { band: 'DAILY', dataOnly: true },
   local_events: { band: 'DAILY', dataOnly: true },
-  // The morning brief, above Dinner. Slotted in
-  // at 25 without touching a single other number — which is what the tens
-  // were for (ruling, 2026-09-20).
-  captains_log: { band: 'DAILY', position: 25, module: './tiles/captains_log.js', title: "⚓ Captain's Log" },
-  // 📌 Open Items (Open-Items-Tile-Spec OI1): what is still open across the
-  // stack, straight after the morning brief and before Health. 26,
-  // nothing moved.
-  open_items: { band: 'DAILY', position: 26, module: './tiles/open_items.js', title: '📌 Open Items' },
+  // The Architect (Architect-Tile-Spec AT1): the Captain's Log brief, and the
+  // open items it draws as well. Slotted in at 25 without touching a single
+  // other number — which is what the tens were for (ruling, 2026-09-20).
+  captains_log: { band: 'DAILY', position: 25, module: './tiles/captains_log.js', title: 'Architect' },
+  open_items: { band: 'DAILY', dataOnly: true },
   // Health (Doc-Tile-Spec; the health desk's tile, titled Health since
   // v1.59.1, id still `doc`): the watch's day against the day before and the
   // weight-loss pace line, after the morning brief and before dinner. 27,

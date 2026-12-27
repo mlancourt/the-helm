@@ -467,7 +467,7 @@ function wssApSnapshot(kind) {
 }
 
 /**
- * 📌 Open Items (Open-Items-Tile-Spec OI1–OI13) — the shape the engine's
+ * Open items (Open-Items-Tile-Spec OI1–OI13; drawn by captains_log) — the shape the engine's
  * `open_items()` publishes, modelled on `_templates/test_open_items.py`.
  * EVERY row id and sentence below is invented; none is the register's. The
  * piles arrive sorted, counted and labelled (OI7/OI8): the page adds nothing.
@@ -1701,7 +1701,7 @@ function snapshot() {
       // — see its header for what each item in the default set is there to
       // exercise.
       captains_log: tile('DAILY', captainsLogPayload()),
-      // 📌 Open Items — invented rows and sentences (openItemsPayload above).
+      // Open items — invented rows and sentences (openItemsPayload above).
       open_items: tile('DAILY', openItemsPayload()),
       // Hunter's messages — invented words (hunterPayload above).
       hunter: tile('DAILY', hunterPayload()),
@@ -3268,21 +3268,32 @@ const CLOG_RADAR = [
 ];
 
 /**
- * Ship State (spec C13, SKILL v3.1): nine fixed status rows, invented. The
- * Roster value is deliberately longer than a phone line so the face's
- * one-line cut is exercised; the sheet must carry it whole.
+ * Ship State: the Log's eight status rows, invented. `emoji` is the row's
+ * mark (✅ · ⚠️ · 🚨) and each value is the verdict, then its evidence after
+ * the first ` · `. `clogShip()` with no argument is an all-clear morning; it
+ * takes the rows that are not, by label, and writes Overall to match.
  */
-const CLOG_SHIP = [
-  { emoji: '⏰', label: 'Roster', value: '11/11 due since Sun 06:00 fired (mock-sweep ×5 · mock-landing · mock-hub-sync · mock-settle · mock-planner) · missed: none · next due: mock-sweep 09:30' },
-  { emoji: '🛰️', label: 'Traces', value: 'mock-tripwire 05:45 ✓ · Helm engine 05:49 ✓' },
-  { emoji: '🚨', label: 'Tripwire', value: 'CLEAR (mail · ledger · signatures · chat · calendar)' },
-  { emoji: '📬', label: 'Crew mail', value: 'to-architect 1 open (oldest "an invented subject line", 2 bd) · 0 read-not-closed' },
-  { emoji: '📡', label: 'Field notes', value: '1 waiting · oldest Fri (1 bd)' },
-  { emoji: '📋', label: 'Open items', value: '≥ 2 bd without motion: none · proposals 0 open' },
-  { emoji: '📄', label: 'Archivist', value: 'last unattended sweep Sun: 2 filed · 0 held · inbox 0 waiting' },
-  { emoji: '🗂️', label: 'Held', value: 'none' },
-  { emoji: '🧭', label: 'Helm', value: '17 tiles @ run-mock 05:49 · stale: none · error: none' },
-];
+function clogShip(flagged = {}) {
+  const rows = [
+    ['Automation', 'all 9 overnight jobs ran · 9/9 due since Sun 06:00 (mock-sweep ×5 · mock-landing · mock-hub-sync · mock-settle · mock-planner) · missed: none · next due: mock-sweep 09:30'],
+    ['Security', "nothing went out that you didn't send · CLEAR (mail · ledger · signatures · chat · calendar)"],
+    ['Crew mail', 'none waiting · 0 open · 0 read-not-closed'],
+    ['Field notes', 'none waiting · 0 in the mock queue'],
+    ['Architect to-dos', 'nothing stuck · proposals 0 open'],
+    ['Filing', 'nothing new filed · last unattended sweep Sun: 0 filed · inbox 0'],
+    ['Helm', 'all 17 tiles current · 17 tiles @ run-mock 05:49 · stale: none'],
+  ].map(([label, value]) => ({ emoji: '✅', label, value, ...(flagged[label] || {}) }));
+  const off = rows.filter((r) => r.emoji !== '✅');
+  const overall = off.some((r) => r.emoji === '🚨') ? ['🚨', 'something left the Ship — see Security']
+    : off.length ? ['⚠️', `${off.length} things want a look: ${off.map((r) => r.label).join(', ')}`]
+      : ['✅', 'all clear, nothing needs you'];
+  return [{ emoji: overall[0], label: 'Overall', value: overall[1] }, ...rows];
+}
+const CLOG_TWO = {
+  'Crew mail': { emoji: '⚠️', value: '3 waiting, 1 unread 2+ business days, oldest unread 3 · 3 open (oldest mock-lane "an invented subject line", 3 bd) · 0 read-not-closed' },
+  'Field notes': { emoji: '⚠️', value: '2 waiting since Mon 1/5 · 2 in the mock queue · oldest Mon 1/5 (3 bd)' },
+};
+const CLOG_SHIP = clogShip(CLOG_TWO);
 
 function captainsLogPayload({
   notes = CLOG_NOTES,
@@ -3445,14 +3456,15 @@ function captainsLogWaitingSnapshot() {
   return snap;
 }
 
-/** C13 quiet day: the status rows, both narrative sections omitted. */
-function captainsLogQuietSnapshot() {
+/** Status rows and no narrative: all clear by default, or with the rows given flagged (AT5, AT6). */
+function captainsLogStatusSnapshot(flagged = {}) {
   const snap = snapshot();
   snap.tiles.captains_log = tile(
     'DAILY',
     captainsLogPayload({
       notes: [],
       radar: [],
+      ship: clogShip(flagged),
       quietDay: true,
       omitted: [
         { id: 'architects-note', title: "Architect's Note" },
@@ -3473,6 +3485,13 @@ function captainsLogErrorSnapshot() {
     error: 'vault unreachable — no brief read this morning',
     data: {},
   };
+  return snap;
+}
+
+/** AT12: neither lane has anything — the rule-9 card. */
+function captainsLogBothGoneSnapshot() {
+  const snap = captainsLogErrorSnapshot();
+  snap.tiles.open_items = openItemsSnapshot('error').tiles.open_items;
   return snap;
 }
 
@@ -3646,7 +3665,11 @@ const MODES = [
   // wait, and a quiet day's status-only brief.
   ['--clog-fired', () => captainsLogFiredSnapshot()],
   ['--clog-waiting', () => captainsLogWaitingSnapshot()],
-  ['--clog-quiet', () => captainsLogQuietSnapshot()],
+  ['--clog-quiet', () => captainsLogStatusSnapshot()],
+  // Architect-Tile-Spec: two rows flagged, a 🚨, and neither lane readable.
+  ['--clog-flagged', () => captainsLogStatusSnapshot(CLOG_TWO)],
+  ['--clog-alert', () => captainsLogStatusSnapshot({ ...CLOG_TWO, Security: { emoji: '🚨', value: '1 thing went out — see Radar · mail 🚨 1' } })],
+  ['--clog-both-gone', () => captainsLogBothGoneSnapshot()],
   // The weather tile's four faces (W6). The default snapshot carries the
   // Watch; these are the other three.
   // Site Pulse's other faces: Search Console down three days (S6 ⚫), the
