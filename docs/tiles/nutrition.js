@@ -1,5 +1,7 @@
 /**
- * nutrition — 🥗 Nutrition.
+ * nutrition — the fuel blocks the Health card draws (Health-Vitals-Spec HV1,
+ * HV11, HV12, HV14). Not a card of its own since v1.71.0: the payload keeps
+ * its tile in the snapshot, `doc.js` reads it and places what this exports.
  *
  * Matt dictates what he ate; the engine turns each note into calories and
  * protein with one model call, appends the rows to a ledger in the vault, and
@@ -7,25 +9,23 @@
  * calorie bank. Vault specs `Nutrition-Tile-Spec.md` (N1–N20) and
  * `Nutrition-Tile-Bars-Spec.md` (NB1–NB13). Read-only.
  *
- * THE FACE (Bars-Spec Page rule 1), top to bottom:
- *   1. `last_day` — label left, text right, the health tile's top line (NB6);
- *   2. the meters in payload order (NB1–NB4), each a row in the health tile's
- *      row grid — icon · label · `value_text` · `side_text` — with the Ship
- *      Status bar under it: its track (`meterTrack`) and its width clamp
- *      (`barWidth`), both exported from ship_status.js, never copied. The
- *      bar's width is `pct` through that clamp; its colour is `tone` through
- *      the health tile's own lookup (`known`, exported from doc.js); any other
- *      tone is the plain fill. `pct` not a number → the row and no bar;
- *   3. `week.text` and its strips, each the engine's icon and lights (NB7);
- *   4. `month_text` (NB8);
- *   5. `{n} note waiting` when `waiting` is above zero (N-spec Page rule 3).
- * `status: "empty"` is one quiet line and nothing else.
- *
- * THE SHEET, tap the face (the wss_ap pattern — a role=button div, so the
- * shell's long-press-to-Explain still reaches it): today's items, a rough row
- * marked `~`; the seven days, each logged one with its calories and protein
- * toned off `kcal_tone` / `protein_tone` and its `medal`, an unlogged one its
- * label and nothing else (N10); `last_note`; `problem` when set.
+ *   metersBlock  the meters in payload order (NB1–NB4), each a row in the
+ *                health tile's row grid — icon · label · `value_text` ·
+ *                `side_text` — with the Ship Status bar under it: its track
+ *                (`meterTrack`) and its width clamp (`barWidth`), both exported
+ *                from ship_status.js, never copied. The bar's width is `pct`
+ *                through that clamp; its colour is `tone` through the health
+ *                tile's own lookup (`known`, exported from doc.js); any other
+ *                tone is the plain fill. `pct` not a number → the row and no
+ *                bar. `status: "empty"` is one quiet line;
+ *   weekBlock    `week.text` and its strips, each the engine's icon and lights
+ *                (NB7);
+ *   waitingText  `{n} note waiting` when `waiting` is above zero (N-spec Page
+ *                rule 3);
+ *   sheetBlock   today's items, a rough row marked `~`; the seven days, each
+ *                logged one with its calories and protein toned off `kcal_tone`
+ *                / `protein_tone` and its `medal`, an unlogged one its label
+ *                and nothing else (N10); `last_note`; `problem` when set.
  *
  * NB12 / N19 — EVERY STRING, PERCENT, EMOJI AND LIGHT IS THE ENGINE'S. This
  * module prints what it is sent: no arithmetic, no sign logic, no grading, no
@@ -42,8 +42,6 @@
 import { el } from '../lib/dom.js';
 import { known } from './doc.js';
 import { barWidth, meterTrack } from './ship_status.js';
-
-const TITLE = '🥗 Nutrition';
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 /** Text as sent, or ''. */
@@ -62,19 +60,7 @@ function toned(tone) {
   return k ? `doc-delta doc-delta-${k}` : 'doc-delta';
 }
 
-// ------------------------------------------------------------------ the face
-
-/** Yesterday's label and result, the health tile's top line (NB6), or null. */
-function lastDayLine(data) {
-  const d = obj(data.last_day);
-  const label = d ? str(d.label) : '';
-  const result = d ? str(d.text) : '';
-  if (!label && !result) return null;
-  return el('div', { cls: 'doc-head nut-last-day' }, [
-    label ? el('span', { cls: 'doc-day', text: label }) : null,
-    result ? el('span', { cls: 'doc-score doc-score-text', text: result }) : null,
-  ]);
-}
+// ------------------------------------------------------------ the face blocks
 
 /** One meter: icon · label · value · side text in the health tile's row grid, the shared bar under it. */
 function meterRow(m) {
@@ -94,13 +80,16 @@ function meterRow(m) {
   ]);
 }
 
-function meterRows(data) {
+const quiet = () => el('p', { cls: 'nut-quiet', text: 'Nothing logged in the last seven days.' });
+
+export function metersBlock(data) {
+  if (data.status === 'empty') return quiet();
   const rows = arr(data.meters).filter((m) => obj(m)).map(meterRow).filter(Boolean);
   return rows.length ? el('div', { cls: 'nut-meters' }, rows) : null;
 }
 
 /** `week.text` and one strip per stat — the engine's icon and lights, verbatim (NB7) — or null. */
-function weekBlock(data) {
+export function weekBlock(data) {
   const w = obj(data.week);
   if (!w) return null;
   const text = str(w.text);
@@ -120,15 +109,11 @@ function weekBlock(data) {
   ]);
 }
 
-function monthLine(data) {
-  const text = str(data.month_text);
-  return text ? el('p', { cls: 'doc-tally nut-month', text }) : null;
-}
-
-function waitingLine(data) {
+/** `{n} note(s) waiting`, or '' at none. */
+export function waitingText(data) {
   const n = data.waiting;
-  if (typeof n !== 'number' || !Number.isInteger(n) || !(n > 0)) return null;
-  return el('div', { cls: 'nut-waiting', text: `${n} ${n === 1 ? 'note' : 'notes'} waiting` });
+  if (typeof n !== 'number' || !Number.isInteger(n) || !(n > 0)) return '';
+  return `${n} ${n === 1 ? 'note' : 'notes'} waiting`;
 }
 
 // ----------------------------------------------------------------- the sheet
@@ -185,49 +170,12 @@ function lastNoteLine(data) {
   return el('p', { cls: 'nut-faint nut-last', text: rows === null ? `last note ${label}` : `last note ${label} · ${rows} ${rows === 1 ? 'row' : 'rows'}` });
 }
 
-function sheetBody(data, today) {
-  return (body) => {
-    const parts = [
-      todaySection(today),
-      daysSection(data),
-      lastNoteLine(data),
-      str(data.problem) ? el('p', { cls: 'nut-faint nut-problem', text: str(data.problem) }) : null,
-    ].filter(Boolean);
-    for (const p of parts) body.appendChild(p);
-  };
-}
-
-// ---------------------------------------------------------------------- tile
-
-export function render(root, tile, ctx) {
-  // Rule 8: an error tile is the shell's — its pill, its error line, its grey.
-  if (tile && tile.status === 'error') return;
-  const data = obj(tile && tile.data);
-  if (!data) return;
-
-  if (data.status === 'empty') {
-    root.appendChild(el('p', { cls: 'nut-quiet', text: 'Nothing logged in the last seven days.' }));
-    return;
-  }
-
-  const today = obj(data.today) || {};
-  const face = el('div', { cls: 'nut-face' }, [lastDayLine(data), meterRows(data), weekBlock(data), monthLine(data), waitingLine(data)]);
-
-  const openPanel = ctx && ctx.actions && typeof ctx.actions.openPanel === 'function' ? ctx.actions.openPanel : null;
-  if (openPanel) {
-    const open = () => openPanel(TITLE, sheetBody(data, today));
-    face.setAttribute('role', 'button');
-    face.setAttribute('tabindex', '0');
-    face.setAttribute('aria-label', 'Open the day and the week');
-    face.addEventListener('click', open);
-    face.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        if (typeof e.preventDefault === 'function') e.preventDefault();
-        open();
-      }
-    });
-    face.classList.add('nut-tappable');
-  }
-
-  root.appendChild(face);
+export function sheetBlock(data) {
+  if (data.status === 'empty') return quiet();
+  return el('div', { cls: 'nut-sheet' }, [
+    todaySection(obj(data.today) || {}),
+    daysSection(data),
+    lastNoteLine(data),
+    str(data.problem) ? el('p', { cls: 'nut-faint nut-problem', text: str(data.problem) }) : null,
+  ]);
 }

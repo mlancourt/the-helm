@@ -12,7 +12,10 @@
  *         light (🟢 🟡 🔴) through ONE lookup; anything else — the old win /
  *         loss / push included — is no tone and ⚪. The icon, every label and
  *         every number print as sent; no arithmetic, no dates (rule 7).
- *   HG7   the header prints score.medal, score.text and score.title as sent.
+ *   HV1–HV19  the vitals report (`Health-Vitals-Spec.md`): two lanes on one
+ *         card, each score its own; the readout, the cells, the footer; a lane
+ *         that fails never blanks the other; the lamp on brackets and title only.
+ *   HG7   the readout prints score.medal, score.text and score.title as sent.
  *   HG8/HG9  week.text and month.text in the quiet style; the sheet lists
  *         week.week_label and one line per day: label · lights · score · medal.
  *   HG11  ⭐ on a best (🏆 now means a perfect day, and only the payload says it).
@@ -54,7 +57,8 @@ function check(name, cond, detail) {
 
 const ROOT = path.join(__dirname, '..');
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
-const mock = (flag) => JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'make-mock-data.js'), ...(flag ? [flag] : [])], { encoding: 'utf8' })).tiles.doc;
+const tilesOf = (flag) => JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'make-mock-data.js'), ...(flag ? [flag] : [])], { encoding: 'utf8' })).tiles;
+const mock = (flag) => tilesOf(flag).doc;
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const text = (n) => (n ? n.textContent : '');
 const has = (n, c) => !!n && n.classList.contains(c);
@@ -74,15 +78,17 @@ function all(n, out = []) {
   const CODE = SRC.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
   const CSS = read('docs', 'style.css');
 
-  /** Render a tile; returns {root, opened, sheet()} — sheet() taps the face and builds the panel body. */
-  function render(tile) {
+  /** Render a tile, with the `nutrition` tile beside it when one is given; sheet() taps the face and builds the panel body. */
+  function render(tile, fuel) {
     const root = new El('div');
     const opened = [];
     const actions = { openPanel: (title, build) => opened.push({ title, build }) };
-    mod.render(root, tile, { id: 'doc', actions });
+    const readout = new El('span');
+    mod.render(root, tile, { id: 'doc', actions, readout, snapshot: { tiles: fuel === undefined ? { doc: tile } : { doc: tile, nutrition: fuel } } });
     return {
       root,
       opened,
+      readout,
       sheet() {
         const face = root.querySelector('.doc-face');
         face.listeners.click[0]({});
@@ -92,7 +98,14 @@ function all(n, out = []) {
       },
     };
   }
-  const lineOf = (root, id) => root.querySelector('.doc-line-' + id);
+  /** A stat, wherever it is drawn: a line in the sheet, a cell on the face. */
+  const lineOf = (root, id) => root.querySelector('.doc-line-' + id) || root.querySelector('.doc-cell-' + id);
+  const cellsOf = (root) => root.querySelectorAll('.doc-cell').filter((n) => !has(n, 'doc-cell-pace'));
+  const cellId = (n) => n.className.split(' ').map((c) => (c.match(/^doc-cell-(\w+)$/) || [])[1]).filter((c) => c && c !== 'wide')[0];
+  const halves = (root) => root.querySelectorAll('.doc-half');
+  const said = (n) => (n ? n.querySelectorAll('.doc-said').map(text) : []);
+  const heads = (root) => root.querySelectorAll('.doc-block-head').map((n) => n.childNodes.map(text));
+  const blockOf = (root, label) => root.querySelectorAll('.doc-block').find((n) => text(n.querySelector('.doc-block-head').childNodes[0]) === label);
   const tileOf = (data, status = 'ok') => ({ band: 'DAILY', status, error: null, data });
 
   // -- the registry ------------------------------------------------------------
@@ -128,55 +141,127 @@ function all(n, out = []) {
   check('one face, a role=button div (not a <button>)',
     face && face.tagName === 'DIV' && face.getAttribute('role') === 'button' && face.getAttribute('tabindex') === '0');
   check('DT13: no button / input / textarea / select on the face', ['button', 'input', 'textarea', 'select'].every((t) => root.querySelectorAll(t).length === 0));
-  check('header: day.label', text(root.querySelector('.doc-day')) === F.day.label, text(root.querySelector('.doc-day')));
-  check('header: the medal and the score text verbatim (HG7)', text(root.querySelector('.doc-medal')) === F.score.medal && text(root.querySelector('.doc-score-text')) === F.score.text && F.score.text === '3/5' && F.score.medal === '🥈');
-  check('header: no title on a day that is not perfect', !root.querySelector('.doc-score-title'));
-  check('the record is gone (no doc-record, no w-l-p)', !root.querySelector('.doc-record') && !/\d-\d-\d/.test(text(root.querySelector('.doc-head'))));
-  check('fresh: no "watch data through" line', !root.querySelector('.doc-through') && !/watch data through/.test(text(root)));
-  const lines = root.querySelectorAll('.doc-line');
-  check('one row per rows[] entry, in payload order', lines.map((n) => n.className.match(/doc-line-(\w+)/)[1]).join(' ') === F.rows.map((r) => r.id).join(' '), lines.map((n) => n.className).join(' | '));
+  check('HV5: day.label in the card head, in the readout style', text(render(full).readout) === F.day.label && has(render(full).readout.childNodes[0], 'readout'));
+  check('readout: VITALS, then the medal and the score text verbatim (HG7)', text(halves(root)[0].childNodes[0]) === 'VITALS' && said(halves(root)[0]).join('|') === `${F.score.medal}|${F.score.text}` && F.score.text === '3/5' && F.score.medal === '🥈');
+  check('the record is gone (no doc-record, no w-l-p)', !root.querySelector('.doc-record') && !/\d-\d-\d/.test(text(root.querySelector('.doc-readout'))));
+  const lines = cellsOf(root);
+  check('one cell per rows[] entry, in payload order', lines.map(cellId).join(' ') === F.rows.map((r) => r.id).join(' '), lines.map((n) => n.className).join(' | '));
   check('labels verbatim', lines.map((n) => text(n.querySelector('.doc-label'))).join('|') === F.rows.map((r) => r.label).join('|'));
-  check('icons verbatim, before the label (HG12)', lines.map((n) => text(n.querySelector('.doc-icon'))).join('|') === F.rows.map((r) => r.icon).join('|') && lines.every((n) => n.querySelector('.doc-label-line').childNodes[0] === n.querySelector('.doc-icon')));
+  check('icons verbatim, before the label (HG12)', lines.map((n) => text(n.querySelector('.doc-icon'))).join('|') === F.rows.map((r) => r.icon).join('|') && lines.every((n) => n.querySelector('.doc-cell-name').childNodes[0] === n.querySelector('.doc-icon') && has(n.querySelector('.doc-cell-name'), 'readout')));
   check('values verbatim, in the big-value cell', lines.map((n) => text(n.querySelector('.doc-value'))).join('|') === F.rows.map((r) => r.value_text).join('|'));
   check('deltas verbatim', lines.map((n) => text(n.querySelector('.doc-delta'))).join('|') === F.rows.map((r) => r.delta_text).join('|'));
   check('good → the good tone on the delta and 🟢 (steps, resting HR, HRV)', ['steps', 'rhr', 'hrv'].every((id) => deltaTone(root, id) === 'good' && lightOf(lineOf(root, id)) === '🟢'));
   check('warn → the warn tone and 🟡 (sleep)', deltaTone(root, 'sleep') === 'warn' && lightOf(lineOf(root, 'sleep')) === '🟡');
   check('bad → the bad tone and 🔴 (energy)', deltaTone(root, 'energy') === 'bad' && lightOf(lineOf(root, 'energy')) === '🔴');
-  check('the light is the row\'s first cell, an emoji in text (no colour of its own)', lines.every((n) => n.childNodes[0] === n.querySelector('.doc-light') && n.querySelector('.doc-light').className === 'doc-light'));
+  check('the light sits top right, an emoji in text (no colour of its own)', lines.every((n) => n.querySelector('.doc-cell-top').childNodes[1] === n.querySelector('.doc-light') && n.querySelector('.doc-light').className === 'doc-light'));
   check('the value never wears a tone (its class is exactly doc-value)', lines.every((n) => n.querySelector('.doc-value').className === 'doc-value'));
   check('tones land on the delta and NOTHING else',
     all(root).filter((n) => TONED.test(n.className || '')).every((n) => has(n, 'doc-delta')),
     all(root).filter((n) => TONED.test(n.className || '') && !has(n, 'doc-delta')).map((n) => n.className).join(' | '));
-  check('⭐ on each best row only (HG11)', root.querySelectorAll('.doc-best').map((n) => text(n)).join('') === '⭐⭐' && !!lineOf(root, 'steps').querySelector('.doc-best') && !!lineOf(root, 'rhr').querySelector('.doc-best') && !/🏆/.test(text(root.querySelector('.doc-lines'))));
+  check('⭐ on each best row only (HG11)', root.querySelectorAll('.doc-best').map((n) => text(n)).join('') === '⭐⭐' && !!lineOf(root, 'steps').querySelector('.doc-best') && !!lineOf(root, 'rhr').querySelector('.doc-best') && lines.every((n) => !/🏆/.test(text(n))) && ['steps', 'rhr'].every((id) => !!lineOf(root, id).querySelector('.doc-cell-figure').querySelector('.doc-best')));
   check('sleep and the trend rows show their when_label, faint; the others do not', ['sleep', 'rhr', 'hrv'].every((id) => text(lineOf(root, id).querySelector('.doc-when')) === F.rows.find((r) => r.id === id).when_label) && root.querySelectorAll('.doc-when').length === 3);
-  check('sub_text present → one faint line under the label', ['rhr', 'hrv'].every((id) => text(lineOf(root, id).querySelector('.doc-sub')) === F.rows.find((r) => r.id === id).sub_text));
+  check('sub_text present → one faint piece of the small line', ['rhr', 'hrv'].every((id) => text(lineOf(root, id).querySelector('.doc-sub')) === F.rows.find((r) => r.id === id).sub_text));
   check('sub_text absent → nothing drawn', ['steps', 'energy', 'sleep'].every((id) => !lineOf(root, id).querySelector('.doc-sub')));
   const tallies = root.querySelectorAll('.doc-tally');
-  check('week.text then month.text in the quiet style, under the rows', tallies.length === 2 && text(tallies[0]) === F.week.text && text(tallies[1]) === F.month.text
-    && face.childNodes.indexOf(tallies[0]) === face.childNodes.indexOf(root.querySelector('.doc-lines')) + 1 && face.childNodes.indexOf(tallies[1]) === face.childNodes.indexOf(tallies[0]) + 1);
+  check('week.text then month.text in the quiet style, in the WEEK block', tallies.length === 2 && text(tallies[0]) === F.week.text && text(tallies[1]) === F.month.text && all(blockOf(root, 'WEEK')).includes(tallies[1]));
   check('the face lists no week days (that is the sheet)', !root.querySelector('.doc-week-day'));
+
+  // -- the vitals report ---------------------------------------------------------------
+  console.log('\nthe vitals report (HV1–HV19)');
+  {
+    const T = tilesOf('--doc-steps-good');
+    const D = T.doc.data;
+    const N = T.nutrition.data;
+    const r = render(T.doc, T.nutrition);
+    check('HV7: VITALS, FUEL with today.label, WEEK with the watch week\'s label, in that order', JSON.stringify(heads(r.root)) === JSON.stringify([['VITALS'], ['FUEL', N.today.label], ['WEEK', D.week.week_label]])
+      && r.root.querySelectorAll('.doc-block-head').every((n) => has(n, 'readout')));
+    const f = r.root.querySelector('.doc-face');
+    check('the face is the readout, the three sections and the footer', f.childNodes.map((n) => n.className.split(' ').pop()).join(' ') === 'doc-readout doc-block doc-block doc-block doc-foot');
+    const h = halves(r.root);
+    check('HV5: both halves, each string its own span, verbatim; one dot, in the second', h.length === 2 && said(h[0]).join('|') === [D.score.medal, D.score.text, D.score.title].filter(Boolean).join('|')
+      && said(h[1]).join('|') === `${N.last_day.label}|${N.last_day.text}` && r.root.querySelectorAll('.doc-dot').length === 1 && h[1].childNodes[0] === r.root.querySelector('.doc-dot'));
+    {
+      const nl = clone(T.nutrition); delete nl.data.last_day;
+      const ns = clone(T.doc); delete ns.data.score;
+      check('  …last_day missing → VITALS alone; score missing → FUEL alone; no dot either way; both missing → no row',
+        text(render(T.doc, nl).root.querySelector('.doc-readout')) === `VITALS${said(h[0]).join('')}` && text(render(ns, T.nutrition).root.querySelector('.doc-readout')) === `FUEL${said(h[1]).join('')}`
+          && !render(ns, nl).root.querySelector('.doc-readout'));
+    }
+    check('HV6: no third score — every digit pair on the readout is one of the two sent', (text(r.root.querySelector('.doc-readout')).match(/\d\/\d(?!\d)/g) || []).length === 2);
+    const grid = r.root.querySelector('.doc-grid');
+    check('HV10: the grid holds every row but steps, in payload order', grid.childNodes.map(cellId).join(' ') === D.rows.map((x) => x.id).filter((x) => x !== 'steps').join(' ') && grid.childNodes.length === 4);
+    const three = clone(T.doc); three.data.rows = three.data.rows.slice(0, 4);
+    check('  …three cells: the odd one out spans both columns, by the stylesheet alone', render(three, T.nutrition).root.querySelector('.doc-grid').childNodes.length === 3 && /\.doc-grid \.doc-cell:last-child:nth-child\(odd\) \{ grid-column: 1 \/ -1; \}/.test(CSS));
+    const noRows = clone(T.doc); noRows.data.rows = [];
+    check('  …no rows → no grid', !render(noRows, T.nutrition).root.querySelector('.doc-grid'));
+    const wk = blockOf(r.root, 'WEEK');
+    check('HV12: the watch week, the food week and its strips, then the two months, all verbatim', wk.childNodes.slice(1).map(text).join('#') === [D.week.text, N.week.text + N.week.rows.map((x) => x.icon + x.lights).join(''), D.month.text, N.month_text].join('#'));
+    for (const [name, drop] of [['week.text', (d) => { delete d.week.text; }], ['the food week', (d, n) => { n.week = null; }], ['month', (d) => { d.month = null; }], ['month_text', (d, n) => { n.month_text = null; }]]) {
+      const d = clone(T.doc); const n = clone(T.nutrition); drop(d.data, n.data);
+      check(`  …${name} missing → one line fewer, the rest as they were`, blockOf(render(d, n).root, 'WEEK').childNodes.length === wk.childNodes.length - 1);
+    }
+    const s = r.sheet();
+    check('HV14: one sheet, Health: the vitals sections, then Fuel and its own', r.opened.length === 1 && s.querySelectorAll('.doc-sec').map((n) => n.className.match(/doc-sec-([\w-]+)/)[1]).join(' ') === 'head-line pace rows week month'
+      && has(s.childNodes[s.childNodes.length - 1], 'doc-fuel-sheet') && text(s.querySelector('.doc-block-head')) === 'Fuel');
+    check('  …nothing dropped: every item, all seven days, the last note', N.today.items.every((it) => text(s).includes(it.item)) && s.querySelectorAll('.nut-day').length === N.days.length && !!s.querySelector('.nut-last'));
+    check('  …and every row, week day, score and month', D.rows.every((x) => text(s).includes(x.value_text)) && s.querySelectorAll('.doc-week-day').length === D.week.days.length && text(s).includes(D.score.text) && text(s).includes(D.month.text));
+    {
+      const e = render(T.doc, T.nutrition);
+      const k = e.root.querySelector('.doc-face').listeners.keydown[0];
+      k({ key: 'a' }); k({ key: 'Enter' });
+      check('  …Enter opens it, once; another key does not', e.opened.length === 1);
+    }
+    const before = JSON.stringify(T);
+    render(T.doc, T.nutrition).sheet();
+    check('HV1: neither payload is changed by a render', JSON.stringify(T) === before);
+    const em = tilesOf('--nut-empty');
+    const er = render(em.doc, em.nutrition);
+    check('HV11: food status empty → its quiet line under FUEL, and in the sheet', text(er.root.querySelector('.nut-quiet')) === 'Nothing logged in the last seven days.' && all(blockOf(er.root, 'FUEL')).includes(er.root.querySelector('.nut-quiet')) && !!er.sheet().querySelector('.nut-quiet'));
+
+    // the frame and the lamp
+    const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+    const uses = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /var\(--vitals\)/.test(m[2]));
+    check('HV3: --vitals is #ff2e97, and its one use is this card\'s lamp', /--vitals:\s*#ff2e97;/.test(CSS) && uses.length === 1 && uses[0][1].trim() === '.card[data-tile="doc"]' && uses[0][2].trim() === '--lamp: var(--vitals);');
+    const lampRules = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /var\(--lamp\)/.test(m[2]) && /data-tile="doc"/.test(m[1]));
+    check('  …and the lamp reaches this card\'s brackets and title and nothing else', lampRules.length === 2 && lampRules.every((m) => /\.card\[data-tile="doc"\](::before| \.card-title)/.test(m[1])), lampRules.map((m) => m[1]).join(' | '));
+    check('HV4: the shared frame — a plain line at --r-sm', /\.card\[data-tile="doc"\],[^{}]*\{ position: relative; border: 1px solid var\(--line\); border-radius: var\(--r-sm\); \}/.test(bare));
+    const at = (name) => { const i = CSS.indexOf(`/* ------------------------------------------------------------ ${name} (`); return CSS.slice(i, CSS.indexOf(`/* ------------------------------------------------------------ /${name} */`, i)).replace(/\/\*[\s\S]*?\*\//g, ''); };
+    const both = at('doc') + at('nutrition');
+    check('HV19: no animation, transition, glow, gradient or lamp in either block', !/animation|transition|shadow|gradient|filter|--lamp|--vitals/.test(both));
+    check('cells sit on the raised surface at --r-md', /\.doc-cell \{[^}]*border-radius: var\(--r-md\); background: var\(--bg-sink\)/.test(both));
+
+    // the merged code
+    const NUT = read('docs', 'tiles', 'nutrition.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+    check('HV16: none of the four words in the merged code or its styles', !/streak|goal|target|missed/i.test(CODE + NUT + both));
+    check('  …no clock in either module', !/new Date|Date\.parse|Date\.now|Intl\./.test(CODE + NUT));
+    check('  …no emoji literal but the lights, the star and the ⚠︎; none at all in the fuel code', !/\p{Extended_Pictographic}/u.test(NUT) && [...new Set(CODE.match(/\p{Extended_Pictographic}/gu))].sort().join('') === [...'🟢🟡🔴⚪⭐⚠'].sort().join(''));
+    for (const [face, m] of [...CSS.matchAll(/font-family: '(Helm \w+)';[\s\S]*?base64,([A-Za-z0-9+/=]+)/g)].map((x) => [x[1], x[2]])) {
+      check(`${face} is under 15 KB`, Buffer.from(m, 'base64').length < 15 * 1024);
+    }
+  }
 
   // -- the medals ----------------------------------------------------------------
   console.log('\nthe medals (HG7)');
   {
     const p = render(mock('--doc-perfect'));
-    check('perfect: 🏆, 5/5 and the words Perfect Day, as sent', text(p.root.querySelector('.doc-medal')) === '🏆' && text(p.root.querySelector('.doc-score-text')) === '5/5' && text(p.root.querySelector('.doc-score-title')) === 'Perfect Day');
-    check('  …every light green', p.root.querySelectorAll('.doc-line').every((n) => lightOf(n) === '🟢'));
+    check('perfect: 🏆, 5/5 and the words Perfect Day, as sent', said(halves(p.root)[0]).join('|') === '🏆|5/5|Perfect Day');
+    check('  …every light green', cellsOf(p.root).every((n) => lightOf(n) === '🟢'));
     for (const [medal, txt] of [['🥇', '4/5'], ['🥈', '3/5'], [null, '2/5']]) {
       const x = clone(full); x.data.score = { text: txt, green: 0, of: 0, medal, title: null };
-      const h = render(x).root.querySelector('.doc-head');
-      check(`score ${txt} with ${medal || 'no medal'} → printed as sent${medal ? '' : ', no medal span'}`, text(h.querySelector('.doc-score-text')) === txt && (medal ? text(h.querySelector('.doc-medal')) === medal : !h.querySelector('.doc-medal')) && !h.querySelector('.doc-score-title'));
+      const y = render(x);
+      check(`score ${txt} with ${medal || 'no medal'} → printed as sent, face and sheet`, said(halves(y.root)[0]).join('|') === [medal, txt].filter(Boolean).join('|')
+        && text(y.sheet().querySelector('.doc-score')) === `${medal || ''}${txt}`);
     }
     const x = clone(full); x.data.score = { text: null, green: 0, of: 0, medal: null, title: null };
-    const h = render(x).root.querySelector('.doc-head');
-    check('score text null → the header is the day alone', !h.querySelector('.doc-score') && text(h) === F.day.label);
+    const h = render(x);
+    check('score text null → no VITALS half, and the sheet head is the day alone', !h.root.querySelector('.doc-readout') && text(h.sheet().querySelector('.doc-head')) === F.day.label);
   }
 
   // -- the sheet ---------------------------------------------------------------
   console.log('\nthe sheet');
   const body = sheet();
   check('the tap opens the panel titled Health (HP10)', opened.length === 1 && opened[0].title === 'Health');
-  check("the face's aria label is 'Open the week'", face.getAttribute('aria-label') === 'Open the week');
+  check('the face\'s aria label names both halves of the sheet', face.getAttribute('aria-label') === 'Open the day and the week');
   check('the old title is gone from the module', !/🩺|'Open the week from Doc'/.test(SRC));
   const secs = body.querySelectorAll('.doc-sec');
   const secName = (n) => n.className.match(/doc-sec-([\w-]+)/)[1];
@@ -212,10 +297,10 @@ function all(n, out = []) {
   {
     const P = F.pace;
     check('the default mock carries a pace line running heavier', P && P.tone === 'bad' && P.last_week === false && /^\+/.test(P.text));
-    const kids = Array.from(face.childNodes);
+    const kids = blockOf(root, 'VITALS').childNodes;
     const pl = root.querySelector('.doc-pace');
     check('one pace line on the face', root.querySelectorAll('.doc-pace').length === 1);
-    check('  …directly under the head (and through-line), right above the stat rows', kids.indexOf(pl) === kids.indexOf(root.querySelector('.doc-lines')) - 1 && kids.indexOf(pl) === 1);
+    check('  …a full-width cell of its own, first under VITALS, right above the steps cell (HV8)', has(kids[1], 'doc-cell-pace') && has(kids[1], 'doc-cell-wide') && kids[1].childNodes[0] === pl && kids[2] === lineOf(root, 'steps'));
     check('  …label verbatim in the row-label style', text(pl.querySelector('.doc-pace-label')) === P.label && P.label === 'Weight Loss Pace');
     check('  …text verbatim in the delta style', text(pl.querySelector('.doc-pace-text')) === P.text && has(pl.querySelector('.doc-pace-text'), 'doc-delta'));
     check('  …tone bad → the bad class on the text', has(pl.querySelector('.doc-pace-text'), 'doc-delta-bad'));
@@ -223,7 +308,7 @@ function all(n, out = []) {
     check('  …week_label is its tooltip', pl.getAttribute('title') === P.week_label && /^week ending Fri /.test(P.week_label));
     check('  …no "last week" when last_week is false', !pl.querySelector('.doc-pace-when') && !/last week/.test(text(pl)));
     check('  …the line reads label + text, nothing composed', text(pl) === P.label + P.text);
-    check('HP6: the pace is not a stat row — the rows and the score are untouched', root.querySelectorAll('.doc-line').length === F.rows.length && text(root.querySelector('.doc-score-text')) === F.score.text);
+    check('HP6: the pace is not a stat row — the rows and the score are untouched', cellsOf(root).length === F.rows.length && said(halves(root)[0]).includes(F.score.text));
     const sp = body.querySelector('.doc-sec-pace');
     check('the sheet carries the same line right after its header', body.querySelectorAll('.doc-sec')[1] === sp && text(sp.querySelector('.doc-pace-text')) === P.text && text(sp.querySelector('.doc-pace-label')) === P.label && has(sp.querySelector('.doc-pace-text'), 'doc-delta-bad'));
 
@@ -252,7 +337,7 @@ function all(n, out = []) {
     const miss = clone(full); delete miss.data.pace;
     const mr = render(miss);
     check('pace missing → nothing drawn, face or sheet', !mr.root.querySelector('.doc-pace') && !mr.sheet().querySelector('.doc-sec-pace'));
-    check('pace null → the rest of the face renders exactly as with a pace', text(nul.root.querySelector('.doc-lines')) === text(root.querySelector('.doc-lines')) && text(nul.root.querySelector('.doc-head')) === text(root.querySelector('.doc-head')));
+    check('pace null → the rest of the face renders exactly as with a pace', cellsOf(nul.root).map(text).join() === lines.map(text).join() && text(nul.root.querySelector('.doc-readout')) === text(root.querySelector('.doc-readout')) && !nul.root.querySelector('.doc-cell-pace'));
 
     const hostile = [
       'x', 42, true, [], {}, { text: 5 }, { text: '' }, { label: 'Weight Loss Pace' }, { text: ['+2'] },
@@ -303,9 +388,10 @@ function all(n, out = []) {
       const m = mock(flag);
       const r = render(m);
       const ls = lines(r);
-      check(`${flag}: both lines on the face, weight first, steps directly under it`,
+      const cell = lineOf(r.root, 'steps');
+      check(`${flag}: both lines on the face, weight first, the steps line inside the steps cell, last (HV9)`,
         ls.length === 2 && labelOf(ls[0]) === 'Weight Loss Pace' && labelOf(ls[1]) === 'Steps Pace'
-          && r.root.querySelector('.doc-face').childNodes.indexOf(ls[1]) === r.root.querySelector('.doc-face').childNodes.indexOf(ls[0]) + 1, ls.map(labelOf).join(' | '));
+          && cell.childNodes[cell.childNodes.length - 1] === ls[1] && has(cell, 'doc-cell-wide'), ls.map(labelOf).join(' | '));
       check(`${flag}: label and text verbatim, the ${tn} class on the text`,
         labelOf(ls[1]) === m.data.steps_pace.label && text(ls[1].querySelector('.doc-pace-text')) === want && want === m.data.steps_pace.text && toneOf(ls[1]) === tn);
       check(`${flag}: the tone class on the text and on nothing else in the line`, onlyTextToned(ls[1]));
@@ -315,7 +401,7 @@ function all(n, out = []) {
       const sl = sp.querySelectorAll('.doc-pace');
       check(`${flag}: the sheet's pace section follows its header, the steps line second in it`,
         sl.length === 2 && labelOf(sl[0]) === 'Weight Loss Pace' && labelOf(sl[1]) === 'Steps Pace' && toneOf(sl[1]) === tn);
-      check(`${flag}: SP7 — the rows and the score are untouched`, r.root.querySelectorAll('.doc-line').length === m.data.rows.length && text(r.root.querySelector('.doc-score-text')) === m.data.score.text);
+      check(`${flag}: SP7 — the rows and the score are untouched`, cellsOf(r.root).length === m.data.rows.length && said(halves(r.root)[0]).includes(m.data.score.text));
     }
     {
       const WARN = CSS.match(/\.card\[data-tile="doc"\] \.doc-delta-warn,\s*\.panel\[data-tile="doc"\] \.doc-delta-warn \{ color: var\(--warn\); \}/);
@@ -324,9 +410,13 @@ function all(n, out = []) {
 
     const only = render(mock('--doc-steps-only'));
     const ol = lines(only);
-    check('steps line with no weight line: it takes the weight line\'s place (after the head, before the rows)',
-      ol.length === 1 && labelOf(ol[0]) === 'Steps Pace' && toneOf(ol[0]) === 'bad'
-        && only.root.querySelector('.doc-face').childNodes.indexOf(ol[0]) === only.root.querySelector('.doc-face').childNodes.indexOf(only.root.querySelector('.doc-lines')) - 1);
+    check('steps line with no weight line: still in its cell, and no pace cell above it',
+      ol.length === 1 && labelOf(ol[0]) === 'Steps Pace' && toneOf(ol[0]) === 'bad' && all(lineOf(only.root, 'steps')).includes(ol[0]) && !only.root.querySelector('.doc-cell-pace'));
+    {
+      const nr = render(mock('--doc-no-steps-row'));
+      const cells = nr.root.querySelectorAll('.doc-cell-pace');
+      check('no steps row → the steps line is a full-width cell of its own under the weight line (HV9)', cells.length === 2 && labelOf(cells[1]) === 'Steps Pace' && has(cells[1], 'doc-cell-wide') && !lineOf(nr.root, 'steps') && cellsOf(nr.root).length === 4);
+    }
     const os = only.sheet();
     check('  …and is the sheet\'s pace section alone', os.querySelectorAll('.doc-sec')[1] === os.querySelector('.doc-sec-pace') && os.querySelector('.doc-sec-pace').querySelectorAll('.doc-pace').length === 1);
 
@@ -361,7 +451,7 @@ function all(n, out = []) {
       try { render({ status: 'ok', data: { steps_pace: { text: 'on pace', tone: 'good' } } }); render({ status: 'ok', data: { steps_pace: 'x', pace: 'y' } }); } catch (e) { t2 = e; }
       check('a payload with only a steps line never throws', !t2, t2 && t2.message);
     }
-    check('SP9: the module composes none of the line\'s words — no "step" or "steps" in its code', !/\bsteps?\b/.test(CODE));
+    check('SP9: the module composes none of the line\'s words — "steps" is in its code once, as the id of the wide cell', !/\bsteps?\b/.test(CODE.replace("const WIDE_ID = 'steps';", '')));
   }
 
   // -- no reading · not graded --------------------------------------------------
@@ -376,7 +466,7 @@ function all(n, out = []) {
     const rhr = lineOf(r.root, 'rhr');
     check('a value not yet graded: the value and its sub_text print', text(rhr.querySelector('.doc-value')) === g.data.rows[3].value_text && text(rhr.querySelector('.doc-sub')) === g.data.rows[3].sub_text);
     check('  …⚪ and no delta', lightOf(rhr) === '⚪' && !rhr.querySelector('.doc-delta'));
-    check('the gaps score prints as sent, no medal', text(r.root.querySelector('.doc-score-text')) === g.data.score.text && !r.root.querySelector('.doc-medal'));
+    check('the gaps score prints as sent, no medal', said(halves(r.root)[0]).join('|') === g.data.score.text);
     const hostile = clone(g);
     Object.assign(hostile.data.rows[4], { result: 'good', delta_text: '+9', sub_text: 'Mon 1/1: 9', best: true });
     const hh = lineOf(render(hostile).root, 'hrv');
@@ -403,9 +493,9 @@ function all(n, out = []) {
     let r, b, threw = null;
     try { r = render(o); b = r.sheet(); } catch (e) { threw = e; }
     check('the v1.55.0 payload never throws (face and sheet)', !threw, threw && threw.stack);
-    check('  …its rows draw, values and deltas as sent', r.root.querySelectorAll('.doc-line').map((n) => text(n.querySelector('.doc-value'))).join('|') === o.data.rows.map((x) => x.value_text).join('|'));
+    check('  …its rows draw, values and deltas as sent', cellsOf(r.root).map((n) => text(n.querySelector('.doc-value'))).join('|') === o.data.rows.map((x) => x.value_text).join('|'));
     check('  …without a tone or a coloured light anywhere (win / loss / push are not results)', all(r.root).every((n) => !TONED.test(n.className || '')) && r.root.querySelectorAll('.doc-light').every((n) => text(n) === '⚪'));
-    check('  …no record, no score, no week or month line, no avg_text', !/\d-\d-\d|7-day avg/.test(text(r.root)) && !r.root.querySelector('.doc-score') && !r.root.querySelector('.doc-tally'));
+    check('  …no record, no score, no week or month line, no avg_text', !/\d-\d-\d|7-day avg/.test(text(r.root)) && !r.root.querySelector('.doc-readout') && !r.root.querySelector('.doc-tally'));
     check('  …the sheet lists no old week days (they carry no results)', !b.querySelector('.doc-week-day') && !b.querySelector('.doc-sec-week'));
   }
 
@@ -414,16 +504,24 @@ function all(n, out = []) {
   {
     const st = mock('--doc-stale');
     const r = render(st);
-    const tl = r.root.querySelector('.doc-through');
-    check('one faint line: "watch data through {through_label}"', !!tl && text(tl) === `watch data through ${st.data.through_label}`);
-    check('  …it sits right under the header', r.root.querySelector('.doc-face').childNodes[1] === tl);
+    const foot = (x) => x.root.querySelector('.doc-foot');
+    const line = `TELEMETRY THROUGH ${st.data.through_label}`;
+    check('HV13: the footer says how far the data reaches, in the warn class', text(foot(r)) === line && has(foot(r), 'doc-foot-old') && has(foot(r), 'readout'));
+    check('  …and the old line is gone', !/watch data through/.test(text(r.root)));
     check('  …the card does not grey (no greys(), status ok)', typeof mod.greys !== 'function' && st.status === 'ok');
     const same = clone(st); same.data.day.fresh = true;
     const r2 = render(same);
-    check('  …and nothing else changes: the rows render byte-identical to fresh', text(r.root.querySelector('.doc-lines')) === text(r2.root.querySelector('.doc-lines')) &&
-      all(r.root.querySelector('.doc-lines')).map((n) => n.className).join() === all(r2.root.querySelector('.doc-lines')).map((n) => n.className).join());
-    check('  …no warn tone, no pill, no stale word anywhere but that line', !r.root.querySelector('.pill') && !/stale/.test(text(r.root)) && all(r.root).filter((n) => TONED.test(n.className || '')).length === all(r2.root).filter((n) => TONED.test(n.className || '')).length);
-    check('fresh missing (not false) adds no line', (() => { const x = clone(st); delete x.data.day.fresh; return !render(x).root.querySelector('.doc-through'); })());
+    check('fresh: the same line, not warned', text(foot(r2)) === line && !has(foot(r2), 'doc-foot-old'));
+    const but = (x) => all(x.root).filter((n) => !has(n, 'doc-foot')).map((n) => n.className).join();
+    check('  …and nothing else changes', text(r.root) === text(r2.root) && but(r) === but(r2));
+    check('fresh missing (not false) is not warned', (() => { const x = clone(st); delete x.data.day.fresh; return !has(foot(render(x)), 'doc-foot-old'); })());
+    const fuel = tilesOf('--nut-waiting').nutrition;
+    for (const [n, want] of [[0, line], [1, `${line} · 1 note waiting`], [3, `${line} · 3 notes waiting`]]) {
+      const f = clone(fuel); f.data.waiting = n;
+      check(`waiting ${n} → "${want.slice(line.length) || 'nothing added'}"`, text(foot(render(st, f))) === want);
+    }
+    const bare = clone(st); delete bare.data.through_label;
+    check('no through_label: the waiting count alone, unwarned; neither → no footer', text(foot(render(bare, fuel))) === '1 note waiting' && !has(foot(render(bare, fuel)), 'doc-foot-old') && !foot(render(bare)));
   }
 
   // -- the retired note (2026-12-10) ------------------------------------------------
@@ -449,13 +547,35 @@ function all(n, out = []) {
   // -- empty / error ---------------------------------------------------------------
   console.log('\nempty · error');
   {
-    const e = mock('--doc-empty');
-    const r = render(e);
-    check('status empty → exactly one faint line, "No watch data yet."', r.root.childNodes.length === 1 && text(r.root) === 'No watch data yet.' && has(r.root.childNodes[0], 'doc-quiet'));
-    check('  …no face, no tap target', !r.root.querySelector('.doc-face') && r.opened.length === 0);
+    const T = tilesOf('--doc-empty');
+    const err = { band: 'DAILY', status: 'error', error: 'invented: the watch file could not be parsed', data: {} };
+    for (const [name, t] of [['empty', T.doc], ['error', err], ['data null', tileOf(null)]]) {
+      const r = render(t, T.nutrition);
+      check(`watch ${name}, fuel good → the quiet line under VITALS; the fuel and its week draw`, text(blockOf(r.root, 'VITALS')) === 'VITALSNo watch data yet.'
+        && r.root.querySelectorAll('.nut-meter').length === T.nutrition.data.meters.length && !!r.root.querySelector('.nut-week') && text(r.root).includes(T.nutrition.data.month_text));
+      check('  …the readout is the FUEL half alone, with no dot', halves(r.root).length === 1 && text(halves(r.root)[0].childNodes[0]) === 'FUEL' && !r.root.querySelector('.doc-dot'));
+      const b = r.sheet();
+      check('  …and the sheet opens on the quiet line, then the fuel', text(b.childNodes[0]) === 'No watch data yet.' && !!b.querySelector('.nut-sheet'));
+    }
     check('the quiet line is faint', /\.doc-quiet\s*\{[^}]*color:\s*var\(--text-faint\)/.test(CSS));
-    const er = render({ band: 'DAILY', status: 'error', error: 'watch2026-01.csv could not be parsed (csv.Error)', data: {} });
-    check('error → the module draws nothing (the shell owns pill, line and grey)', er.root.childNodes.length === 0);
+
+    const full2 = tilesOf('--doc-steps-good');
+    for (const [name, fuel, why] of [['error', { status: 'error', error: 'invented: the ledger could not be read', data: {} }, 'invented: the ledger could not be read'], ['absent', undefined, null], ['data null', { status: 'ok', data: null }, null]]) {
+      const r = render(full2.doc, fuel);
+      const mark = r.root.querySelector('.doc-gone-mark');
+      check(`fuel ${name} → "Fuel unavailable" ⚠︎ under FUEL${why ? ', its error the tooltip' : ''}`, text(blockOf(r.root, 'FUEL')) === 'FUELFuel unavailable ⚠︎' && (mark.getAttribute('title') || null) === why);
+      check('  …the vitals and their week draw as normal; the readout is the VITALS half alone', cellsOf(r.root).length === 5 && halves(r.root).length === 1 && text(halves(r.root)[0].childNodes[0]) === 'VITALS'
+        && !!r.root.querySelector('.doc-tally-month') && !r.root.querySelector('.nut-week'));
+      check('  …and the sheet still carries every vitals section', r.sheet().querySelectorAll('.doc-sec').length === 5 && /Fuel unavailable/.test(text(r.sheet())));
+    }
+    {
+      const nd = tilesOf('--doc-no-fuel');
+      check('the no-fuel mock has no nutrition tile at all', !('nutrition' in nd));
+      const g = tilesOf('--doc-both-gone');
+      const r = render(g.doc, g.nutrition);
+      check('both gone → the rule-9 card: no face, no tap target, no throw', !r.root.querySelector('.doc-face') && r.opened.length === 0 && r.root.childNodes.length > 0);
+      check('  …and with no fuel tile at all, the same', !render(err).root.querySelector('.doc-face'));
+    }
   }
 
   // -- hostile shapes ------------------------------------------------------------------
@@ -484,18 +604,28 @@ function all(n, out = []) {
     check('a number where a label is expected vanishes (no number formatting)', !/6480|512|6,480/.test(text(r.root)));
     check('  …and that row reads "no reading", untoned', /no reading/.test(text(r.root)) && all(r.root).every((n) => !TONED.test(n.className || '')));
     const h9 = render(tileOf(shapes[9]));
-    check('a hostile score / week / month draws nothing for that part', !h9.root.querySelector('.doc-score') && !h9.root.querySelector('.doc-tally') && !h9.sheet().querySelector('.doc-sec-week') && text(h9.root.querySelector('.doc-head')) === F.day.label);
-    check('a non-string icon or sub_text draws nothing; the rows still draw', !h9.root.querySelector('.doc-icon') && !h9.root.querySelector('.doc-sub') && h9.root.querySelectorAll('.doc-line').length === F.rows.length);
+    check('a hostile score / week / month draws nothing for that part', !h9.root.querySelector('.doc-readout') && !h9.root.querySelector('.doc-tally') && !blockOf(h9.root, 'WEEK') && !h9.sheet().querySelector('.doc-sec-week') && text(h9.sheet().querySelector('.doc-head')) === F.day.label);
+    check('a non-string icon or sub_text draws nothing; the rows still draw', !h9.root.querySelector('.doc-icon') && !h9.root.querySelector('.doc-sub') && cellsOf(h9.root).length === F.rows.length);
     const h10 = render(tileOf(shapes[10]));
     const hb = h10.sheet();
     check('non-string score parts vanish; a day whose results is not an array is not drawn; non-string day parts are blank',
-      !h10.root.querySelector('.doc-score') && !h10.root.querySelector('.doc-tally') && hb.querySelectorAll('.doc-week-day').length === 1 && text(hb.querySelector('.doc-week-day')) === 'Tue 1/2⚪' && !hb.querySelector('.doc-sec-week').querySelector('.doc-sec-head'));
-    check('an array where score / month should be draws nothing', !render(tileOf(shapes[11])).root.querySelector('.doc-score') && !render(tileOf(shapes[11])).root.querySelector('.doc-tally'));
-    check('a non-string through_label adds nothing', !/watch data through/.test(text(render(tileOf({ ...clone(F), day: { ...F.day, fresh: false }, through_label: 5 })).root)));
-    check('data null with status ok → the quiet line', text(render(tileOf(null)).root) === 'No watch data yet.');
+      !h10.root.querySelector('.doc-readout') && !h10.root.querySelector('.doc-tally') && hb.querySelectorAll('.doc-week-day').length === 1 && text(hb.querySelector('.doc-week-day')) === 'Tue 1/2⚪' && !hb.querySelector('.doc-sec-week').querySelector('.doc-sec-head'));
+    check('an array where score / month should be draws nothing', !render(tileOf(shapes[11])).root.querySelector('.doc-readout') && !render(tileOf(shapes[11])).root.querySelector('.doc-tally'));
+    check('a non-string through_label adds nothing', !render(tileOf({ ...clone(F), day: { ...F.day, fresh: false }, through_label: 5 })).root.querySelector('.doc-foot'));
     const u = render(tileOf(shapes[8]));
     check('unknown keys are ignored', !/<b>x<\/b>|mystery/.test(text(u.root) + text(u.sheet())));
-    check('NaN / undefined / null / [object never printed', !/NaN|undefined|null|\[object/.test(shapes.map((d) => { const x = render(tileOf(d)); return text(x.root) + (x.root.querySelector('.doc-face') ? text(x.sheet()) : ''); }).join('')));
+    {
+      let t3 = null;
+      const good = tilesOf().nutrition;
+      for (const bad of [null, 7, 'x', [], {}, { data: 7 }, { status: 'ok', data: { today: 'x', last_day: 3, week: 7, month_text: {}, meters: 'x', waiting: 'x', days: 4 } }]) {
+        try { render(full, bad).sheet(); render(tileOf(shapes[7]), bad).sheet(); render(tileOf(shapes[10]), good).sheet(); } catch (e) { t3 = e; break; }
+      }
+      check('hostile shapes in either payload, beside each other, never throw', !t3, t3 && t3.stack);
+      let t4 = null;
+      for (const ctx of [undefined, null, {}, { snapshot: null }, { snapshot: { tiles: null } }]) { try { mod.render(new El('div'), full, ctx); } catch (e) { t4 = e; } }
+      check('a ctx with no snapshot, readout or actions never throws', !t4, t4 && t4.stack);
+    }
+    check('NaN / undefined / null / [object never printed', !/NaN|undefined|null|\[object/.test(shapes.filter((d) => d && typeof d === 'object').map((d) => { const x = render(tileOf(d)); return text(x.root) + (x.root.querySelector('.doc-face') ? text(x.sheet()) : ''); }).join('')));
   }
 
   // -- source scans --------------------------------------------------------------------
@@ -510,7 +640,7 @@ function all(n, out = []) {
   check('HG15: no comparison at all (no <, <=, >= — arrows aside)', (CODE.match(/[<>]=?(?!=)/g) || []).filter((m) => m !== '>').length === 0);
   check('HG15: one result lookup — good / warn / bad onto the three lights — and no other tone map', /const RESULT = \{ good: '🟢', warn: '🟡', bad: '🔴' \};/.test(CODE) && (CODE.match(/'(good|warn|bad)'/g) || []).length === 0 && !/\bTONE\b|PACE_RESULT|STEPS_RESULT|\bwin\b|\bloss\b|\bpush\b/.test(CODE));
   check('HG15: RESULT is read only by known() and light()', (CODE.match(/\bRESULT\b/g) || []).length === 3 && /function known\(/.test(CODE) && /function light\(/.test(CODE));
-  check('the retired marks are gone: no 7-day dot, no record, no avg_text, no 🏆 drawn by the page', !/doc-dot|doc-record|avg_text|avg_result|record|🏆/.test(CODE));
+  check('the retired marks are gone: no record, no avg_text, no 🏆 drawn by the page', !/doc-record|avg_text|avg_result|record|🏆/.test(CODE));
   check('rules 5/6 / DT13: no event post, no actions but openPanel', !/submitEvent|\/api\/event|actions\.(?!openPanel)\w+/.test(CODE));
   check('DT13: no button / input / textarea / select built', !/el\('(button|input|textarea|select)'/.test(CODE));
   check('the module reads no ctx.live / ctx.weather (no feed)', !/ctx\??\.(live|weather)/.test(CODE));
@@ -531,7 +661,9 @@ function all(n, out = []) {
     const block = CSS.slice(start, end).replace(/\/\*[\s\S]*?\*\//g, '');
     const rules = [...block.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
     const toned = rules.filter((r) => /var\(--(good|warn|bad|info)\)/.test(r.body));
-    const SCOPED = /^\.(card|panel)\[data-tile="(doc|nutrition)"\] \.doc-delta-(good|warn|bad)$/; // the nutrition tile shares these hooks (Nutrition-Tile-Spec Page rule 1)
+    const SCOPED = /^\.(card|panel)\[data-tile="doc"\] \.doc-delta-(good|warn|bad)$/;
+    const old = toned.pop();
+    check('the footer over old watch data is the one other toned rule, --warn, this card only (HV13)', old.sel === '.card[data-tile="doc"] .doc-foot-old' && old.body.trim() === 'color: var(--warn);');
     check('tone tokens only on the delta, scoped to this tile\'s card and panel (the light is an emoji)',
       toned.length === 3 && toned.every((r) => r.sel.split(',').every((s) => SCOPED.test(s.trim()))), toned.map((r) => r.sel).join(' | '));
     check('every toned rule names both the card and the panel', toned.every((r) => /\.card\[data-tile="doc"\]/.test(r.sel) && /\.panel\[data-tile="doc"\]/.test(r.sel)));
@@ -544,7 +676,7 @@ function all(n, out = []) {
     check('no colour literals in the block', !/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(block));
     check('no rule outside the block styles a doc- class', ![...(CSS.slice(0, start) + CSS.slice(end + 10)).matchAll(/([^{}]+)\{/g)].some((m) => /\.doc-/.test(m[1])));
     check("the row is Site Pulse's grid: light · label · value · two right cells", /\.doc-line\s*\{[^}]*grid-template-columns:\s*16px minmax\(0, 1fr\) auto/.test(block));
-    check('no retired rule survives (dot, record, avg, week-record)', !/\.doc-(dot|record|avg|week-record)\b/.test(block));
+    check('no retired rule survives (through, record, avg, week-record)', !/\.doc-(through|record|avg|week-record)\b/.test(block));
     check("the value is Site Pulse's big-value style (22px / 650 / tabular)", /\.doc-value\s*\{[^}]*font-size:\s*22px;[^}]*font-weight:\s*650;[^}]*tabular-nums/.test(block));
   }
 

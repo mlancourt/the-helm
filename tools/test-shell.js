@@ -368,7 +368,7 @@ console.log('\nsubhead never contains me.name');
   // system fallback, so a corrupt blob leaves the title readable.
   check(
     "the Calendar, Architect, Hunter and Comms titles are set in 'Helm Console' with a sans-serif fallback",
-    /\.card\[data-tile="calendar"\] \.card-title,\s*\.card\[data-tile="captains_log"\] \.card-title,\s*\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Console',[^;]*sans-serif/.test(CSS)
+    /\.card\[data-tile="calendar"\] \.card-title,\s*\.card\[data-tile="captains_log"\] \.card-title,\s*\.card\[data-tile="doc"\] \.card-title,\s*\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Console',[^;]*sans-serif/.test(CSS)
   );
   check("the readout is the console face over a mono fallback", /\.readout\s*\{[^}]*font:[^;]*'Helm Console',[^;]*monospace/.test(CSS));
   // One weight and no tabular figures: the per-second clock and Comms' silent sentence keep the mono stack,
@@ -412,7 +412,7 @@ console.log('\nsubhead never contains me.name');
     const REG = read('docs', 'tiles', '_registry.js');
 
     const ORDER = [
-      'hunter', 'yeoman', 'calendar', 'captains_log', 'doc', 'nutrition', 'dinner', 'weather', 'newsstand',
+      'hunter', 'yeoman', 'calendar', 'captains_log', 'doc', 'dinner', 'weather', 'newsstand',
       'entertainment', 'today_games', 'bets_live', 'bets_ledger',
       'cards', 'purser_due', 'wss_tape', 'wss_traffic', 'wss_ap', 'wss_invoices', 'wss_gm', 'ship_status',
     ];
@@ -438,13 +438,14 @@ console.log('\nsubhead never contains me.name');
     // 📌 Open Items (2026-12-04, OI1) was the ninth, at 26; the Architect's
     // card draws it since 2026-12-26 (Architect-Tile-Spec AT1), and 26 is empty.
     // 🥗 Nutrition (2026-12-09, Nutrition-Tile-Spec Page rule 5) is
-    // the tenth, at 28 directly after Health (27) and before dinner (30).
+    // was the tenth, at 28; Health draws it since 2026-12-27
+    // (Health-Vitals-Spec HV1), and 28 is empty.
     // Hunter (2026-12-21, Hunter-Messages-Spec Part 3) is the eleventh, at 7
     // straight after Comms (5, an insert) and before Calendar (10). The two
     // swapped on 2026-12-26 (Hunter-Station-Spec HS1): Hunter 5, Comms 7.
     // Reminders (20) and Lake Country (70) left the board on 2026-12-26: the
     // calendar draws them (Calendar-Agenda-Spec CA1). Their tens stay empty.
-    const INSERTS = { hunter: 5, yeoman: 7, captains_log: 25, doc: 27, nutrition: 28, wss_traffic: 132, wss_ap: 134, wss_invoices: 135, wss_gm: 136 };
+    const INSERTS = { hunter: 5, yeoman: 7, captains_log: 25, doc: 27, wss_traffic: 132, wss_ap: 134, wss_invoices: 135, wss_gm: 136 };
     const anchored = (id) => REGISTRY[id].position % 10 === 0 || id in INSERTS;
 
     // -- the registry ------------------------------------------------------
@@ -639,14 +640,15 @@ console.log('\nsubhead never contains me.name');
 
     {
       // CA1: reminders and local_events are data the calendar draws, and AT1:
-      // open_items is data the Architect's card draws. No card of
+      // open_items is data the Architect's card draws, HV1: nutrition is
+      // data the Health card draws. No card of
       // any kind — not a generic one, not a grey "missing" one — in any snapshot.
-      const DATA_ONLY = ['reminders', 'local_events', 'open_items'];
+      const DATA_ONLY = ['reminders', 'local_events', 'open_items', 'nutrition'];
       const idsOn = () => boardEl.querySelectorAll('.grid')[0].childNodes.map((c) => c.getAttribute('data-tile'));
       const full = fullSnapshot();
       const without = (...ids) => ({ ...full, tiles: Object.fromEntries(Object.entries(full.tiles).filter(([id]) => !ids.includes(id))) });
-      check('CA1, AT1: the registry marks exactly the three', Object.keys(REGISTRY).filter((id) => REGISTRY[id].dataOnly).sort().join() === 'local_events,open_items,reminders');
-      for (const [name, snap] of [['all present', full], ['reminders missing', without('reminders')], ['local_events missing', without('local_events')], ['open_items missing', without('open_items')], ['all missing', without(...DATA_ONLY)], ['an older snapshot', thin]]) {
+      check('CA1, AT1, HV1: the registry marks exactly the four', Object.keys(REGISTRY).filter((id) => REGISTRY[id].dataOnly).sort().join() === 'local_events,nutrition,open_items,reminders');
+      for (const [name, snap] of [['all present', full], ['reminders missing', without('reminders')], ['local_events missing', without('local_events')], ['open_items missing', without('open_items')], ['nutrition missing', without('nutrition')], ['all missing', without(...DATA_ONLY)], ['an older snapshot', thin]]) {
         shellState.snapshot = snap;
         renderAll();
         check(`CA1: ${name} — no card for any, the rest in order`, idsOn().join(' ') === ORDER.join(' '), idsOn().join(' '));

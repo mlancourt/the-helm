@@ -992,6 +992,18 @@ function docSnapshot(kind) {
   return snap;
 }
 
+/** The merged card's own faces (Health-Vitals-Spec HV9, HV15): no steps row but its pace line · nutrition not in the snapshot · neither lane readable. */
+function vitalsSnapshot(kind) {
+  const snap = docSnapshot('steps-good');
+  if (kind === 'no-steps-row') snap.tiles.doc.data.rows = snap.tiles.doc.data.rows.filter((r) => r.id !== 'steps');
+  if (kind === 'no-fuel') delete snap.tiles.nutrition;
+  if (kind === 'both-gone') {
+    snap.tiles.doc = { ...tile('DAILY', null, 'error'), error: 'doc: the watch file could not be read' };
+    snap.tiles.nutrition = nutritionSnapshot('error').tiles.nutrition;
+  }
+  return snap;
+}
+
 /**
  * 📈 WSS (WSS-GM-Tile-Spec K1–K14) — the shape the engine's `wss_gm()`
  * publishes off the vault's kpi.json. EVERY figure, name and note below is
@@ -3752,6 +3764,10 @@ const MODES = [
   ['--doc-steps-onpace', () => docSnapshot('steps-onpace')],
   ['--doc-steps-null', () => docSnapshot('steps-null')],
   ['--doc-steps-only', () => docSnapshot('steps-only')],
+  // The merged card (Health-Vitals-Spec). Its full day is --doc-steps-good; the fuel's own faces are the --nut- ones.
+  ['--doc-no-steps-row', () => vitalsSnapshot('no-steps-row')],
+  ['--doc-no-fuel', () => vitalsSnapshot('no-fuel')],
+  ['--doc-both-gone', () => vitalsSnapshot('both-gone')],
   // 📈 WSS's other faces (K13, Page rules). The default snapshot carries a plan year mid-quarter with a note.
   ['--gm-noplan', () => wssGmSnapshot('noplan')],
   ['--gm-nullrow', () => wssGmSnapshot('nullrow')],

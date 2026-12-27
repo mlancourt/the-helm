@@ -42,7 +42,7 @@
    Inlined for the same reason as the wordmark face; 8.1 KB raw. It carries
    printable ASCII and · › ‘ ’ ° – — … × • so a label never falls through to
    another face mid-word. It has one weight and no tabular figures, so it is
-   for the chrome of the four bracketed cards — their titles and `.readout`
+   for the chrome of the five bracketed cards — their titles and `.readout`
    labels — and never for a sentence or a clock that ticks by the second (the
    calendar's next-up line moves once a minute, which is fine). */
 @font-face {
@@ -87,6 +87,10 @@
   /* The Architect's lamp (AT3) — hot purple. That card and its sheet only:
      every use sits under [data-tile="captains_log"] (test-architect scans it). */
   --architect: #bf5af2;
+  /* Health's lamp (HV3) — hot pink, leaning magenta to stay clear of --bad.
+     Its brackets and its title, nothing else: never a value, bar, light or
+     delta (test-doc scans it). */
+  --vitals: #ff2e97;
   --good: #30d158;
   --warn: #ffd60a;
   --bad: #ff453a;
@@ -126,7 +130,7 @@
    half pixel. One size is off it by ruling: the weather tile's temperature,
    60 (WF11). Set by eye and off the scale on purpose: glyph sizes (emoji,
    dots, the × and ↻), text inside an SVG, and the display-face titles
-   (the wordmark; Hunter, Comms, Calendar and Architect). Control sizes, not type (HS15): Hunter's
+   (the wordmark; Hunter, Comms, Calendar, Architect and Health). Control sizes, not type (HS15): Hunter's
    56px transmit button and the 12px frame brackets. Bars and tracks 2–3px tall keep literal radii — that
    is geometry, not a corner. */
 
@@ -340,13 +344,15 @@ button:active:not(:disabled) { opacity: 0.6; }
 }
 
 /* The two stations: Comms (WT14/WT15) and Hunter (HS2–HS4), the Calendar
-   (CA2/CA3), whose lamp is plain --text, and the Architect (AT2–AT4). Every other card wears the accent in
+   (CA2/CA3), whose lamp is plain --text, the Architect (AT2–AT4) and Health
+   (HV2–HV4). Every other card wears the accent in
    the system face; these wear their own lamp, the console face and a
    bracketed frame. `--lamp` is whichever one the card carries. */
 .card[data-tile="hunter"] { --lamp: var(--hunter); }
 .card[data-tile="calendar"] { --lamp: var(--text); }
 .card[data-tile="captains_log"],
 .panel[data-tile="captains_log"] { --lamp: var(--architect); }
+.card[data-tile="doc"] { --lamp: var(--vitals); }
 .card[data-tile="yeoman"] { --lamp: var(--wren); background: color-mix(in srgb, var(--wren) 6%, var(--bg-raise)); }
 
 /* The frame (HS3, HS14): a plain line, and brackets on its corners — one
@@ -355,10 +361,12 @@ button:active:not(:disabled) { opacity: 0.6; }
    The corner steps in to --r-sm so a 12px arm has a straight run past it. */
 .card[data-tile="calendar"],
 .card[data-tile="captains_log"],
+.card[data-tile="doc"],
 .card[data-tile="hunter"],
 .card[data-tile="yeoman"] { position: relative; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .card[data-tile="calendar"]::before,
 .card[data-tile="captains_log"]::before,
+.card[data-tile="doc"]::before,
 .card[data-tile="hunter"]::before,
 .card[data-tile="yeoman"]::before {
   content: '';
@@ -388,6 +396,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 .card[data-tile="calendar"] .card-title,
 .card[data-tile="captains_log"] .card-title,
+.card[data-tile="doc"] .card-title,
 .card[data-tile="hunter"] .card-title,
 .card[data-tile="yeoman"] .card-title {
   /* 'Helm Console' (Audiowide); a wide face, so it is set smaller and tighter than the wordmark was */
@@ -3100,21 +3109,49 @@ button:active:not(:disabled) { opacity: 0.6; }
 
 /* ------------------------------------------------------------ doc ("Health")
 
-   Five watch stats, each graded against a set number or his own month
-   (Health-Tile-Grades-Spec HG1–HG15), the day score with its medal, the week
-   and month tallies, and the two pace lines above the rows
-   (Health-Pace-Gauge-Spec, Steps-Pace-Line-Spec): a line's label in the
-   row-label style, its text in the delta style and toned through the delta's
-   own hooks. Row: light · icon + label · value · delta · ⭐. The light is an
-   emoji, so it needs no colour; the tone tokens appear ONLY on the delta
-   text, scoped to this tile's card and its sheet; the value is always the
-   text colour (HG15). A row with no reading is faint and wears nothing
-   (HG13). test-doc scans this block. */
+   The vitals report (Health-Vitals-Spec HV1–HV19): the readout, then VITALS,
+   FUEL and WEEK, each a readout label over a hairline. A watch stat is a cell
+   on the raised surface — steps full width with its pace line inside, the
+   rest two across, an odd one out spanning both. The sheet keeps the list:
+   light · icon + label · value · delta · ⭐. The light is an emoji, so it
+   needs no colour; the tone tokens appear ONLY on the delta and pace text,
+   through the hooks at the end of this block, and on the footer when the
+   watch data is old. The value is always the text colour (HG15); a row with
+   no reading is faint and wears nothing (HG13). The lamp is not in this block
+   at all (HV3). test-doc scans it. */
 
-.doc-face { display: flex; flex-direction: column; gap: 8px; }
+.doc-face { display: flex; flex-direction: column; gap: 20px; }
 .doc-tappable { cursor: pointer; }
 .doc-tappable:focus-visible { outline: 1px solid var(--brass); outline-offset: 3px; border-radius: var(--r-sm); }
 .doc-quiet { margin: 4px 0; font-size: 13px; color: var(--text-faint); }
+
+/* Its own row under the title (HV5). The dot hangs in the gap before the
+   second half, so when that half drops to its own line the dot falls outside
+   the row's edge and is clipped with it. */
+.doc-readout { display: flex; flex-wrap: wrap; gap: 4px 20px; overflow: hidden; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.doc-half { position: relative; display: flex; flex-wrap: wrap; column-gap: 6px; }
+.doc-dot { position: absolute; left: -12px; }
+.doc-said { color: var(--text); }
+
+.doc-block { display: flex; flex-direction: column; gap: 6px; }
+.doc-block-head { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 2px; padding-bottom: 5px; border-bottom: 1px solid var(--line); font-weight: 400; }
+
+.doc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.doc-grid .doc-cell:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.doc-cell { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 10px 8px; border-radius: var(--r-md); background: var(--bg-sink); }
+.doc-cell-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.doc-cell-name { display: flex; align-items: center; gap: 5px; min-width: 0; letter-spacing: 0; }
+.doc-cell-name .doc-label { font-size: inherit; color: inherit; white-space: normal; }
+.doc-cell-figure { display: flex; align-items: baseline; gap: 6px; }
+.doc-cell-small { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 4px; }
+.doc-cell-small .doc-delta { font-size: 12px; }
+.doc-cell .doc-pace-label::after { content: none; }
+.doc-cell .doc-pace-text { margin-left: auto; }
+
+.doc-foot-waiting { white-space: nowrap; }
+.doc-gone-mark { color: var(--text-dim); cursor: help; }
+.doc-fuel-sheet { margin-top: 24px; }
+.doc-fuel-sheet .doc-block-head { margin-bottom: 12px; }
 
 .doc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
 .doc-day { font-size: 13px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -3122,7 +3159,6 @@ button:active:not(:disabled) { opacity: 0.6; }
 .doc-medal { font-size: 16px; line-height: 1; }
 .doc-score-text { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--text); }
 .doc-score-title { font-size: 13px; font-weight: 650; color: var(--text); }
-.doc-through { margin: -4px 0 0; font-size: 11px; color: var(--text-faint); }
 
 .doc-pace { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; min-width: 0; }
 .doc-pace-label { font-size: 13px; color: var(--text-dim); }
@@ -3166,8 +3202,6 @@ button:active:not(:disabled) { opacity: 0.6; }
 }
 
 .doc-tally { margin: 0; font-size: 12px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
-.doc-tally + .doc-tally { margin-top: -6px; }
-
 
 .doc-sec { margin-bottom: 16px; }
 .doc-sec-head { margin: 0 0 4px; font-size: 13px; font-weight: 650; color: var(--text-dim); font-variant-numeric: tabular-nums; }
@@ -3187,67 +3221,57 @@ button:active:not(:disabled) { opacity: 0.6; }
 .doc-week-score { color: var(--text); text-align: right; }
 .doc-week-medal { text-align: center; line-height: 1; }
 
-/* The tone hooks — the delta (and the pace text, which wears its class), and nowhere else.
-   🥗 Nutrition draws its Calories Pace line and its days' grades
-   through the same hooks (Nutrition-Tile-Spec, Page rule 1), so its card and
-   sheet are named here too — one colour rule for both of the health desk's tiles. */
-.card[data-tile="nutrition"] .doc-delta-good,
-.panel[data-tile="nutrition"] .doc-delta-good,
+/* The tone hooks — the delta (and the pace text and the food days' grades,
+   which wear its class), the footer over old watch data (HV13), and nowhere else. */
 .card[data-tile="doc"] .doc-delta-good,
 .panel[data-tile="doc"] .doc-delta-good { color: var(--good); }
-.card[data-tile="nutrition"] .doc-delta-warn,
-.panel[data-tile="nutrition"] .doc-delta-warn,
 .card[data-tile="doc"] .doc-delta-warn,
 .panel[data-tile="doc"] .doc-delta-warn { color: var(--warn); }
-.card[data-tile="nutrition"] .doc-delta-bad,
-.panel[data-tile="nutrition"] .doc-delta-bad,
 .card[data-tile="doc"] .doc-delta-bad,
 .panel[data-tile="doc"] .doc-delta-bad { color: var(--bad); }
+.card[data-tile="doc"] .doc-foot-old { color: var(--warn); }
 /* ------------------------------------------------------------ /doc */
 
-/* ------------------------------------------------------------ nutrition ("🥗 Nutrition")
+/* ------------------------------------------------------------ nutrition (the fuel on the Health card)
 
    Today against the food targets and the weekly calorie bank
-   (Nutrition-Tile-Spec N1–N20, Nutrition-Tile-Bars-Spec NB1–NB13). Face:
-   yesterday's result (the doc tile's top line), three meters — each a row in
-   the doc tile's row grid with the Ship Status bar under it, its fill toned
-   by that bar's own classes, a plain fill when the engine sent no tone — the
-   week's tally and strips, the month's trophies and a faint waiting count.
-   Sheet: today's items (`~` on a rough one), the seven days, the last note.
+   (Nutrition-Tile-Spec N1–N20, Nutrition-Tile-Bars-Spec NB1–NB13), drawn on
+   the Health card and its sheet since v1.71.0, so every rule sits under that
+   tile. Face: the meters — each a row in the doc tile's row grid with the Ship
+   Status bar under it, its fill toned by that bar's own classes, a plain fill
+   when the engine sent no tone — and the week's tally and strips. Sheet:
+   today's items (`~` on a rough one), the seven days, the last note.
    No tone token appears in this block: every colour is the doc block's or
    the Ship Status meter's. test-nutrition scans this block. */
 
-.nut-face { display: flex; flex-direction: column; gap: 8px; }
-.nut-tappable { cursor: pointer; }
-.nut-tappable:focus-visible { outline: 1px solid var(--brass); outline-offset: 3px; border-radius: var(--r-sm); }
-.nut-quiet { margin: 4px 0; font-size: 13px; color: var(--text-faint); }
+[data-tile="doc"] .nut-quiet { margin: 4px 0; font-size: 13px; color: var(--text-faint); }
 
-.nut-meters { display: flex; flex-direction: column; gap: 10px; }
-.nut-meter-row { grid-template-columns: 16px minmax(0, 1fr) auto auto; min-height: 0; margin-bottom: 5px; border-bottom: 0; }
-.nut-meter-side { white-space: nowrap; }
-.nut-fill-plain { background: var(--text-dim); }
-.nut-week { display: flex; flex-direction: column; gap: 3px; }
-.nut-strip { display: flex; align-items: center; gap: 6px; font-size: 11px; line-height: 1; }
-.nut-strip-icon { flex: 0 0 16px; text-align: center; font-size: 13px; }
-.nut-strip-lights { white-space: nowrap; overflow: hidden; }
-.nut-waiting { font-size: 12px; color: var(--text-faint); }
+[data-tile="doc"] .nut-meters { display: flex; flex-direction: column; gap: 10px; }
+[data-tile="doc"] .nut-meter-row { grid-template-columns: 16px minmax(0, 1fr) auto auto; min-height: 0; margin-bottom: 5px; border-bottom: 0; }
+[data-tile="doc"] .nut-meter-side { white-space: nowrap; }
+[data-tile="doc"] .nut-fill-plain { background: var(--text-dim); }
+[data-tile="doc"] .nut-week { display: flex; flex-direction: column; gap: 3px; }
+[data-tile="doc"] .nut-strip { display: flex; align-items: center; gap: 6px; font-size: 11px; line-height: 1.4; }
+[data-tile="doc"] .nut-strip-icon { flex: 0 0 16px; text-align: center; font-size: 13px; }
+[data-tile="doc"] .nut-strip-lights { white-space: nowrap; }
 
-.nut-sec { display: flex; flex-direction: column; gap: 2px; margin-bottom: 16px; }
-.nut-sec-head { margin: 0 0 4px; font-size: 13px; font-weight: 650; color: var(--text-dim); }
-.nut-item { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
-.nut-item:last-child { border-bottom: 0; }
-.nut-rough { flex: 0 0 10px; color: var(--text-faint); }
-.nut-item-text { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; column-gap: 6px; overflow-wrap: anywhere; }
-.nut-meal { font-size: 12px; color: var(--text-dim); }
-.nut-item-name { color: var(--text); }
-.nut-amount { font-size: 12px; color: var(--text-faint); }
-.nut-figs { font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.nut-day { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; font-size: 14px; }
-.nut-day-label { flex: 1 1 0; min-width: 0; color: var(--text); }
-.nut-day-blank .nut-day-label { color: var(--text-faint); }
-.nut-day-kcal, .nut-day-protein { white-space: nowrap; }
-.nut-day-medal { line-height: 1; }
-.nut-faint { margin: 4px 0 0; font-size: 12px; color: var(--text-faint); overflow-wrap: anywhere; }
+[data-tile="doc"] .nut-sec { display: flex; flex-direction: column; gap: 2px; margin-bottom: 16px; }
+[data-tile="doc"] .nut-sec-head { margin: 0 0 4px; font-size: 13px; font-weight: 650; color: var(--text-dim); }
+[data-tile="doc"] .nut-item { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
+[data-tile="doc"] .nut-item:last-child { border-bottom: 0; }
+[data-tile="doc"] .nut-rough { flex: 0 0 10px; color: var(--text-faint); }
+[data-tile="doc"] .nut-item-text { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; column-gap: 6px; overflow-wrap: anywhere; }
+[data-tile="doc"] .nut-meal { font-size: 12px; color: var(--text-dim); }
+[data-tile="doc"] .nut-item-name { color: var(--text); }
+[data-tile="doc"] .nut-amount { font-size: 12px; color: var(--text-faint); }
+[data-tile="doc"] .nut-figs { font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-tile="doc"] .nut-day { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; font-size: 14px; }
+[data-tile="doc"] .nut-day-label { flex: 1 1 0; min-width: 0; color: var(--text); }
+[data-tile="doc"] .nut-day-blank .nut-day-label { color: var(--text-faint); }
+[data-tile="doc"] .nut-day-kcal,
+[data-tile="doc"] .nut-day-protein { white-space: nowrap; }
+[data-tile="doc"] .nut-day-medal { line-height: 1; }
+[data-tile="doc"] .nut-faint { margin: 4px 0 0; font-size: 12px; color: var(--text-faint); overflow-wrap: anywhere; }
 /* ------------------------------------------------------------ /nutrition */
 
 /* ------------------------------------------------------------ wss_gm ("📈 WSS")

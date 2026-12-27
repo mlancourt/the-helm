@@ -53,15 +53,10 @@ export const REGISTRY = {
   // other number — which is what the tens were for (ruling, 2026-09-20).
   captains_log: { band: 'DAILY', position: 25, module: './tiles/captains_log.js', title: 'Architect' },
   open_items: { band: 'DAILY', dataOnly: true },
-  // Health (Doc-Tile-Spec; the health desk's tile, titled Health since
-  // v1.59.1, id still `doc`): the watch's day against the day before and the
-  // weight-loss pace line, after the morning brief and before dinner. 27,
-  // nothing moved.
+  // Health (Health-Vitals-Spec HV1; id still `doc`): the watch's vitals, and
+  // the fuel it draws as well, after the morning brief and before dinner.
   doc: { band: 'DAILY', position: 27, module: './tiles/doc.js', title: 'Health' },
-  // 🥗 Nutrition (Nutrition-Tile-Spec N1–N20): today against the
-  // food targets and the weekly calorie bank, beside Health. 28,
-  // nothing moved.
-  nutrition: { band: 'DAILY', position: 28, module: './tiles/nutrition.js', title: '🥗 Nutrition' },
+  nutrition: { band: 'DAILY', dataOnly: true },
   dinner: { band: 'DAILY', position: 30, module: './tiles/dinner.js', title: 'Dinner' },
   weather: { band: 'LIVE', position: 40, module: './tiles/weather.js', title: 'Weather', feed: 'weather' },
   newsstand: { band: 'HOURLY', position: 50, module: './tiles/newsstand.js', title: '📰 Newsstand' },
