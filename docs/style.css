@@ -103,7 +103,7 @@
   /* Money's lamp (MS1): mint, clear of --wren and --good; brackets and titles only (test-shell scans it). */
   --mint: #00f5a0;
   /* WSS's lamp (WH2): the brand red brightened for black; brackets, titles and the card's links only (test-wss-gm scans it). */
-  --wss: #e0303a;
+  --wss: #cc2630;
   --good: #30d158;
   --warn: #ffd60a;
   --bad: #ff453a;

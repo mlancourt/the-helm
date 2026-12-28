@@ -456,7 +456,7 @@ console.log('\nsubhead never contains me.name');
   {
     const rules = [...CSS.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim().split(/,\s*/), body: m[2].trim() }));
     const uses = rules.filter((r) => /--wss\b/.test(r.body));
-    check('WH2: --wss is #e0303a, read only by this card and its panel', uses.length === 2 && uses[0].sel.join() === ':root' && /--wss: #e0303a;/.test(uses[0].body)
+    check('WH2: --wss is #cc2630, read only by this card and its panel', uses.length === 2 && uses[0].sel.join() === ':root' && /--wss: #cc2630;/.test(uses[0].body)
       && uses[1].sel.join() === '.card[data-tile="wss_gm"],.panel[data-tile="wss_gm"]' && uses[1].body === '--lamp: var(--wss);');
     const lamps = rules.filter((r) => /var\(--lamp\)/.test(r.body)).flatMap((r) => r.sel).filter((s) => /"wss_gm"|\.wss-|\.gm-|\.inv-|\.ap-|\.pulse-|\.tape-|\.stat/.test(s));
     check('WH2, WH11: the lamp is on the brackets, the titles and the links alone', lamps.join() === '.card[data-tile="wss_gm"]::before,.panel[data-tile="wss_gm"] .panel-title,.card[data-tile="wss_gm"] .card-title,.wss-link', lamps.join());
