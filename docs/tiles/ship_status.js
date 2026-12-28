@@ -245,17 +245,17 @@ function chipButton(p, notOk, line) {
 const JOBS_SHOWN = 5;
 
 /**
- * The process table (SF7): every job that is not good first, in payload order,
- * then the good ones. Only good ones ever fold. A tap opens one job's detail
+ * The process table (SF7): a failed job first, then a stale one, each in payload
+ * order, then the rest. Trouble never folds; a good or an idle job can. A tap opens one job's detail
  * under its own row, one at a time.
  */
 function hullCrew(crew, section) {
   const table = el('div', { cls: 'hull-procs' }, [
     el('div', { cls: 'hull-proc hull-proc-head' }, ['', 'job', 'every', 'state'].map((text) => el('span', { text }))),
   ]);
-  const good = crew.filter((c) => c.tone === 'good');
-  const rows = [...crew.filter((c) => c.tone !== 'good'), ...good];
-  const shown = Math.max(JOBS_SHOWN, rows.length - good.length);
+  const trouble = [...crew.filter((c) => c.tone === 'bad'), ...crew.filter((c) => c.tone === 'warn')];
+  const rows = [...trouble, ...crew.filter((c) => c.tone !== 'bad' && c.tone !== 'warn')];
+  const shown = Math.max(JOBS_SHOWN, trouble.length);
   let open = null;
 
   rows.forEach((c, i) => {

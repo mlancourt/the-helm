@@ -298,6 +298,8 @@ CORS: allow `https://helm.lannyai.com` (the page, v1.30.0), `https://mlancourt.g
 
 **v1.79.0 (2026-12-27) — Ship Status is a bracketed data feed (`ship_status`, SF1–SF11, helm-v127).** Vault spec `Ship-Status-Feed-Spec.md`. Ship Status is the twelfth bracketed card, in steel (`--steel`), and its face is redrawn as a terminal feed: a verdict line, engine rows with drawn leaders and bracketed values, sixteen-cell bars, the mini's jobs as a table with the ones that are not good on top, a log of the five newest runs, the vitals and a blinking cursor. Every figure, tone, threshold and tap stays. Gone: the lamp grid and its running pulse, and the seconds on a job's row, now in its detail and the log. The Ask cap and the plan meters no longer share the nutrition tile's track. `Helm Console` already had every glyph, so neither font changed. Page only: no engine, payload, Worker, `agent/`, origin or fetch change.
 
+**v1.79.1 (2026-12-27) — a failed job leads the process table (`ship_status`, helm-v128).** SF7 as built put every job that was not good first in payload order, so an idle job could sit above a failed one and idle jobs never folded. Now: failed jobs, then stale ones, each in payload order, then the rest; only failed and stale jobs are held on the face, and a good or an idle job can fold. Three lines in `hullCrew` and four assertions in `tools/test-hull.js`.
+
 Every tile supports **the `?` button / right-click → "Explain"** → opens `ask` with `tile_id` + that tile's `data` pinned.
 
 ## agent/ — the brain (Phase 2, vault spec `Brain-Service-Spec.md`, A1–A10)

@@ -6,7 +6,7 @@
  *
  * Ship-Status-Feed-Spec SF1–SF11 over the hull's older rulings:
  *
- *   SF7 jobs that are not good lead, in payload order, and never fold.
+ *   SF7 failed then stale jobs lead and never fold; good and idle jobs follow and can.
  *   H5  tone is the engine's. The page maps `tone` to a class and weighs no
  *       number: not percent_free, not last_secs, not load, not an age.
  *   H8  the one exception — the heartbeat lamp is the age of
@@ -85,10 +85,10 @@ const job = (id, over = {}) => ({
   check('SF3: every section head is a readout', root.querySelectorAll('.ship-head').every((h) => has(h, 'readout')));
   check('SF4: the host and uptime sit in the head', textOf(readout) === 'mock-mini · up 6h 54m', textOf(readout));
   check('  and the uptime is not said twice', !/uptime/i.test(textOf(root)));
-  check('SF7: not-good jobs lead in payload order, then the good ones', names(root).join('|') === 'purser|helm-tunnel|vault-sweep|helm-engine|wss-fleet|newsstand|bookie', names(root).join('|'));
+  check('SF7: trouble leads (failed, then stale), then the rest in payload order', names(root).join('|') === 'purser|helm-engine|wss-fleet|newsstand|bookie|helm-tunnel|vault-sweep', names(root).join('|'));
   check('a stale job is warn, dot and word', !!jobs(root)[0].querySelector('.hull-dot-warn') && textOf(jobs(root)[0].querySelector('.hull-tone-warn')) === 'stale');
-  check('an idle job is neutral and says so', textOf(jobs(root)[1].querySelector('.hull-tone-neutral')) === 'idle');
-  check('a row carries its cadence as sent', texts(jobs(root)[4], 'hull-job-every')[0] === '13×/day 07:05–19:05');
+  check('an idle job is neutral and says so', textOf(jobs(root)[names(root).indexOf('helm-tunnel')].querySelector('.hull-tone-neutral')) === 'idle');
+  check('a row carries its cadence as sent', texts(jobs(root)[names(root).indexOf('wss-fleet')], 'hull-job-every')[0] === '13×/day 07:05–19:05');
   check('vitals in payload order, less the uptime', texts(root, 'hull-cell-label').join('|') === fixture.hull.vitals.slice(1).map((v) => v.label).join('|'));
   check('hull never lands in the extras row', !/Also reported/.test(textOf(root)));
   check('no "null", "undefined" or "Invalid Date" anywhere', !/\bnull\b|undefined|Invalid Date|NaN/.test(textOf(root)));
@@ -152,7 +152,7 @@ const job = (id, over = {}) => ({
   const table = (r) => r.querySelector('.hull-procs');
   const folded = (r) => jobs(r).filter((j) => has(j, 'hull-fold'));
   check('twelve good jobs: five shown, seven folded', jobs(clean).length === 12 && folded(clean).length === 7 && textOf(clean.querySelector('.hull-more')) === '+7 more ›');
-  check('trouble: the stale and the failed lead', names(trouble).slice(0, 3).join() === 'engine-room-telemetry-relay,jib-trim,anchor-watch' && folded(trouble).length === 7);
+  check('trouble: the failed job leads, then the stale one, then the rest', names(trouble).slice(0, 3).join() === 'jib-trim,engine-room-telemetry-relay,anchor-watch' && folded(trouble).length === 7, names(trouble).slice(0, 4).join() + ' folded ' + folded(trouble).length);
   const more = clean.querySelector('.hull-more');
   check('the fold is closed by the stylesheet', /\.hull-procs:not\(\.hull-procs-open\) \.hull-fold \{ display: none; \}/.test(BARE) && !has(table(clean), 'hull-procs-open'));
   tap(more);
@@ -160,7 +160,7 @@ const job = (id, over = {}) => ({
   tap(more);
   check('  and closes it', !has(table(clean), 'hull-procs-open') && textOf(more) === '+7 more ›');
   const seven = hullTile({ state: 'ok', crew: [job('ok-1'), ...[1, 2, 3, 4, 5, 6].map((n) => job(`bad-${n}`, { state: 'failed', tone: 'bad' })), job('odd', { tone: 'purple' })] });
-  check('a job that is not good is never folded, however many', folded(seven).length === 1 && names(seven)[7] === 'ok-1' && textOf(seven.querySelector('.hull-more')) === '+1 more ›');
+  check('a failed or stale job is never folded, however many; the rest can be', folded(seven).length === 2 && names(seven)[6] === 'ok-1' && names(seven)[7] === 'odd' && textOf(seven.querySelector('.hull-more')) === '+2 more ›');
   check('five or fewer: no fold', countOf(hullTile({ state: 'ok', crew: [job('a'), job('b')] }), 'hull-more') === 0);
   check('a job with no id goes by its label; an id keeps any other prefix', names(hullTile({ state: 'ok', crew: [job('x', { id: null, label: 'Spare pump' }), job('y', { id: 'org.other.pump' })] })).join() === 'Spare pump,org.other.pump');
 
