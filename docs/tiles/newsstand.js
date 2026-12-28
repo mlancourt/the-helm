@@ -190,6 +190,9 @@ function markSeen(posts) {
 
 const unseen = (p) => !!seen && p.at !== null && !seen.has(p.key);
 
+/** Latest as it is read (DL18): what this device has not seen first, each half in the feed's own order. */
+const unreadFirst = (posts) => [...posts.filter(unseen), ...posts.filter((p) => !unseen(p))];
+
 /** DL12, or '' when this device keeps no marks. */
 function headText() {
   if (!seen) return '';
@@ -421,7 +424,7 @@ function openFeed(ctx, m, start) {
         return;
       }
       if (now === 'latest' && m.newsGone) list.appendChild(quiet('News feed unavailable', m.error));
-      const posts = now === 'priority' ? topPosts() : m.latest.filter((p) => !filter || p.tag === filter);
+      const posts = now === 'priority' ? topPosts() : unreadFirst(m.latest.filter((p) => !filter || p.tag === filter));
       rows = posts.map((p) => {
         const row = postRow(p, () => toggle(row), now === 'latest' ? setFilter : null);
         row.slot = el('div');
@@ -436,11 +439,9 @@ function openFeed(ctx, m, start) {
       clear(foot);
       const now = activeTab();
       if (now === 'priority' && top) {
-        const bits = [top.ranked_at ? `ranked ${ago(top.ranked_at)}` : '', modelLabel(top.model)].filter(Boolean);
+        // DL19: opening the tab is the refresh; the footer says so while the Worker works.
+        const bits = asking ? ['RANKING…'] : [top.ranked_at ? `ranked ${ago(top.ranked_at)}` : '', modelLabel(top.model)].filter(Boolean);
         foot.appendChild(el('span', { cls: 'dl-note dl-ranked', text: bits.join(' · ') }));
-        const again = button('readout dl-ctl dl-again', '↻', () => ask({ force: true }), { 'aria-label': 'Re-rank now' });
-        again.disabled = asking;
-        foot.appendChild(again);
       }
       if (now !== 'screen' && seen) {
         foot.appendChild(button('readout dl-ctl dl-all', 'MARK ALL SEEN', () => see([...m.latest, ...topPosts()])));
@@ -559,7 +560,7 @@ export function render(root, tile, ctx) {
     const now = activeTab();
     if (now === 'screen' && !m.screen) face.appendChild(quiet('Screen and audio unavailable', m.screenError));
     if (now === 'latest' && m.newsGone) face.appendChild(quiet('News feed unavailable', m.error));
-    const posts = now === 'priority' ? topPosts() : now === 'latest' ? m.latest : m.arrivals;
+    const posts = now === 'priority' ? topPosts() : now === 'latest' ? unreadFirst(m.latest) : m.arrivals;
     for (const p of posts.slice(0, FACE_POSTS)) face.appendChild(postRow(p, () => openFeed(ctx, m, p)).node);
     if (!posts.length && !(now === 'screen' ? !m.screen : m.newsGone)) face.appendChild(empty('No stories yet.'));
     face.appendChild(el('div', { cls: 'readout dl-foot' }, [

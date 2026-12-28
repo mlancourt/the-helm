@@ -311,19 +311,18 @@ async function call(worker, env, { path = '/api/top', method = 'POST', body, tok
     let env = baseEnv({ kv: { snapshot: snapshot(cards, iso(5 * 60_000)), 'top:latest': cached(2 * HOUR, 3 * HOUR) } });
     let calls = good();
     let r = await call(worker, env, { body: {} });
-    check('cache < 6 h (board newer) -> fresh:false', r.json.fresh === false && r.json.cards[0].url === mkCard(99).url);
-    check('and no model call', calls.length === 0);
+    check('DL19: a young cache and a newer board -> model call', calls.length === 1 && r.json.fresh === true);
 
     const sameAsOf = iso(8 * HOUR);
     env = baseEnv({ kv: { snapshot: snapshot(cards, sameAsOf), 'top:latest': JSON.stringify({ ...JSON.parse(cached(7 * HOUR, 0)), as_of: sameAsOf }) } });
     calls = good();
     r = await call(worker, env, { body: {} });
-    check('cache > 6 h, as_of unchanged -> no model call', calls.length === 0 && r.json.fresh === false);
+    check('as_of unchanged, however old the cache -> no model call', calls.length === 0 && r.json.fresh === false);
 
     env = baseEnv({ kv: { snapshot: snapshot(cards, iso(10 * 60_000)), 'top:latest': cached(7 * HOUR, 8 * HOUR) } });
     calls = good();
     r = await call(worker, env, { body: {} });
-    check('cache > 6 h and a newer as_of -> model call', calls.length === 1 && r.json.fresh === true);
+    check('an old cache and a newer as_of -> model call', calls.length === 1 && r.json.fresh === true);
 
     env = baseEnv({ kv: { snapshot: snapshot(cards), 'top:latest': cached(10 * 60_000, 10 * 60_000) } });
     calls = good();

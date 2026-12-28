@@ -303,7 +303,7 @@ CORS allows `https://helm.lannyai.com`, `https://mlancourt.github.io` and `http:
 | `POST /api/ask` | token | `{q, tile_id?, tile_data?, history?}` → `{answer, mode:"snapshot", usd}`. See [Ask](#ask) |
 | `POST /api/draft` | token | the Yeoman: `{mode, channel, to:{name, role, context?}, incoming?, intent?, nudge?, history? ≤10, calendar?}` → `{read, assumed, subject, draft, blanks, usd, mode:"draft"}`. Same daily cap as `/ask`; nothing from the body is stored or logged |
 | `GET /api/top` | token | Downlink's Priority tab (N14): KV `top:latest` as stored, or **204** when nothing is ranked yet. Never calls the model |
-| `POST /api/top` | token | `{force?: bool}` → `{ranked_at, as_of, model, usd, fresh, capped, error, cards:[≤10 × {rank, score, …card}]}`. Re-ranks (Sonnet 5.5 scores, code ranks — N13) only when there is no cache, `force:true`, or the cache is > 6 h old AND the snapshot's `newsstand.data.as_of` is newer; otherwise the cache with `fresh:false`. Over `TOP_DAILY_CAP_USD` (or the shared ask cap) → the cache with `capped:true`; a model/shape failure (after one retry) → the cache with `error:"ranker: …"`. **Never a 5xx** for ranker trouble |
+| `POST /api/top` | token | `{force?: bool}` → `{ranked_at, as_of, model, usd, fresh, capped, error, cards:[≤10 × {rank, score, …card}]}`. Re-ranks (Sonnet 5.5 scores, code ranks — N13) only when there is no cache, `force:true`, or the snapshot's `newsstand.data.as_of` is newer than the cache's (no age hold since v1.81.0); otherwise the cache with `fresh:false`. Over `TOP_DAILY_CAP_USD` (or the shared ask cap) → the cache with `capped:true`; a model/shape failure (after one retry) → the cache with `error:"ranker: …"`. **Never a 5xx** for ranker trouble |
 | `POST /api/admin/publish` | secret | body = full snapshot; must parse and carry `schema` |
 | `GET /api/admin/events` | secret | every pending event, oldest first |
 | `POST /api/admin/events/ack` | secret | `{ids:[…]}` — deletes exactly those keys |
@@ -542,8 +542,9 @@ payload's four bodies (`tiles/entertainment.js`, builders only).
 
 A tap on a post opens it in place: synopsis, `OPEN ↗`, `SEND TO HUNTER`. The
 last files a `field_note` event and nothing else. On Priority the sheet POSTs
-`{}` when the tab opens and swaps in a `fresh:true` answer; ↻ POSTs
-`{force:true}`; `capped`/`error` is one quiet line.
+`{}` when the tab opens and swaps in a `fresh:true` answer (the footer reads
+`RANKING…` meanwhile; there is no ↻); `capped`/`error` is one quiet line.
+Latest draws unread posts first, each half in feed order.
 
 **Seen marks are per device.** `helm.newsstand.seen` in localStorage is the list
 of seen post keys (the url), trimmed to what is in the snapshot plus 600. A post

@@ -101,8 +101,6 @@ const TOP_MODEL = 'claude-sonnet-5-5';
 const TOP_MAX_TOKENS = 4096;
 /** Per attempt. 200 scores do not fit /ask's 25 s on a slow afternoon. */
 const TOP_TIMEOUT_MS = 60_000;
-/** N14 — a cache younger than this is never re-ranked without `force`. */
-const TOP_STALE_MS = 6 * 60 * 60 * 1000;
 /** N14. Override with secret TOP_DAILY_CAP_USD. */
 const DEFAULT_TOP_CAP_USD = 0.5;
 /** N13 — the ranking constants. */
@@ -1125,8 +1123,6 @@ function topFallback(cache, flags) {
 /** N14 — re-rank only when it can change something. */
 export function topNeedsRank(cache, asOf, force, nowMs) {
   if (!cache || force) return true;
-  const ranked = Date.parse(cache.ranked_at);
-  if (Number.isFinite(ranked) && nowMs - ranked <= TOP_STALE_MS) return false;
   const board = Date.parse(asOf);
   if (!Number.isFinite(board)) return false;
   const cached = Date.parse(cache.as_of);

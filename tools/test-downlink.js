@@ -210,11 +210,14 @@ const SIX = () => [story('a', 10), story('b', 20), story('c', 30), story('d', 40
     check('its tags do not filter', s.querySelectorAll('.dl-tag').every((t) => t.tagName === 'SPAN'));
     v.tapPost(s, 'Story a');
     reply = () => TOP(['e', 'a'], { fresh: true, ranked_at: ago(0) });
+    const reopen = () => { v.tab(s, 'LATEST'); v.tab(s, 'PRIORITY'); };
+    reopen();
+    v.tapPost(s, 'Story a');
     s.scrollTop = 77;
-    click(s, s.querySelector('.dl-again'));
-    check('↻ waits its turn', s.querySelector('.dl-again').disabled === true);
+    check('DL19: no ↻; the footer reads RANKING… while the Worker works', count(s, '.dl-again') === 0 && txt(s.querySelector('.dl-ranked')) === 'RANKING…', txt(s.querySelector('.dl-ranked')));
     await flush();
-    check('↻ POSTs {force:true}', JSON.stringify(v.asks[2]) === '{"force":true}');
+    check('DL19: coming back to Priority POSTs {} again, never force', JSON.stringify(v.asks[2]) === '{}' && v.asks.length === 3);
+    check('and the footer is the ranking again', txt(s.querySelector('.dl-ranked')) === 'ranked 0m ago · Sonnet 5.5' || /^ranked /.test(txt(s.querySelector('.dl-ranked'))), txt(s.querySelector('.dl-ranked')));
     check('a fresh list swaps in, scroll and open post kept', titles(s).join() === 'Story e,Story a' && s.scrollTop === 77 && txt(s.querySelector('.dl-open').querySelector('.dl-title')) === 'Story a');
     check('and the face has it too', titles(v.root).join() === 'Story e,Story a');
     for (const [name, r, words] of [
@@ -223,13 +226,13 @@ const SIX = () => [story('a', 10), story('b', 20), story('c', 30), story('d', 40
       ['a throw', () => { throw new Error('offline'); }, 'ranker failed — showing the last list'],
     ]) {
       reply = r;
-      click(s, s.querySelector('.dl-again'));
+      reopen();
       await flush();
       check(`${name} is one quiet line and the list stays`, texts(s, '.dl-trouble').join('|') === words && titles(s).join() === 'Story e,Story a' && count(s, '.card-error') === 0, texts(s, '.dl-trouble').join('|'));
     }
     let land;
     reply = () => new Promise((r) => { land = r; });
-    click(s, s.querySelector('.dl-again'));
+    reopen();
     v.close();
     land(TOP(['d'], { fresh: true }));
     await flush();
@@ -287,6 +290,18 @@ const SIX = () => [story('a', 10), story('b', 20), story('c', 30), story('d', 40
     w.tab(t, 'SCREEN + AUDIO');
     check('one face in error prints its own line and the rest draw', /feed trouble: mock: no answer/.test(txt(t)) && /The Quiet Ledger/.test(txt(t)) && /Last Ride/.test(txt(t)));
     check('a face not sent is one quiet line', /Nothing here yet\./.test(txt(t)));
+  }
+
+  // ------------------------------------------------------------------ unread first
+  console.log('\nLatest reads unread first (DL18)');
+  {
+    const v = await draw({ e: null, store: storage([url('a'), url('b'), url('d')]) });
+    check('the face leads with what is unseen, each half in feed order', titles(v.root).join() === 'Story c,Story e,Story f,Story a', titles(v.root).join());
+    const s = await v.open();
+    check('and so does the sheet', titles(s).join() === 'Story c,Story e,Story f,Story a,Story b,Story d', titles(s).join());
+    v.tapPost(s, 'Story e');
+    check('reading one does not move the open list', titles(s).join() === 'Story c,Story e,Story f,Story a,Story b,Story d');
+    check('the face behind it moves on', titles(v.root).join() === 'Story c,Story f,Story a,Story b', titles(v.root).join());
   }
 
   // ------------------------------------------------------------------ seen marks
