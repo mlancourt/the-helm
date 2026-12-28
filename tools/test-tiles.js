@@ -3303,13 +3303,17 @@ async function main() {
 
       // -- two sections, first-of-run first ----------------------------------
       const heads = pcSheet.querySelectorAll('.cards-head').map((h) => h.textContent);
-      check('two sections, first off the press before one-of-ones', heads.join('|') === 'First off the press (3)|One of ones (2)', heads.join('|'));
+      check('one list, no section heads', heads.length === 0, heads.join('|'));
       check('the word "Bookends" heads nothing', !heads.some((h) => /Bookends/i.test(h)));
       const pcTitles = pcSheet.querySelectorAll('.cards-title').map((t) => t.textContent);
-      check('and the rows land in the right ones', pcTitles.join('|') === 'BOOK-ONE|BOOK-TWO|BOOK-THREE|ONE-ONE|ONE-TWO', pcTitles.join('|'));
+      check('and the rows are in the order delivered', pcTitles.join('|') === 'BOOK-ONE|BOOK-TWO|BOOK-THREE|ONE-ONE|ONE-TWO', pcTitles.join('|'));
       const lists = pcSheet.querySelectorAll('.pc-list');
-      check('a 1/5 is first off the press, not a one-of-one', /BOOK-TWO/.test(lists[0].textContent) && !/BOOK-TWO/.test(lists[1].textContent));
-      check('a 1/1 is a one-of-one', /ONE-ONE/.test(lists[1].textContent) && !/ONE-ONE/.test(lists[0].textContent));
+      check('every find is in the one list', lists.length === 1 && /BOOK-TWO/.test(lists[0].textContent) && /ONE-ONE/.test(lists[0].textContent));
+      const mixed = new El('div');
+      const mixedPnl = fakePanel();
+      cards.render(mixed, cardsTile(pcData({ finds: [find({ item_id: 'm1', title: 'MIX-ONE', one_of_one: true }), find({ item_id: 'm2', title: 'MIX-TWO' }), find({ item_id: 'm3', title: 'MIX-THREE', one_of_one: true })] })), { id: 'cards', actions: mixedPnl.actions });
+      cardsTap(cardBtns(mixed)[0]);
+      check('a one-of-one delivered between two others stays there', mixedPnl.last.body.querySelectorAll('.cards-title').map((t) => t.textContent).join('|') === 'MIX-ONE|MIX-TWO|MIX-THREE');
       check('every find is a row', countOf(pcSheet, 'pc-row') === 5);
 
       // -- the badges: serial anchors, grade second --------------------------
@@ -3323,7 +3327,7 @@ async function main() {
       }
       check('every row carries both badges', serials.length === 5 && grades.length === 5);
       check('a one-of-one wears the gold 1/1 badge', countOf(pcSheet, 'pc-one') === 2);
-      check('and a 1/5 does not', !lists[0].querySelectorAll('.pc-serial').some((n) => n.classList.contains('pc-one')));
+      check('and a 1/5 does not', !pcSheet.querySelectorAll('.pc-row').some((r) => /^BOOK-/.test(r.querySelector('.cards-title').textContent) && r.querySelector('.pc-one')));
       check('an OBO listing says so', countOf(pcSheet, 'cards-chip-obo') === 1);
       check('a BIN listing says nothing', countOf(pcSheet, 'cards-chip') === 1);
       const noGrade = openPc({ finds: [find({ item_id: 'ng', title: 'NO-GRADE', grade: null })] });
@@ -3515,11 +3519,12 @@ async function main() {
         show(rows[1], 0.6);
         check('a row partly in view is still unseen', some.keys().length === 3 && marked(sheet) === 'BOOK-TWO|BOOK-THREE');
         show(rows[1], 1);
-        check('fully in view: stored, and its mark comes off', some.keys().includes('b2') && !some.keys().includes('b3') && marked(sheet) === 'BOOK-THREE', marked(sheet));
+        check('fully in view: stored, and its mark stays while the sheet is open', some.keys().includes('b2') && !some.keys().includes('b3') && marked(sheet) === 'BOOK-TWO|BOOK-THREE', marked(sheet));
         v.pnl.close();
         check('the pill is right after the sheet closes', pill(v) === '1 NEW', pill(v));
         check('and the watch is let go', !watchers[watchers.length - 1].live);
         const again = v.tap();
+        check('the next opening draws a seen row without its mark', marked(again) === 'BOOK-THREE', marked(again));
         show(again.querySelectorAll('.pc-row')[2], 1);
         v.pnl.close();
         check('at zero there is no pill', pill(v) === '' && countOf(v.root, 'cards-count') === 0);

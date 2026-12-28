@@ -177,8 +177,10 @@ function markSeen(list) {
 const unseen = (find) => !!seen && !!find.key && !seen.has(find.key);
 
 /**
- * Marks each unseen find seen once its row has been fully in view, and takes
- * its mark off. `rows` is `[{find, row}]`. Returns a teardown, or null when
+ * Marks each unseen find seen once its row has been fully in view. The mark
+ * itself stays on the row until the sheet closes (Matt, 2026-12-27: it came
+ * off before he could read it); the next opening draws the row without it.
+ * Storage that breaks mid-sheet still drops every mark (CT6). `rows` is `[{find, row}]`. Returns a teardown, or null when
  * there is nothing to watch.
  */
 function watchRows(rows) {
@@ -192,7 +194,7 @@ function watchRows(rows) {
       for (const r of waiting) {
         const line = r.row.querySelector('.pc-foot-line');
         const mark = r.row.querySelector('.cards-new-mark');
-        if (mark && !unseen(r.find)) line.removeChild(mark);
+        if (mark && !seen) line.removeChild(mark);
       }
     },
     { threshold: IN_VIEW }
@@ -566,11 +568,10 @@ function pcRow(find, clocks) {
 }
 
 /**
- * The Watching sheet: first off the press, then the one-of-ones.
+ * The Watching sheet: one list, newest listed first (Matt, 2026-12-27).
  *
- * `finds` arrives ordered — first-of-run, then one-of-ones — and the order
- * INSIDE each class is the engine's. This partitions on `one_of_one` rather
- * than trusting the boundary to be where it looks, and re-sorts neither half.
+ * `finds` arrives in that order and is drawn in it — the engine sorts, this
+ * sorts nothing. A one-of-one is told apart by its gold badge, not a section.
  *
  * The builder returns one teardown for the clock, the row watch and the
  * pill's redraw. The shell holds it and calls it when the sheet closes or
@@ -578,8 +579,6 @@ function pcRow(find, clocks) {
  * tick against detached nodes forever.
  */
 function pcBody(pc, data, tile) {
-  const firsts = finds.filter((f) => !f.oneOfOne);
-  const ones = finds.filter((f) => f.oneOfOne);
   const errors = arr(pc.errors).filter(Boolean).map(String);
   const counts = obj(pc.counts);
   const shown = num(counts.shown);
@@ -613,16 +612,7 @@ function pcBody(pc, data, tile) {
     if (!finds.length) {
       body.appendChild(empty('nothing new — 1/N PSA only'));
     } else {
-      // First-of-run is the target; one-of-ones are the bonus class. That
-      // order is the engine's and it is the order they are read in.
-      if (firsts.length) {
-        body.appendChild(sectionHead(`First off the press (${firsts.length})`));
-        body.appendChild(list(firsts));
-      }
-      if (ones.length) {
-        body.appendChild(sectionHead(`One of ones (${ones.length})`));
-        body.appendChild(list(ones));
-      }
+      body.appendChild(list(finds));
     }
 
     const foot = [str(data.pc_footer).trim(), 'eBay data via Browse API'].filter(Boolean).join(' · ');
