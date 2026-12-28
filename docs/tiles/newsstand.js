@@ -230,9 +230,17 @@ function tabRow(pick) {
 }
 
 /** One post: the meta line and the title. `sync()` redraws its seen state in place. */
+/** DL20: a source's initials, the post's left edge. Two words give two initials, one word its first two letters. */
+export function monogram(source) {
+  const words = str(source).match(/[\p{L}\p{N}]+/gu) || [];
+  const pick = words.length > 1 ? [words[0], words[1]].map((w) => Array.from(w)[0]) : Array.from(words[0] || '').slice(0, 2);
+  return pick.join('').toUpperCase();
+}
+
 function postRow(post, onTap, onTag) {
   const dot = el('span', { cls: 'dl-dot', attrs: { role: 'img', 'aria-label': 'new' } });
   const node = el('div', { cls: 'dl-post', on: { click: (e) => { e.stopPropagation(); onTap(); } } }, [
+    el('span', { cls: 'dl-badge', text: monogram(post.source), attrs: { 'aria-hidden': 'true' } }),
     el('div', { cls: 'dl-meta' }, [
       dot,
       post.source ? el('span', { cls: 'dl-source', text: post.source }) : null,

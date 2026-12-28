@@ -1811,11 +1811,35 @@ button:active:not(:disabled) { opacity: 0.6; }
 .dl-tab[aria-pressed="true"] { border-color: var(--lamp); color: var(--text); }
 .dl-ctl:disabled { color: var(--text-faint); cursor: default; }
 
-.dl-post { padding: 11px 0; border-bottom: 1px solid var(--line-soft); cursor: pointer; }
+.dl-post {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  column-gap: 10px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.dl-post > * { grid-column: 2; }
+/* DL20: the source's initials give every post a left edge. Never the lamp (DL3). */
+.dl-badge {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: start;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-sm);
+  background: var(--bg-chip);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
 .dl-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; line-height: 18px; color: var(--text-faint); }
 .dl-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--lamp); }
 /* The source is what gives; the age and the tag never leave the line. */
-.dl-source { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); }
+.dl-source { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 600; }
 .dl-age { flex: 0 0 auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dl-source + .dl-age::before { content: '· '; }
 .dl-tag {
@@ -1841,16 +1865,20 @@ button.dl-tag { cursor: pointer; }
   color: var(--text);
   font-family: inherit;
   font-size: 15px;
+  font-weight: 600;
   line-height: 1.35;
   text-align: left;
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-.dl-seen .dl-title { color: var(--text-dim); }
+/* Read is regular and dim; unread is the heavy one. */
+.dl-seen .dl-title, .dl-seen .dl-source { color: var(--text-dim); font-weight: 400; }
+.dl-seen .dl-badge { color: var(--text-dim); }
 
 /* An open post is a raised block of its own among its neighbours. */
 .dl-open { margin: 6px 0; padding: 11px 12px; border: 0; border-radius: var(--r-md); background: var(--bg-chip); }
 .dl-open .dl-title { display: block; color: var(--text); font-weight: 600; }
+.dl-open .dl-badge { background: var(--bg-raise); }
 .dl-synopsis { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--text-dim); overflow-wrap: anywhere; }
 .dl-ctls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; cursor: default; }
 .dl-open .dl-ctl, .dl-open .dl-tag { border-color: var(--text-faint); }

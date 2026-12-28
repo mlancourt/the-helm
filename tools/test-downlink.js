@@ -129,6 +129,13 @@ const SIX = () => [story('a', 10), story('b', 20), story('c', 30), story('d', 40
     check('the tag is a readout and the emoji is not drawn', p.querySelector('.dl-tag').classList.contains('readout') && !/🏙/u.test(txt(p)));
     check('nothing more on the face', !/Synopsis/.test(txt(v.root)));
     check('nulls are absences', txt(q) === 'Story b' && !/null/.test(txt(q)), txt(q));
+    check('DL20: the badge is the source\u2019s initials, decorative', txt(p.querySelector('.dl-badge')) === 'TI' && p.querySelector('.dl-badge').getAttribute('aria-hidden') === 'true' && txt(q.querySelector('.dl-badge')) === '', txt(p.querySelector('.dl-badge')));
+    check('DL20: two words, one word, none, and never a throw', [mod.monogram('Journal Sentinel'), mod.monogram('wired'), mod.monogram('The A.V. Club'), mod.monogram('Élan'), mod.monogram(''), mod.monogram(null), mod.monogram({})].join() === 'JS,WI,TA,ÉL,,,');
+    {
+      const css = read('docs', 'style.css');
+      check('DL20: a full-strength divider, and the badge never wears the lamp', /\.dl-post \{[^}]*border-bottom: 1px solid var\(--line\);/.test(css) && !/\.dl-badge[^{]*\{[^}]*--lamp/.test(css));
+      check('DL20: unread is heavy, read is regular and dim', /\.dl-seen \.dl-title, \.dl-seen \.dl-source \{ color: var\(--text-dim\); font-weight: 400; \}/.test(css));
+    }
     const sheet = await v.open();
     v.tapPost(sheet, 'Story b');
     check('a post with no synopsis still opens to its controls', count(sheet, '.dl-synopsis') === 0 && count(sheet, '.dl-ctls') === 1);
