@@ -309,7 +309,10 @@ const tap = (n) => n.listeners.click.forEach((f) => f());
     check('a pinned tile is sent with its data', t.sent[0].tile_id === 'dinner' && t.sent[0].tile_data && t.sent[0].tile_data.meal === 'tacos');
     t.ctl.pin('cards', { finds: Array.from({ length: 400 }, (_, n) => ({ item_id: `v1|${n}|0`, title: 'x'.repeat(200) })) });
     await t.askQ('explain');
-    check('a tile too big for either rail is pinned by its id alone', t.sent[1].tile_id === 'cards' && !('tile_data' in t.sent[1]));
+    check('a tile too big for either rail is pinned by its id with a size note, never its data', t.sent[1].tile_id === 'cards' && typeof t.sent[1].tile_data._note === 'string' && !('finds' in t.sent[1].tile_data));
+    const bare = mount(() => ({ answer: 'ok', mode: 'vault', usd: 0 }));
+    await bare.askQ('no pin at all');
+    check('an unpinned question is sent, with no tile_id and no tile_data (the v1.80.0 miss)', bare.sent.length === 1 && bare.sent[0].q === 'no pin at all' && !('tile_id' in bare.sent[0]) && !('tile_data' in bare.sent[0]), JSON.stringify(bare.sent));
   }
   console.log('\nsource scans');
   const CONFIG = read('docs', 'config.js');

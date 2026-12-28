@@ -47,7 +47,8 @@ const unbracket = (f) => String(f).replace(/^\[\[|\]\]$/g, '');
 /** The build-request affordance from the brief. */
 const BUILD_RE = /^\s*(add a tile\b|build\b|i want a tile\b)/i;
 
-const MAX_PIN_CHARS = 60000; // well inside both rails' 128 KB body limit, whatever the text encodes to
+const MAX_PIN_CHARS = 60000; // inside both rails' 128 KB body limit for the mostly-Latin text tiles carry
+const PIN_TOO_BIG = { _note: 'tile data omitted: too large to send' };
 
 /** Is this pinned tile small enough to post? */
 function pinFits(data) {
@@ -263,9 +264,9 @@ export function render(root, tile, ctx) {
         history: priorTurns,
         tile_id: pinned?.tile_id,
         // Both rails refuse a body over 128 KB and read a tile over 8 KB as a
-        // note anyway, so a tile too big to send goes by its id alone (the
-        // brain reads the board off disk; the Worker has the snapshot).
-        tile_data: pinned && pinFits(pinned.data) ? pinned.data : undefined,
+        // size note anyway, so a tile too big to send goes as that note: the
+        // model is told the data was left out, not handed a null to explain.
+        tile_data: pinned ? (pinFits(pinned.data) ? pinned.data : PIN_TOO_BIG) : undefined,
       });
       transcript.removeChild(thinking);
       const turn = { role: 'assistant', content: String(res.answer ?? '') };
