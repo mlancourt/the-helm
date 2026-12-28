@@ -265,7 +265,7 @@ export function render(root, tile, ctx) {
         // Both rails refuse a body over 128 KB and read a tile over 8 KB as a
         // note anyway, so a tile too big to send goes by its id alone (the
         // brain reads the board off disk; the Worker has the snapshot).
-        tile_data: pinFits(pinned?.data) ? pinned.data : undefined,
+        tile_data: pinned && pinFits(pinned.data) ? pinned.data : undefined,
       });
       transcript.removeChild(thinking);
       const turn = { role: 'assistant', content: String(res.answer ?? '') };
