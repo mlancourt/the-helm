@@ -195,6 +195,16 @@ const tap = (n) => n.listeners.click.forEach((f) => f());
   };
 
   {
+    const t = mount(() => ({ answer: 'ok', mode: 'vault', usd: 0 }));
+    t.input.focus = () => {};
+    t.ctl.pin('dinner', { meal: 'tacos' });
+    await t.askQ('explain');
+    check('a pinned tile is sent with its data', t.sent[0].tile_id === 'dinner' && t.sent[0].tile_data && t.sent[0].tile_data.meal === 'tacos');
+    t.ctl.pin('cards', { finds: Array.from({ length: 400 }, (_, n) => ({ item_id: `v1|${n}|0`, title: 'x'.repeat(200) })) });
+    await t.askQ('explain');
+    check('a tile too big for either rail is pinned by its id alone', t.sent[1].tile_id === 'cards' && !('tile_data' in t.sent[1]));
+  }
+  {
     const t = mount(() => ({ answer: 'From the vault. [[About-Matt]]', mode: 'vault', usd: 0.05, files_read: ['06-AI-Stack/The-Captain/About-Matt.md', '[[Hub]]'] }));
     check('the chip starts at vault', t.chip.textContent === 'vault' && visible(t.chip));
     check('the sign-in button starts hidden', !visible(t.signin));

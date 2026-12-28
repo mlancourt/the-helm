@@ -2995,7 +2995,7 @@ async function main() {
     check('nor hands endsCt to a date reader', !/(msUntil|ctTime|Date\.parse|new Date)\s*\(\s*[a-z]*\.?endsCt/i.test(CARDS_SRC));
     check('the end time is formatted off the instant', /ctTime\(\s*item\.endsUtc\s*\)/.test(CARDS_SRC));
     check('and the countdown counted off it too', /msUntil\(\s*item\.endsUtc\s*\)/.test(CARDS_SRC));
-    check('CT6: the one storage key is helm.cards.seen', (CARDS_SRC.match(/'helm\.[a-z.]+'/g) || []).join() === "'helm.cards.seen'");
+    check('CT6: the two storage keys are helm.cards.seen and helm.cards.track', (CARDS_SRC.match(/'helm\.[a-z.]+'/g) || []).join() === "'helm.cards.seen','helm.cards.track'");
     check('and the engine\'s `new` flag is read nowhere', !/\bf\.new\b|isNew/.test(CARDS_SRC));
     check('CT8: no price is ever summed', !/\.reduce\(|\+=/.test(CARDS_SRC));
 
@@ -3568,6 +3568,92 @@ async function main() {
         const bare = board(store(['b1']));
         check('a browser with no IntersectionObserver still opens the sheet', marked(bare.tap()) === 'BOOK-TWO|BOOK-THREE|ONE-ONE|ONE-TWO');
         bare.pnl.close();
+
+        // -- tracking: a pin on an auction, kept on this device --------------
+        const TKEY = 'helm.cards.track';
+        const both = (seenSeed, trackSeed) => {
+          const kept = { [KEY]: JSON.stringify(seenSeed) };
+          if (trackSeed !== undefined) kept[TKEY] = typeof trackSeed === 'string' ? trackSeed : JSON.stringify(trackSeed);
+          return { kept, getItem: (k) => (k in kept ? kept[k] : null), setItem(k, v) { kept[k] = v; }, pins: () => JSON.parse(kept[TKEY] || '[]') };
+        };
+        const AUCTIONS = [
+          find({ item_id: 'f1', title: 'FIX-ONE' }),
+          find({ item_id: 'a1', title: 'AUC-ONE', type: 'AUCTION', ends_utc: '2099-01-01T00:00:00.000Z', bids: 3 }),
+          find({ item_id: 'a2', title: 'AUC-TWO', type: 'AUCTION', ends_utc: '2099-01-02T00:00:00.000Z', bids: 1, one_of_one: true }),
+          find({ item_id: 'a3', title: 'AUC-THREE', type: 'AUCTION', ends_utc: '2099-01-03T00:00:00.000Z' }),
+        ];
+        const ALL = ['f1', 'a1', 'a2', 'a3'];
+        const titles = (sheet) => sheet.querySelectorAll('.cards-title').map((n) => n.textContent).join('|');
+        const headsOf = (sheet) => sheet.querySelectorAll('.cards-head').map((n) => n.textContent).join('|');
+        const pinsOf = (sheet) => sheet.querySelectorAll('.pc-track');
+        const press = (btn) => { const seenEvt = { prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } }; btn.listeners.click[0](seenEvt); return seenEvt; };
+        const foot = (v) => v.root.querySelectorAll('.tile-foot').map((n) => n.textContent)[0] || '';
+
+        const none = both(['f1', 'a1']);
+        const t = board(none, AUCTIONS);
+        const tSheet = t.tap();
+        check('track: only auction rows carry a pin', pinsOf(tSheet).length === 3 && !tSheet.querySelectorAll('.pc-row')[0].querySelector('.pc-track'));
+        check('track: nothing pinned is one list with no heads', headsOf(tSheet) === '' && titles(tSheet) === 'FIX-ONE|AUC-ONE|AUC-TWO|AUC-THREE');
+        check('track: an unpinned pin reads Track, unpressed', pinsOf(tSheet)[0].textContent === 'Track' && pinsOf(tSheet)[0].getAttribute('aria-pressed') === 'false');
+        const feet = tSheet.querySelectorAll('.pc-row').map((r) => r.querySelector('.pc-foot-line').textContent);
+        check('track: the engine\'s bid count is printed, singular and plural, and absent when not sent', /^3 bids·/.test(feet[1]) && /^1 bid·/.test(feet[2]) && !/bid/.test(feet[3]) && !/bid/.test(feet[0]), feet.join(' || '));
+        const evt = press(pinsOf(tSheet)[1]);
+        check('track: a tap stores the key and never reaches the row\'s link', none.pins().join() === 'a2' && evt.prevented && evt.stopped);
+        check('track: the pin reads Tracking, pressed, and the row stays where it is', pinsOf(tSheet)[1].textContent === 'Tracking' && pinsOf(tSheet)[1].getAttribute('aria-pressed') === 'true' && titles(tSheet) === 'FIX-ONE|AUC-ONE|AUC-TWO|AUC-THREE');
+        check('track: a pin marks nothing seen', JSON.parse(none.kept[KEY]).join() === 'f1,a1', none.kept[KEY]);
+        t.pnl.close();
+        check('track: the face counts it once the sheet closes', /· 1 tracking$/.test(foot(t)), foot(t));
+        const tAgain = t.tap();
+        check('track: the next opening leads with it under its own head', headsOf(tAgain) === 'Tracking|Everything else' && titles(tAgain) === 'AUC-TWO|FIX-ONE|AUC-ONE|AUC-THREE', titles(tAgain));
+        check('track: every find is still drawn once', tAgain.querySelectorAll('.pc-row').length === 4);
+        press(pinsOf(tAgain)[0]);
+        check('track: a second tap unpins', none.pins().length === 0 && pinsOf(tAgain)[0].textContent === 'Track');
+        t.pnl.close();
+        check('track: and the face stops counting it', !/tracking/.test(foot(t)), foot(t));
+
+        const every = both(ALL, ['a1']);
+        const e = board(every, [AUCTIONS[1]]);
+        check('track: every find pinned draws no empty second section', headsOf(e.tap()) === 'Tracking' && e.pnl.last.body.querySelectorAll('.pc-list').length === 1);
+        e.pnl.close();
+        const twoTabs = both(ALL, []);
+        const tab = board(twoTabs, AUCTIONS);
+        const tabSheet = tab.tap();
+        twoTabs.kept[TKEY] = JSON.stringify(['a3']);
+        press(pinsOf(tabSheet)[0]);
+        tab.pnl.close();
+        check('track: a pin made in another tab survives a pin made here', twoTabs.pins().slice().sort().join() === 'a1,a3', twoTabs.pins().join());
+        const mixedPin = both(['f1'], ['a1']);
+        const mp = board(mixedPin, AUCTIONS);
+        const mpSheet = mp.tap();
+        check('track: an unseen find that is pinned wears its mark in the Tracking list', marked(mpSheet) === 'AUC-ONE|AUC-TWO|AUC-THREE' && titles(mpSheet).startsWith('AUC-ONE|'));
+        mp.pnl.close();
+
+        const seeded = both(ALL, ['zz-gone', 'a3', 'a1']);
+        const s2 = board(seeded, AUCTIONS);
+        check('track: the face counts only pins whose find is in the snapshot', /· 2 tracking$/.test(foot(s2)), foot(s2));
+        check('track: pinned rows keep the delivered order', titles(s2.tap()) === 'AUC-ONE|AUC-THREE|FIX-ONE|AUC-TWO');
+        s2.pnl.close();
+        const opened = (st, list) => { const b = board(st, list); const sheet = b.tap(); b.pnl.close(); return sheet; };
+        check('track: drawing and opening store nothing', seeded.pins().join() === 'zz-gone,a3,a1');
+        const many = both(ALL, Array.from({ length: 70 }, (_, i) => `gone${i}`));
+        const m = board(many, AUCTIONS);
+        press(pinsOf(m.tap())[0]);
+        m.pnl.close();
+        check('track: the trim keeps the snapshot\'s pins plus the newest 50 others', many.pins().length === 51 && many.pins()[0] === 'gone20' && many.pins()[50] === 'a1', `${many.pins().length} ${many.pins()[0]}`);
+        check('track: an unreadable key is nothing tracked, and the pins still draw', pinsOf(opened(both(ALL, '{nope'), AUCTIONS)).length === 3);
+        check('track: a key that is not an array is nothing tracked', !/tracking/.test(foot(board(both(ALL, '{"a1":true}'), AUCTIONS))));
+        const blocked = board({ getItem: () => { throw new Error('blocked'); }, setItem() {} }, AUCTIONS);
+        check('track: storage that throws draws no pin and no count', pinsOf(blocked.tap()).length === 0 && !/tracking/.test(foot(blocked)));
+        blocked.pnl.close();
+        const full2 = both(ALL, []);
+        const fb = board(full2, AUCTIONS);
+        const fbSheet = fb.tap();
+        full2.setItem = () => { throw new Error('full'); };
+        let threwPin = null;
+        try { press(pinsOf(fbSheet)[0]); } catch (e) { threwPin = e; }
+        fb.pnl.close();
+        check('track: a write that fails hides the pin and never throws', !threwPin && pinsOf(fbSheet)[0].getAttribute('hidden') === '' && !/tracking/.test(foot(fb)));
+        check('track: no key, no url — no pin', pinsOf(opened(both([]), [find({ item_id: null, url: null, type: 'AUCTION', ends_utc: '2099-01-01T00:00:00.000Z' })])).length === 0);
       } finally {
         delete globalThis.IntersectionObserver;
         if (hadStorage) Object.defineProperty(globalThis, 'localStorage', hadStorage); else delete globalThis.localStorage;

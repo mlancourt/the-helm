@@ -3524,6 +3524,18 @@ button.dl-tag { cursor: pointer; }
 }
 .pc-who-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
+/* The pin on an auction row: tracked on this device, nothing more. Quiet until
+   pressed; never the lamp (CT3) and never a tone. */
+.pc-track {
+  margin-top: 6px;
+  padding: 8px 14px; /* a near miss opens the listing, so the target is generous */
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  background: var(--bg-chip);
+  color: var(--text-dim);
+}
+.pc-track[aria-pressed="true"] { background: var(--text-dim); color: var(--bg); }
+
 /* -- the PC sheet (payload `shop`) -------------------------------------
    Matt's OWN storefront — his collection, up for sale. Not a gate, so
    nothing in here is green, ticked or a percentage, and nothing borrows

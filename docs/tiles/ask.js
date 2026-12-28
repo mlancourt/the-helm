@@ -47,6 +47,17 @@ const unbracket = (f) => String(f).replace(/^\[\[|\]\]$/g, '');
 /** The build-request affordance from the brief. */
 const BUILD_RE = /^\s*(add a tile\b|build\b|i want a tile\b)/i;
 
+const MAX_PIN_CHARS = 60000; // well inside both rails' 128 KB body limit, whatever the text encodes to
+
+/** Is this pinned tile small enough to post? */
+function pinFits(data) {
+  try {
+    return JSON.stringify(data ?? null).length <= MAX_PIN_CHARS;
+  } catch {
+    return false;
+  }
+}
+
 export function render(root, tile, ctx) {
   /** @type {{role:'user'|'assistant', content:string}[]} */
   const history = [];
@@ -251,7 +262,10 @@ export function render(root, tile, ctx) {
         q,
         history: priorTurns,
         tile_id: pinned?.tile_id,
-        tile_data: pinned?.data,
+        // Both rails refuse a body over 128 KB and read a tile over 8 KB as a
+        // note anyway, so a tile too big to send goes by its id alone (the
+        // brain reads the board off disk; the Worker has the snapshot).
+        tile_data: pinFits(pinned?.data) ? pinned.data : undefined,
       });
       transcript.removeChild(thinking);
       const turn = { role: 'assistant', content: String(res.answer ?? '') };

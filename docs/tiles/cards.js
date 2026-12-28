@@ -107,10 +107,13 @@ const SLOW_MS = 30000;
 const LS_SEEN = 'helm.cards.seen';
 const SEEN_EXTRA = 200; // seen keys kept past the finds still in the snapshot
 const IN_VIEW = 0.99; // a row's whole height, give or take a subpixel
+const LS_TRACK = 'helm.cards.track';
+const TRACK_EXTRA = 50; // tracked keys kept while their find is out of the snapshot
 
 let finds = []; // the Watching finds of the last render
 let seen = null; // Set of seen find keys, or null when storage is unavailable
-let paintPill = () => {}; // redraws the pill on the board as it stands now
+let tracked = null; // Set of tracked auction keys, or null when storage is unavailable
+let paintPill = () => {}; // redraws the pill and the tracking count on the board as it stands now
 
 /** A plain object, or {} — the payload is untrusted in shape as well as text. */
 function obj(v) {
@@ -175,6 +178,72 @@ function markSeen(list) {
 }
 
 const unseen = (find) => !!seen && !!find.key && !seen.has(find.key);
+
+// ------------------------------------------------- tracking (Matt, 2026-12-27)
+// An auction Matt pins on this device. A pin is a key in localStorage and
+// nothing else: no event, nothing the engine or eBay hears about. The row's
+// bid and clock are whatever the snapshot carries.
+
+/** Reads the set. No key is an empty set; storage that throws means no pins are drawn. */
+function loadTracked() {
+  tracked = null;
+  let raw;
+  try {
+    raw = globalThis.localStorage.getItem(LS_TRACK);
+  } catch {
+    return;
+  }
+  tracked = new Set();
+  try {
+    const v = JSON.parse(raw);
+    if (Array.isArray(v)) tracked = new Set(v.filter((k) => typeof k === 'string'));
+  } catch {
+    /* unreadable: nothing tracked */
+  }
+}
+
+const isTracked = (find) => !!tracked && !!find.key && tracked.has(find.key);
+
+/** Pins or unpins one find and stores the set, trimmed like the seen marks. */
+function toggleTracked(find) {
+  if (!find.key) return;
+  loadTracked(); // another tab may have pinned since this board was drawn
+  if (!tracked) return;
+  if (!tracked.delete(find.key)) tracked.add(find.key);
+  const here = new Set(finds.map((f) => f.key));
+  const gone = [...tracked].filter((k) => !here.has(k)).slice(-TRACK_EXTRA);
+  tracked = new Set([...gone, ...[...tracked].filter((k) => here.has(k))]);
+  try {
+    globalThis.localStorage.setItem(LS_TRACK, JSON.stringify([...tracked]));
+  } catch {
+    tracked = null;
+  }
+}
+
+/** The pin on an auction row. Its tap never reaches the row's link. */
+function trackButton(find) {
+  if (!tracked || !find.key || find.type !== 'AUCTION') return null;
+  const paint = (btn) => {
+    const on = isTracked(find);
+    btn.textContent = on ? 'Tracking' : 'Track';
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  };
+  const btn = el('button', {
+    cls: 'readout pc-track',
+    attrs: { type: 'button' },
+    on: {
+      click: (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleTracked(find);
+        if (tracked) paint(btn);
+        else btn.setAttribute('hidden', ''); // the write failed: no pin is better than one that lies
+      },
+    },
+  });
+  paint(btn);
+  return btn;
+}
 
 /**
  * Marks each unseen find seen once its row has been fully in view. The mark
@@ -467,6 +536,7 @@ function planFind(raw) {
     den: num(f.den),
     oneOfOne: f.one_of_one === true,
     grade: str(f.grade).trim(),
+    bids: num(f.bids),
   };
 }
 
@@ -499,7 +569,12 @@ function gradeChip(find) {
 /** `cardvault · 2,410 fb · listed 2026-09-19`, with the new mark at the end of an unseen one (CT7). */
 function pcFootLine(find) {
   const bits = [];
-  if (find.seller) bits.push(el('span', { text: find.seller }));
+  // The engine's count on an auction it re-read this pass; absent otherwise.
+  if (find.bids !== null) bits.push(el('span', { text: `${find.bids} ${find.bids === 1 ? 'bid' : 'bids'}` }));
+  if (find.seller) {
+    if (bits.length) bits.push(sep());
+    bits.push(el('span', { text: find.seller }));
+  }
   const fb = count(find.sellerFb);
   if (fb) {
     if (bits.length) bits.push(sep());
@@ -545,6 +620,7 @@ function pcRow(find, clocks) {
       ]),
       ends ? ends.node : null,
       pcFootLine(find),
+      trackButton(find),
     ]),
   ];
 
@@ -572,6 +648,8 @@ function pcRow(find, clocks) {
  *
  * `finds` arrives in that order and is drawn in it — the engine sorts, this
  * sorts nothing. A one-of-one is told apart by its gold badge, not a section.
+ * The auctions tracked on this device lead, under their own head, in the same
+ * order; a pin made or dropped while the sheet is open moves at the next open.
  *
  * The builder returns one teardown for the clock, the row watch and the
  * pill's redraw. The shell holds it and calls it when the sheet closes or
@@ -602,9 +680,8 @@ function pcBody(pc, data, tile) {
     const warn = staleMark(tile, [['Watching', pc]]);
     if (warn) body.appendChild(warn);
 
-    // The caps are deliberate — per class and per seller — so the gap between
-    // what was found and what is listed is said out loud rather than left to
-    // look like a short night. When they match there is nothing to say.
+    // The engine publishes every find since 2026-12-27, so this speaks only
+    // for a payload that holds fewer than it found (an older cached one).
     if (shown !== null && found !== null && found > shown) {
       body.appendChild(el('p', { cls: 'pc-showing', text: `Showing ${shown} of ${found}` }));
     }
@@ -612,7 +689,14 @@ function pcBody(pc, data, tile) {
     if (!finds.length) {
       body.appendChild(empty('nothing new — 1/N PSA only'));
     } else {
-      body.appendChild(list(finds));
+      const pinned = finds.filter(isTracked);
+      if (pinned.length) {
+        body.appendChild(sectionHead('Tracking'));
+        body.appendChild(list(pinned));
+      }
+      const rest = finds.filter((f) => !isTracked(f));
+      if (pinned.length && rest.length) body.appendChild(sectionHead('Everything else'));
+      if (rest.length) body.appendChild(list(rest));
     }
 
     const foot = [str(data.pc_footer).trim(), 'eBay data via Browse API'].filter(Boolean).join(' · ');
@@ -1017,14 +1101,29 @@ export function render(root, tile, ctx) {
   const pc = obj(data.pc);
   finds = arr(pc.finds).map(planFind);
   loadSeen();
+  loadTracked();
   button(hasPc, WATCHING_FACE, () => pcBody(pc, data, tile));
+  // One faint line under the menu for Watching: the engine's two counts, then
+  // how many auctions this device is tracking, when any.
+  const pcFoot = el('p', { cls: 'tile-foot' });
   if (hasPc) {
     const watching = buttons[0];
     let pill = null;
+    const c = obj(pc.counts);
     paintPill = () => {
       if (pill) watching.removeChild(pill);
       const n = finds.filter(unseen).length;
       pill = n ? watching.appendChild(el('span', { cls: 'cards-count', text: `${n} NEW` })) : null;
+      // Every part is omitted rather than guessed at, so a payload that
+      // half-arrived says less instead of saying something wrong.
+      const pcBits = [];
+      const bookends = num(c.bookend);
+      if (bookends !== null) pcBits.push(`${bookends} 1/N`);
+      const oneOfOnes = num(c.one_of_one);
+      if (oneOfOnes !== null) pcBits.push(`${oneOfOnes} 1/1s`);
+      const pins = finds.filter(isTracked).length;
+      if (pins) pcBits.push(`${pins} tracking`);
+      pcFoot.textContent = pcBits.join(' · ');
     };
     paintPill();
   }
@@ -1040,18 +1139,8 @@ export function render(root, tile, ctx) {
 
   root.appendChild(el('div', { cls: 'cards-menu', attrs: { role: 'group', 'aria-label': 'Cards' } }, buttons));
 
-  // One faint line per live face, in the menu's order. Every part is omitted
-  // rather than guessed at, so a payload that half-arrived says less instead
-  // of saying something wrong.
-  if (hasPc) {
-    const c = obj(pc.counts);
-    const pcBits = [];
-    const bookends = num(c.bookend);
-    if (bookends !== null) pcBits.push(`${bookends} 1/N`);
-    const oneOfOnes = num(c.one_of_one);
-    if (oneOfOnes !== null) pcBits.push(`${oneOfOnes} 1/1s`);
-    if (pcBits.length) root.appendChild(el('p', { cls: 'tile-foot', text: pcBits.join(' · ') }));
-  }
+  // One faint line per live face, in the menu's order.
+  if (hasPc && pcFoot.textContent) root.appendChild(pcFoot);
 
   // `{n} listed`, and what has left the board only when something has —
   // "0 dropped off" would be the tile reporting on a week nothing happened.
