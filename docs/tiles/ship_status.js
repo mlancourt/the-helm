@@ -446,13 +446,13 @@ export function render(el_, tile) {
   }
 
   if (has(d.drift_audit_updated)) {
-    // A drift audit is a daily job: a day old is fine, two days is a nudge,
-    // three is a problem worth seeing from across the room.
+    // The drift audit runs once a week (Friday morning), so anything inside
+    // the week is on time: eight days is a missed run, ten is a problem.
     engine.appendChild(
       el('div', { cls: 'row ship-row' }, [
         el('span', { cls: 'row-label', text: 'drift audit' }),
         el('span', { cls: 'row-value ship-value' }, [
-          pill(ago(d.drift_audit_updated) || 'unknown', freshnessTone(d.drift_audit_updated, 48, 72)),
+          pill(ago(d.drift_audit_updated) || 'unknown', freshnessTone(d.drift_audit_updated, 192, 240)),
         ]),
       ])
     );

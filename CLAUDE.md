@@ -294,6 +294,8 @@ CORS: allow `https://helm.lannyai.com` (the page, v1.30.0), `https://mlancourt.g
 
 **v1.78.1 (2026-12-27) — the WSS lamp steps back toward the brand red (`wss_gm`, helm-v125).** At `#e0303a` the lamp read as nearly the same red as `--bad`, which this card prints on an unsent invoice and a held bill. `--wss` is `#cc2630`: a shade above the website's `#C1272D`, clear of `--bad`. One token and one test line.
 
+**v1.78.2 (2026-12-27) — the drift audit is graded as a weekly job (`ship_status`, helm-v126).** Matt, 2026-12-27: the audit runs every week and its pill went yellow and red when it was not late. The pill was graded as a daily job (warn at 48 h, bad at 72 h); it is now good inside the week, warn at 8 days and bad at 10. Two numbers and a comment.
+
 Every tile supports **the `?` button / right-click → "Explain"** → opens `ask` with `tile_id` + that tile's `data` pinned.
 
 ## agent/ — the brain (Phase 2, vault spec `Brain-Service-Spec.md`, A1–A10)
