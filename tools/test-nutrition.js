@@ -89,8 +89,8 @@ const TONED = /doc-delta-(good|warn|bad)/;
   const SHIP_SRC = read('docs', 'tiles', 'ship_status.js');
   check('ship_status exports meterTrack and barWidth; the module imports them', typeof ship.meterTrack === 'function' && typeof ship.barWidth === 'function'
     && /import \{ barWidth, meterTrack \} from '\.\/ship_status\.js';/.test(SRC));
-  check('ship_status keeps one track builder and one clamp, used by its own meters too', (SHIP_SRC.match(/function meterTrack\(/g) || []).length === 1
-    && (SHIP_SRC.match(/function barWidth\(/g) || []).length === 1 && (SHIP_SRC.match(/meterTrack\(/g) || []).length === 3);
+  check('ship_status keeps one track builder and one clamp', (SHIP_SRC.match(/function meterTrack\(/g) || []).length === 1
+    && (SHIP_SRC.match(/function barWidth\(/g) || []).length === 1 && /barWidth\(limit\.percent\)/.test(SHIP_SRC));
   check('doc.js exports known (its tone lookup); the module imports it', typeof doc.known === 'function' && /import \{ known \} from '\.\/doc\.js';/.test(SRC));
   check('doc.js still has one RESULT lookup, and the module none of its own (not copied)', (DOC_SRC.match(/const RESULT =/g) || []).length === 1
     && !/const (TONE|RESULT)\b|function (known|barWidth|meterTrack)\(|ship-meter-track|Math\./.test(CODE));

@@ -386,7 +386,7 @@ console.log('\nsubhead never contains me.name');
   check('every url() in style.css is inline data', urls.every((u) => u.startsWith('data:')), urls.filter((u) => !u.startsWith('data:')).join(', '));
 
   const faces = [...CSS.matchAll(/@font-face\s*\{([\s\S]*?)\}/g)].map((m) => m[1]);
-  // Two faces since v1.69.0 (Matt, 2026-12-26): the wordmark's, and the console face of the eleven bracketed cards.
+  // Two faces since v1.69.0 (Matt, 2026-12-26): the wordmark's, and the console face of the twelve bracketed cards.
   check('there are exactly two @font-face rules', faces.length === 2, `found ${faces.length}`);
   check('they are Helm Display and Helm Console', /'Helm Display'/.test(faces[0] || '') && /'Helm Console'/.test(faces[1] || ''));
   const blobs = [...CSS.matchAll(/base64,([A-Za-z0-9+/=]+)\)/g)].map((m) => Buffer.from(m[1], 'base64'));
@@ -403,11 +403,11 @@ console.log('\nsubhead never contains me.name');
   const missing = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ·,.'’-–/()&_:+›"].filter((ch) => !woff2Chars(blobs[1]).has(ch.codePointAt(0)));
   check('the console face holds every character a title, a Money label or a WSS link can print', missing.length === 0, missing.join(''));
   check('the wordmark names a system fallback after it', /\.wordmark\s*\{[\s\S]*?font-family:[^;]*sans-serif/.test(CSS));
-  // The eleven bracketed titles — Central Wagering, Calendar, Architect, Cards, Health, Hunter, Downlink, Money, Weather, WSS and Comms — wear the console face, and still name a
+  // The twelve bracketed titles — Central Wagering, Calendar, Architect, Cards, Health, Hunter, Downlink, Money, Ship Status, Weather, WSS and Comms — wear the console face, and still name a
   // system fallback, so a corrupt blob leaves the title readable.
   check(
-    "the Calendar, Architect, Cards, Health, Hunter, Downlink, Money, Weather, WSS and Comms titles are set in 'Helm Console' with a sans-serif fallback",
-    /\.card\[data-tile="calendar"\] \.card-title,\s*\.card\[data-tile="captains_log"\] \.card-title,\s*\.card\[data-tile="cards"\] \.card-title,\s*\.card\[data-tile="doc"\] \.card-title,\s*\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="newsstand"\] \.card-title,\s*\.card\[data-tile="purser_due"\] \.card-title,\s*\.card\[data-tile="weather"\] \.card-title,\s*\.card\[data-tile="wss_gm"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Console',[^;]*sans-serif/.test(CSS)
+    "the Calendar, Architect, Cards, Health, Hunter, Downlink, Money, Ship Status, Weather, WSS and Comms titles are set in 'Helm Console' with a sans-serif fallback",
+    /\.card\[data-tile="calendar"\] \.card-title,\s*\.card\[data-tile="captains_log"\] \.card-title,\s*\.card\[data-tile="cards"\] \.card-title,\s*\.card\[data-tile="doc"\] \.card-title,\s*\.card\[data-tile="hunter"\] \.card-title,\s*\.card\[data-tile="newsstand"\] \.card-title,\s*\.card\[data-tile="purser_due"\] \.card-title,\s*\.card\[data-tile="ship_status"\] \.card-title,\s*\.card\[data-tile="weather"\] \.card-title,\s*\.card\[data-tile="wss_gm"\] \.card-title,\s*\.card\[data-tile="yeoman"\] \.card-title\s*\{[^}]*font-family:\s*'Helm Console',[^;]*sans-serif/.test(CSS)
   );
   check("the readout is the console face over a mono fallback", /\.readout\s*\{[^}]*font:[^;]*'Helm Console',[^;]*monospace/.test(CSS));
   // One weight and no tabular figures: the per-second clock and Comms' silent sentence keep the mono stack,
@@ -429,7 +429,7 @@ console.log('\nsubhead never contains me.name');
     const uses = rules.filter((r) => /--cardstock\b/.test(r.body));
     check('CT1: --cardstock is #e6cfa9, read only by this card and its panel', uses.length === 2 && uses[0].sel.join() === ':root' && /--cardstock: #e6cfa9;/.test(uses[0].body)
       && uses[1].sel.join() === '.card[data-tile="cards"],.panel[data-tile="cards"]' && uses[1].body.trim() === '--lamp: var(--cardstock);');
-    const lamps = rules.filter((r) => /var\(--lamp\)/.test(r.body)).flatMap((r) => r.sel).filter((s) => /cards|pc-|shop-|keep-|stat/.test(s));
+    const lamps = rules.filter((r) => /var\(--lamp\)/.test(r.body)).flatMap((r) => r.sel).filter((s) => /cards|pc-|shop-|keep-|stat(?!us)/.test(s));
     check('CT3: the lamp is on the brackets, the titles, the pill and the mark alone', lamps.join() === '.card[data-tile="cards"]::before,.panel[data-tile="cards"] .panel-title,.card[data-tile="cards"] .card-title,.cards-count,.cards-new-mark', lamps.join());
     check('CT2: a plain line at --r-sm, by the shared rule', rules.some((r) => r.sel.includes('.card[data-tile="cards"]') && /border: 1px solid var\(--line\); border-radius: var\(--r-sm\)/.test(r.body)));
     const own = rules.filter((r) => r.sel.some((s) => /\.cards-|data-tile="cards"\]$/.test(s)));
@@ -461,7 +461,7 @@ console.log('\nsubhead never contains me.name');
     const lamps = rules.filter((r) => /var\(--lamp\)/.test(r.body)).flatMap((r) => r.sel).filter((s) => /"wss_gm"|\.wss-|\.gm-|\.inv-|\.ap-|\.pulse-|\.tape-|\.stat/.test(s));
     check('WH2, WH11: the lamp is on the brackets, the titles and the links alone', lamps.join() === '.card[data-tile="wss_gm"]::before,.panel[data-tile="wss_gm"] .panel-title,.card[data-tile="wss_gm"] .card-title,.wss-link', lamps.join());
     check('WH3: a plain line at --r-sm, by the shared rule', rules.some((r) => r.sel.includes('.card[data-tile="wss_gm"]') && r.body === 'position: relative; border: 1px solid var(--line); border-radius: var(--r-sm);'));
-    check('the bracketed cards are eleven', rules.find((r) => r.sel.includes('.card[data-tile="wss_gm"]::before')).sel.length === 11);
+    check('the bracketed cards are twelve', rules.find((r) => r.sel.includes('.card[data-tile="wss_gm"]::before')).sel.length === 12);
     const own = rules.filter((r) => r.sel.some((s) => /\.wss-|\.gm-|data-tile="wss_gm"\]$/.test(s)));
     check('no glow, gradient or motion of its own', own.length > 10 && !own.some((r) => /gradient|shadow|animation|transition/.test(r.body)));
     check('the retired cards\' own scopes are gone', !/data-tile="wss_(ap|invoices|traffic|tape)"/.test(CSS));

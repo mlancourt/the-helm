@@ -175,13 +175,9 @@ async function main() {
     if (full) {
       const root = new El('div');
       ship.render(root, full, { id: 'ship_status', actions: {} });
-      // The plan rows below reuse the cap meter's track and fill, so the
-      // spend meter is counted inside its own wrapper rather than across the
-      // whole card — otherwise adding a plan limit would fail this for the
-      // wrong reason.
       check('a spend meter is drawn', countOf(root, 'ship-meter') === 1);
-      check('and exactly one fill inside it', countOf(root.querySelector('.ship-meter'), 'ship-meter-fill') === 1);
-      check('the meter never renders a zero-width bar', /width:\d/.test(root.querySelector('.ship-meter').querySelector('.ship-meter-fill').getAttribute('style')));
+      check('and exactly one bar inside it', countOf(root.querySelector('.ship-meter'), 'ship-bar') === 1);
+      check('the meter never renders an empty bar', countOf(root.querySelector('.ship-meter'), 'ship-cell-on') >= 1);
       check('the kill switch is printed, not run', countOf(root, 'ship-kill-cmd') === 1);
       check('the footer says display-only', /Display only/.test(textOf(root)));
     }
@@ -196,8 +192,8 @@ async function main() {
     const partial = { band: 'DAILY', status: 'ok', data: { spend: { all_time_usd: 4.2 } } };
     const root3 = new El('div');
     ship.render(root3, partial, { id: 'ship_status', actions: {} });
-    check('no cap number means no meter, not a broken one', countOf(root3, 'ship-meter-fill') === 0);
-    check('the totals it does have still render', /all time/.test(textOf(root3)));
+    check('no cap number means no meter, not a broken one', countOf(root3, 'ship-bar') === 0);
+    check('the totals it does have still render', /spend\.all_time/.test(textOf(root3)));
 
     // A missing boolean must not render as "not yet today".
     const noLog = { band: 'DAILY', status: 'ok', data: { pending_count: 1 } };
@@ -250,16 +246,17 @@ async function main() {
     }), { id: 'ship_status', actions: {} });
 
     check('two limits draw two bars', countOf(fresh, 'ship-plan-row') === 2, String(countOf(fresh, 'ship-plan-row')));
-    check('and two meter fills with them', countOf(fresh, 'ship-meter-fill') === 2);
+    check('of sixteen cells each', countOf(fresh, 'ship-bar') === 2 && countOf(fresh, 'ship-cell') === 32);
     check('the heading names the plan', /Claude · max/.test(textOf(planOf(fresh))));
-    // Labels are the server's words. The page does not retitle them.
-    const labels = fresh.querySelectorAll('.ship-plan-label').map((n) => n.textContent);
-    check('labels are printed verbatim', labels.join(' | ') === 'Weekly · all models | Weekly · Fable', labels.join(' | '));
+    // Labels are the server's words as feed keys (SF6), the words as sent in the tooltip.
+    const labels = fresh.querySelectorAll('.ship-plan-label');
+    check('labels read as feed keys', labels.map((n) => n.textContent).join(' | ') === 'plan.all_models | plan.fable', labels.map((n) => n.textContent).join(' | '));
+    check('and keep the server\'s words in the tooltip', labels.map((n) => n.getAttribute('title')).join(' | ') === 'Weekly · all models | Weekly · Fable');
     const pcts = fresh.querySelectorAll('.ship-plan-pct').map((n) => n.textContent);
     check('each percent is printed as given', pcts.join(' ') === '48% 81%', pcts.join(' '));
     // `percent` is already 0-100. A bar at 81 must be 81% wide, not 81/cap.
-    const widths = fresh.querySelectorAll('.ship-meter-fill').map((n) => n.getAttribute('style'));
-    check('the bar width is the percent itself, undivided', widths.join(' ') === 'width:48.00% width:81.00%', widths.join(' '));
+    const widths = fresh.querySelectorAll('.ship-bar').map((n) => countOf(n, 'ship-cell-on'));
+    check('the bar is the percent itself, undivided', widths.join(' ') === '8 13', widths.join(' '));
     check('exactly one resets line', countOf(fresh, 'ship-plan-note') === 1);
     check('and it reads as a weekday and a clock', /^resets [A-Z][a-z]{2} \d{1,2}:\d{2} [AP]M CT$/.test(noteOf(fresh)), noteOf(fresh));
     check('nothing is greyed while it is fresh', countOf(fresh, 'ship-plan-stale') === 0);
@@ -275,7 +272,7 @@ async function main() {
     const classSet = (plan) => {
       const r = new El('div');
       ship.render(r, planTile(plan), { id: 'ship_status', actions: {} });
-      return all(r).map((n) => n.className).filter(Boolean).join(' ');
+      return all(r).map((n) => n.className).filter(Boolean).join(' ').replace(/ ship-cell-on/g, '');
     };
     const hot = classSet({ state: 'ok', plan: 'max', limits: [limit({ percent: 96 })] });
     const cool = classSet({ state: 'ok', plan: 'max', limits: [limit({ percent: 3 })] });
@@ -349,9 +346,9 @@ async function main() {
       source: 'test',
     }), { id: 'ship_status', actions: {} });
     check('an empty reading draws no bars', countOf(missing, 'ship-plan-row') === 0);
-    check('and no meter elements at all', countOf(missing, 'ship-meter-track') === 0 && countOf(missing, 'ship-meter-fill') === 0);
+    check('and no meter elements at all', countOf(missing, 'ship-bar') === 0);
     check('the note is what is left', noteOf(missing) === 'no Claude session on file', noteOf(missing));
-    check('a null plan name drops the separator', /Claude$/.test(missing.querySelector('.ship-heading').textContent));
+    check('a null plan name drops the separator', /Claude$/.test(missing.querySelector('.ship-plan-name').textContent));
 
     // -- absent entirely: rule 9, in the quiet direction -----------------------
     const absent = new El('div');

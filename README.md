@@ -392,9 +392,9 @@ and a version string — so adding a character to the wordmark means rebuilding
 it; anything outside the set falls through to the system stack mid-word.
 
 A second inlined face, **Helm Console** (a subset of Audiowide, SIL OFL 1.1,
-about 8 KB), sets the titles and the small uppercase labels of the eleven
+about 8 KB), sets the titles and the small uppercase labels of the twelve
 bracketed cards: Hunter, Comms, Calendar, Architect, Health, Weather, Downlink,
-Central Wagering, Cards, Money and WSS. Nothing else wears it. Both faces
+Central Wagering, Cards, Money, WSS and Ship Status. Nothing else wears it. Both faces
 are described in `docs/fonts/README.md`.
 
 The version lives in **one place**: `APP_VERSION` in `docs/config.js`. The chip

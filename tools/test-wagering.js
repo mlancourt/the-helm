@@ -137,7 +137,7 @@ async function main() {
   const uses = rules.filter((r) => /--wager\b/.test(r.body));
   check('--wager is #ff7a1a, declared in :root and read only by this card and its panel', uses.length === 2 && uses[0].sel === ':root' && /--wager: #ff7a1a;/.test(uses[0].body)
     && uses[1].sel.split(/,\s*/).join() === '.card[data-tile="bets_live"],.panel[data-tile="bets_live"]', uses.map((r) => r.sel).join(' | '));
-  const lamp = rules.filter((r) => /var\(--lamp\)/.test(r.body)).flatMap((r) => r.sel.split(/,\s*/)).filter((s) => /bets_live|wager|bets-|stat|ticket|ledger|tg-/.test(s));
+  const lamp = rules.filter((r) => /var\(--lamp\)/.test(r.body)).flatMap((r) => r.sel.split(/,\s*/)).filter((s) => /bets_live|wager|bets-|stat(?!us)|ticket|ledger|tg-/.test(s));
   const allowed = ['.card[data-tile="bets_live"]::before', '.card[data-tile="bets_live"] .card-title', '.panel[data-tile="bets_live"]:has(.wager-sheet) .panel-title', '.wager-ledger', '.wager-day[aria-pressed="true"]'];
   check('the lamp is on the brackets, the titles, LEDGER › and the selected day alone', lamp.every((s) => allowed.includes(s)) && allowed.every((s) => lamp.includes(s)), lamp.join(' | '));
   check('the game sheet keeps its own head (CW2)', !rules.some((r) => r.sel.split(/,\s*/).includes('.panel[data-tile="bets_live"] .panel-title')));

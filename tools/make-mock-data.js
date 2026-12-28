@@ -2210,6 +2210,34 @@ function hullPayload() {
 }
 
 /**
+ * Ship Status's other faces (Ship-Status-Feed-Spec). The default snapshot has
+ * one job stale, two idle and a plan limit in warn. Every job is invented.
+ */
+const SHIP_FACES = ['clean', 'trouble', 'plan-warn', 'ask-near', 'no-hull', 'no-plan', 'shared'];
+function shipSnapshot(kind) {
+  const snap = snapshot();
+  const d = snap.tiles.ship_status.data;
+  const names = ['anchor-watch', 'bilge-pump', 'chart-sync', 'deck-lights', 'engine-room-telemetry-relay', 'fog-horn', 'galley-stock', 'harbor-poll', 'ice-watch', 'jib-trim', 'keel-audit', 'lantern'];
+  d.hull.crew = names.map((id, i) => ({
+    id: `com.lannyai.${id}`, label: id.replace(/-/g, ' '), kind: 'timer', state: 'ok', tone: 'good',
+    every: ['every 1h', 'every 15m', 'daily 06:30', '13×/day 07:05–19:05'][i % 4], last_exit: 0, pid: null,
+    last_seen_at: agoIso(3 + i * 7), last_secs: 2 + i * 5, last_line: `${id}: finished rc=0`,
+  }));
+  d.plan.limits[1] = { ...d.plan.limits[1], percent: 16, severity: 'normal' };
+  if (kind === 'trouble') {
+    Object.assign(d.hull.crew[4], { state: 'stale', tone: 'warn', last_line: 'relay: waiting on a lock' });
+    Object.assign(d.hull.crew[9], { state: 'failed', tone: 'bad', last_exit: 1, last_line: 'jib-trim: traceback' });
+    d.hull.producers = { ok: 14, total: 15, not_ok: ['newsstand'] };
+  }
+  if (kind === 'plan-warn') d.plan.limits[0] = { ...d.plan.limits[0], percent: 88, severity: 'warning' };
+  if (kind === 'ask-near') d.spend.today_usd = d.ask_today_usd = 2.87;
+  if (kind === 'no-hull') delete d.hull;
+  if (kind === 'no-plan') delete d.plan;
+  if (kind === 'shared') for (const c of d.hull.crew.slice(0, 4)) c.last_seen_at = d.hull.crew[0].last_seen_at;
+  return snap;
+}
+
+/**
  * The `cards` payload, on its own so the variants below can degrade the same
  * data rather than a second invented copy of it. Every figure is made up.
  *
@@ -3872,6 +3900,7 @@ const MODES = [
   ['--gm-empty', () => wssGmSnapshot('empty')],
   ['--gm-longnote', () => wssGmSnapshot('longnote')],
   ['--gm-unmapped', () => wssGmSnapshot('unmapped')],
+  ...SHIP_FACES.map((f) => [`--ship-${f}`, () => shipSnapshot(f)]),
   ['--weather-warn', () => weatherSnapshot(weatherPayload({ alerts: [warnAlert(), advisoryAlert()] }))],
   ['--weather-clear', () => weatherSnapshot(weatherPayload({ alerts: [] }))],
   // Live gone AND no offline copy: the ONLY case allowed to say "feed

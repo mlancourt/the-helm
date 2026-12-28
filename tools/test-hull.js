@@ -1,14 +1,12 @@
 #!/usr/bin/env node
 /**
- * The Helm — ship_status's hull panel. Node, zero deps, on the shared DOM shim.
+ * The Helm — ship_status as a data feed. Node, zero deps, on the shared DOM shim.
  *
  *   node tools/test-hull.js
  *
- * The panel is an annunciator: a fixed grid of lamps learned by position. The
- * rulings under test:
+ * Ship-Status-Feed-Spec SF1–SF11 over the hull's older rulings:
  *
- *   H3  crew and vitals render in PAYLOAD ORDER — a red lamp turns red where
- *       it always sits.
+ *   SF7 jobs that are not good lead, in payload order, and never fold.
  *   H5  tone is the engine's. The page maps `tone` to a class and weighs no
  *       number: not percent_free, not last_secs, not load, not an age.
  *   H8  the one exception — the heartbeat lamp is the age of
@@ -20,6 +18,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { El, all } = require('./dom-shim.js');
 
 let pass = 0;
@@ -38,6 +37,9 @@ const textOf = (node) => node.textContent;
 const countOf = (node, cls) => node.querySelectorAll('.' + cls).length;
 const read = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8');
 const tap = (node) => node.listeners.click[0]({ stopPropagation() {} });
+const face = (kind) => JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'make-mock-data.js'), `--ship-${kind}`], { encoding: 'utf8', maxBuffer: 1 << 26 })).tiles.ship_status.data;
+const texts = (node, cls) => node.querySelectorAll('.' + cls).map((n) => n.textContent);
+const has = (node, cls) => node.classList.contains(cls);
 const isoAgo = (hours) => new Date(Date.now() - hours * 3600000).toISOString();
 
 const job = (id, over = {}) => ({
@@ -58,149 +60,201 @@ const job = (id, over = {}) => ({
 (async () => {
   const ship = await import('../docs/tiles/ship_status.js');
   const mock = JSON.parse(read('docs', 'mock', 'helm-data.json'));
-  const render = (data) => {
+  const CSS = read('docs', 'style.css');
+  const BARE = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...BARE.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim().split(/,\s*/), body: m[2].trim() }));
+  const render = (data, readout) => {
     const root = new El('div');
-    ship.render(root, { band: 'DAILY', status: 'ok', data }, { id: 'ship_status', actions: {} });
+    ship.render(root, { band: 'DAILY', status: 'ok', data }, { id: 'ship_status', actions: {}, readout });
     return root;
   };
   const hullTile = (hull, extra = {}) => render({ worker_published_at: isoAgo(0.1), hull, ...extra });
+  const jobs = (root) => root.querySelectorAll('.hull-job');
+  const names = (root) => jobs(root).map((j) => j.querySelector('.hull-job-name').textContent);
+  const details = (root) => texts(root, 'hull-detail').join('');
+  const verdict = (root) => textOf(root.querySelector('.hull-verdict'));
+  const feed = (root) => new Map(root.querySelectorAll('.ship-feed').map((r) => [r.querySelector('.ship-key').textContent, r.querySelector('.ship-fig')]));
+  const heads = (root) => texts(root, 'ship-head');
 
-  // -- the mock fixture ------------------------------------------------------
-  console.log('\nhull — the mock fixture');
+  // -- the default fixture ---------------------------------------------------
+  console.log('\nthe default fixture');
   const fixture = mock.tiles.ship_status.data;
-  const root = render(fixture);
-  const lamps = root.querySelectorAll('.hull-lamp');
-  check('seven lamps', lamps.length === 7, String(lamps.length));
-  const labels = lamps.map((l) => l.querySelector('.hull-lamp-label').textContent);
-  const expected = fixture.hull.crew.map((c) => c.label);
-  check('in payload order', labels.join('|') === expected.join('|'), labels.join('|'));
-  check('five vital cells', countOf(root, 'hull-cell') === 5, String(countOf(root, 'hull-cell')));
-  const vLabels = root.querySelectorAll('.hull-cell-label').map((n) => n.textContent);
-  check('vitals in payload order', vLabels.join('|') === fixture.hull.vitals.map((v) => v.label).join('|'), vLabels.join('|'));
-  check('producers chip reads 15/15', root.querySelector('.hull-chip').textContent === '15/15');
-  check('and wears the good tone', countOf(root, 'hull-chip-good') === 1);
-  check('the panel sits at the top of the card', root.childNodes[0].className === 'hull');
-  check('the header names the host', /^Hull · mock-mini$/.test(root.querySelector('.hull-title').textContent));
-  check('the stale lamp is warn', lamps[4].className.includes('hull-lamp-warn'));
-  check('its second line says stale in place of a run time', lamps[4].querySelector('.hull-lamp-sub').textContent === 'every 10m · stale', lamps[4].querySelector('.hull-lamp-sub').textContent);
-  check('an idle lamp says idle', lamps[5].querySelector('.hull-lamp-sub').textContent === 'on demand · idle');
-  check('an ok lamp carries its run time', lamps[0].querySelector('.hull-lamp-sub').textContent === 'every 1h · 47s');
-  check('a null last_secs prints no "· Ns"', lamps[1].querySelector('.hull-lamp-sub').textContent === '13×/day 07:05–19:05');
+  const readout = new El('span');
+  const root = render(fixture, readout);
+  check('the feed runs verdict, engine, fuel, processes, log, vitals', root.childNodes[0].querySelectorAll('.hull-verdict').length === 1 && heads(root).join('|') === 'Engine|Fuel|Processes|Log|Vitals', heads(root).join('|'));
+  check('SF3: every section head is a readout', root.querySelectorAll('.ship-head').every((h) => has(h, 'readout')));
+  check('SF4: the host and uptime sit in the head', textOf(readout) === 'mock-mini · up 6h 54m', textOf(readout));
+  check('  and the uptime is not said twice', !/uptime/i.test(textOf(root)));
+  check('SF7: not-good jobs lead in payload order, then the good ones', names(root).join('|') === 'purser|helm-tunnel|vault-sweep|helm-engine|wss-fleet|newsstand|bookie', names(root).join('|'));
+  check('a stale job is warn, dot and word', !!jobs(root)[0].querySelector('.hull-dot-warn') && textOf(jobs(root)[0].querySelector('.hull-tone-warn')) === 'stale');
+  check('an idle job is neutral and says so', textOf(jobs(root)[1].querySelector('.hull-tone-neutral')) === 'idle');
+  check('a row carries its cadence as sent', texts(jobs(root)[4], 'hull-job-every')[0] === '13×/day 07:05–19:05');
+  check('vitals in payload order, less the uptime', texts(root, 'hull-cell-label').join('|') === fixture.hull.vitals.slice(1).map((v) => v.label).join('|'));
   check('hull never lands in the extras row', !/Also reported/.test(textOf(root)));
-  check('no "null", "undefined" or "Invalid Date" anywhere', !/\bnull\b|undefined|Invalid Date|NaN/.test(textOf(root.querySelector('.hull'))));
+  check('no "null", "undefined" or "Invalid Date" anywhere', !/\bnull\b|undefined|Invalid Date|NaN/.test(textOf(root)));
   check('there is one tile-foot, not two', countOf(root, 'tile-foot') === 1);
 
-  // -- vitals: dots, detail, backup -----------------------------------------
-  console.log('\nhull — vitals');
+  // -- the verdict (SF4) -----------------------------------------------------
+  console.log('\nthe verdict');
+  const clean = render(face('clean'));
+  check('all well: the head\'s own words and count, in good', verdict(clean) === '> every producer ok · 15/15 producers' && countOf(clean.querySelector('.hull-verdict'), 'hull-tone-good') === 2, verdict(clean));
+  const trouble = render(face('trouble'));
+  check('not well: it says what', verdict(trouble) === '> engine-room-telemetry-relay stale · jib-trim failed · not ok: newsstand · 14/15 producers', verdict(trouble));
+  check('  each part in its own tone, none good', trouble.querySelectorAll('.hull-say').map((n) => n.className.split('hull-tone-')[1]).join() === 'warn,bad,warn');
+  const chip = trouble.querySelector('.hull-chip');
+  check('the count is warn and still opens', has(chip, 'hull-tone-warn') && trouble.querySelector('.hull-notok').textContent === '');
+  tap(chip);
+  check('  tap lists the ids', trouble.querySelector('.hull-notok').textContent === 'not ok: newsstand');
+  tap(chip);
+  check('  a second tap folds it', trouble.querySelector('.hull-notok').textContent === '');
+  const beat = (hours) => hullTile({ state: 'ok', crew: [], vitals: [], producers: { ok: 15, total: 15, not_ok: [] } }, { worker_published_at: isoAgo(hours) }).querySelector('.hull-say');
+  check('H8: 13 h old → bad, with the age', has(beat(13), 'hull-tone-bad') && textOf(beat(13)) === 'heartbeat 13h ago', textOf(beat(13)));
+  check('H8: 5 h old → warn', has(beat(5), 'hull-tone-warn'));
+  check('H8: fresh → nothing to say about it', textOf(beat(0.2)) === 'every producer ok');
+  check('H8: never published → no heartbeat, neutral', textOf(hullTile({ state: 'ok' }, { worker_published_at: null }).querySelector('.hull-tone-neutral')) === 'no heartbeat');
+
+  // -- the engine rows (SF5) -------------------------------------------------
+  console.log('\nthe engine rows');
+  const e = feed(root);
+  const val = (rows, key) => rows.get(key).querySelector('.ship-val');
+  check('every row the old face had', ['captains_log', 'helm_run', 'drift_audit', 'worker_publish', 'pending'].every((k) => e.has(k)), [...e.keys()].join());
+  check('values sit in square brackets', ['captains_log', 'helm_run', 'drift_audit', 'worker_publish', 'pending'].every((k) => /^\[ .+ \]$/.test(textOf(val(e, k)))));
+  check('the log written is good, and its file is printed', has(val(e, 'captains_log'), 'ship-val-good') && texts(root, 'ship-file')[0] === fixture.captains_log_file);
+  check('not written is warn', has(val(feed(render({ captains_log_today: false })), 'captains_log'), 'ship-val-warn'));
+  check('the run stamp is verbatim and untoned', textOf(val(e, 'helm_run')) === `[ ${fixture.helm_last_run} ]` && val(e, 'helm_run').className === 'ship-val');
+  const drift = (days) => val(feed(render({ drift_audit_updated: isoAgo(days * 24 + 0.1) })), 'drift_audit').className;
+  check('SF5: the drift audit is good at 6 days, warn at 8, bad at 10', /-good$/.test(drift(6)) && /-warn$/.test(drift(8)) && /-bad$/.test(drift(10)));
+  const pub = (h) => val(feed(render({ worker_published_at: isoAgo(h) })), 'worker_publish').className;
+  check('the publish is good, warn at 3 h, bad at 12 h', /-good$/.test(pub(0.2)) && /-warn$/.test(pub(3.1)) && /-bad$/.test(pub(12.1)));
+  check('  with its clock beside it', /^\d{1,2}:\d{2} [AP]M CT \[ /.test(textOf(e.get('worker_publish'))), textOf(e.get('worker_publish')));
+  check('pending writes keep the pending tone; none is quiet', has(val(e, 'pending'), 'ship-val-pending') && has(val(feed(render({ pending_count: 0 })), 'pending'), 'ship-val-quiet'));
+  const leads = root.querySelectorAll('.ship-lead');
+  check('the leader is drawn, not typed, and is hidden', leads.length > 5 && leads.every((n) => textOf(n) === '' && n.getAttribute('aria-hidden') === 'true') && !/\.\.\./.test(textOf(root)) && /\.ship-lead \{[^}]*dotted/.test(BARE));
+
+  // -- the bars (SF6) --------------------------------------------------------
+  console.log('\nthe bars');
+  const plan = (percent, severity = 'normal') => render({ plan: { state: 'ok', plan: 'max', limits: [{ label: 'Weekly · all models', percent, severity }] } });
+  const lit = (r) => countOf(r.querySelector('.ship-bar'), 'ship-cell-on');
+  for (const [pct, n] of [[0, 0], [1, 1], [16, 3], [48, 8], [100, 16], [400, 16]]) {
+    const r = plan(pct);
+    check(`${pct}% lights ${n} of sixteen cells`, countOf(r, 'ship-cell') === 16 && lit(r) === n, String(lit(r)));
+  }
+  check('the cells are hidden, the figure is beside them', plan(48).querySelector('.ship-bar').getAttribute('aria-hidden') === 'true' && texts(plan(48), 'ship-plan-pct')[0] === '48%');
+  check('a warned limit colours its bar', !!render(face('plan-warn')).querySelector('.ship-bar-warn'));
+  const cap = (spent) => render({ spend: { today_usd: spent, ask_cap_usd: 3 } }).querySelector('.ship-meter');
+  check('the Ask cap: good, warn at 80%, bad at the cap', !!cap(1).querySelector('.ship-bar-good') && !!cap(2.4).querySelector('.ship-bar-warn') && !!cap(3).querySelector('.ship-bar-bad'));
+  check('  near full reads as today, and an empty day still shows a sliver', textOf(render(face('ask-near')).querySelector('.ship-meter-label')) === '$2.87 of $3.00' && lit(cap(0)) === 1);
+  const spend = ['spend.month_to_date', 'spend.all_time', 'today.newsstand', 'today.ask', 'all_time.newsstand', 'all_time.ask'];
+  check('every spend figure is still there', spend.map((k) => textOf(e.get(k) || new El('i'))).join() === '$0.84,$4.22,$0.0089,$0.0048,$3.11,$1.11');
+
+  // -- the table (SF7) -------------------------------------------------------
+  console.log('\nthe process table');
+  const table = (r) => r.querySelector('.hull-procs');
+  const folded = (r) => jobs(r).filter((j) => has(j, 'hull-fold'));
+  check('twelve good jobs: five shown, seven folded', jobs(clean).length === 12 && folded(clean).length === 7 && textOf(clean.querySelector('.hull-more')) === '+7 more ›');
+  check('trouble: the stale and the failed lead', names(trouble).slice(0, 3).join() === 'engine-room-telemetry-relay,jib-trim,anchor-watch' && folded(trouble).length === 7);
+  const more = clean.querySelector('.hull-more');
+  check('the fold is closed by the stylesheet', /\.hull-procs:not\(\.hull-procs-open\) \.hull-fold \{ display: none; \}/.test(BARE) && !has(table(clean), 'hull-procs-open'));
+  tap(more);
+  check('  a tap opens it in place', has(table(clean), 'hull-procs-open') && more.getAttribute('aria-expanded') === 'true');
+  tap(more);
+  check('  and closes it', !has(table(clean), 'hull-procs-open') && textOf(more) === '+7 more ›');
+  const seven = hullTile({ state: 'ok', crew: [job('ok-1'), ...[1, 2, 3, 4, 5, 6].map((n) => job(`bad-${n}`, { state: 'failed', tone: 'bad' })), job('odd', { tone: 'purple' })] });
+  check('a job that is not good is never folded, however many', folded(seven).length === 1 && names(seven)[7] === 'ok-1' && textOf(seven.querySelector('.hull-more')) === '+1 more ›');
+  check('five or fewer: no fold', countOf(hullTile({ state: 'ok', crew: [job('a'), job('b')] }), 'hull-more') === 0);
+  check('a job with no id goes by its label; an id keeps any other prefix', names(hullTile({ state: 'ok', crew: [job('x', { id: null, label: 'Spare pump' }), job('y', { id: 'org.other.pump' })] })).join() === 'Spare pump,org.other.pump');
+
+  const failed = hullTile({ state: 'ok', crew: [job('broke', { state: 'failed', tone: 'bad', last_exit: 1, last_line: 'broke: traceback' }), job('fine')], vitals: [] });
+  const [jBad, jFine] = jobs(failed);
+  check('a detail starts empty', details(failed) === '');
+  tap(jBad);
+  check('tap → the log line, the sighting, the exit code', /^broke: traceback · last seen .+ · exit 1 · ran 47s$/.test(details(failed)), details(failed));
+  tap(jFine);
+  check('one open at a time, and a zero exit is not printed', jBad.getAttribute('aria-expanded') === 'false' && jFine.getAttribute('aria-expanded') === 'true' && /^fine: /.test(details(failed)) && !/exit/.test(details(failed)));
+  tap(jFine);
+  check('tapping the open job closes it', details(failed) === '');
+  const never = hullTile({ state: 'ok', crew: [job('t', { last_line: null, last_seen_at: null, last_secs: null })] });
+  tap(jobs(never)[0]);
+  check('no line and no sighting reads "no run recorded"', details(never) === 'no run recorded');
+  const hostile = hullTile({ state: 'ok', crew: [job('<img src=y>', { last_line: '<img src=x onerror=alert(1)>' })] });
+  tap(jobs(hostile)[0]);
+  check('a name and a log line are text, never markup', /<img src=x/.test(details(hostile)) && names(hostile)[0] === '<img src=y>' && countOf(hostile, 'img') === 0);
+  let threw = null;
+  let purple;
+  try { purple = hullTile({ state: 'ok', crew: [job('odd', { tone: 'purple' })], vitals: [{ id: 'load', label: 'Load', value: '1', tone: 'purple' }] }); } catch (err) { threw = err; }
+  check('an unknown tone renders neutral', !threw && countOf(jobs(purple)[0], 'hull-tone-neutral') === 1 && !all(purple).some((n) => /purple/.test(n.className)), threw && threw.message);
+
+  // -- the log (SF8) ---------------------------------------------------------
+  console.log('\nthe event log');
+  const log = (r) => r.querySelectorAll('.hull-event').map((n) => n.querySelector('.hull-job-name').textContent);
+  check('the five newest, newest first', log(clean).join() === 'anchor-watch,bilge-pump,chart-sync,deck-lights,engine-room-telemetry-relay', log(clean).join());
+  const newest = hullTile({ state: 'ok', crew: [job('old', { last_seen_at: isoAgo(9) }), job('new', { last_seen_at: isoAgo(1) }), job('mid', { last_seen_at: isoAgo(4) })] });
+  check('  whatever order they were sent in', log(newest).join() === 'new,mid,old', log(newest).join());
+  const row1 = clean.querySelector('.hull-event');
+  check('a row is the Central clock, the job, its state and its seconds', /^\d{1,2}:\d{2} [AP]M$/.test(texts(row1, 'hull-event-time')[0]) && texts(row1, 'hull-state')[0] === 'ok' && texts(row1, 'hull-event-secs')[0] === '2s');
+  const fixed = hullTile({ state: 'ok', crew: [job('a', { last_seen_at: '2026-12-27T23:38:00Z' })] });
+  check('  formatted from the instant, in Central', texts(fixed, 'hull-event-time')[0] === '5:38 PM');
+  const shared = render(face('shared'));
+  check('jobs sharing an instant print once, under the first\'s name', log(shared).join() === 'anchor-watch,engine-room-telemetry-relay,fog-horn,galley-stock,harbor-poll', log(shared).join());
+  check('a job never seen is not an event', !log(root).includes('helm-tunnel') && log(root).length === 3);
+  check('no job seen: no section', !heads(never).includes('Log') && countOf(never, 'hull-event') === 0);
+
+  // -- vitals (SF9) ----------------------------------------------------------
+  console.log('\nvitals');
   const cells = root.querySelectorAll('.hull-cell');
   const dotIn = (c) => c.querySelectorAll('.hull-dot').length;
-  check('no dot on a neutral uptime', dotIn(cells[0]) === 0);
-  check('no dot on a good disk', dotIn(cells[2]) === 0);
-  check('backup always carries its dot', dotIn(cells[3]) === 1);
-  check('tailscale always carries its dot', dotIn(cells[4]) === 1);
-  check('detail rides on the title', cells[2].getAttribute('title') === '49% of 245 GB free');
-  check('backup prints an age, not the instant', /ago$|just now/.test(cells[3].querySelector('.hull-cell-value').textContent) && !/Z$/.test(cells[3].textContent));
-  check('other values are verbatim', cells[2].querySelector('.hull-cell-value').textContent === '120 GB free');
-
+  check('no dot on a neutral load or a good disk', dotIn(cells[0]) === 0 && dotIn(cells[1]) === 0);
+  check('backup and tailscale always carry theirs', dotIn(cells[2]) === 1 && dotIn(cells[3]) === 1);
+  check('detail rides on the title', cells[1].getAttribute('title') === '49% of 245 GB free');
+  check('backup prints an age, not the instant', /ago$|just now/.test(textOf(cells[2])) && !/Z$/.test(textOf(cells[2])));
+  check('other values are verbatim', texts(cells[1], 'hull-cell-value')[0] === '120 GB free');
   const warnVit = hullTile({ state: 'ok', crew: [], vitals: [{ id: 'disk', label: 'Disk', value: '4 GB free', tone: 'bad', percent_free: 2 }] });
   check('a bad disk gets a bad dot', countOf(warnVit, 'hull-dot-bad') === 1);
-
-  const noteVit = hullTile({ state: 'ok', crew: [], vitals: [
+  const noteHead = new El('span');
+  const noteVit = render({ worker_published_at: isoAgo(0.1), hull: { state: 'ok', host: null, crew: [], vitals: [
     { id: 'backup', label: 'Time Machine', value: null, tone: 'bad', note: 'tmutil did not answer' },
     { id: 'load', label: 'Load', value: '?', tone: 'neutral', note: 'sysctl refused' },
     { id: 'uptime', label: 'Uptime', value: null, tone: 'neutral' },
-  ] });
+  ] } }, noteHead);
   const nText = textOf(noteVit.querySelector('.hull-vitals'));
-  check('a note replaces a null value', /tmutil did not answer/.test(nText));
-  check('a note replaces a "?" value', /sysctl refused/.test(nText) && !/\?/.test(nText));
+  check('a note replaces a null and a "?" value', /tmutil did not answer/.test(nText) && /sysctl refused/.test(nText) && !/\?/.test(nText));
   check('and is muted', countOf(noteVit, 'hull-cell-note') === 3);
+  check('an uptime with no value stays a vital, and the head says nothing', /Uptime —/.test(nText) && textOf(noteHead) === '');
   check('no "null" and no "Invalid Date"', !/null|Invalid Date|NaN|undefined/.test(nText), nText);
 
-  // -- tone: unknown, failed, running ----------------------------------------
-  console.log('\nhull — tone');
-  let threw = null;
-  let purple;
-  try { purple = hullTile({ state: 'ok', crew: [job('odd', { tone: 'purple' })], vitals: [{ id: 'load', label: 'Load', value: '1', tone: 'purple' }] }); } catch (e) { threw = e; }
-  check('an unknown tone does not throw', !threw, threw && threw.message);
-  check('an unknown tone renders neutral', purple && countOf(purple, 'hull-lamp-neutral') === 1 && !all(purple).some((n) => /purple/.test(n.className)));
-
-  const failed = hullTile({ state: 'ok', crew: [job('broke', { state: 'failed', tone: 'bad', last_exit: 1, last_line: 'broke: traceback' })], vitals: [] });
-  const fLamp = failed.querySelector('.hull-lamp');
-  check('a failed lamp is classed bad', fLamp.className.includes('hull-lamp-bad'));
-  check('and says failed', /· failed$/.test(fLamp.querySelector('.hull-lamp-sub').textContent));
-  check('the detail line starts empty', failed.querySelector('.hull-detail').textContent === '');
-  tap(fLamp);
-  const fDetail = failed.querySelector('.hull-detail').textContent;
-  check('tap → detail carries the log line', /^broke: traceback · last seen /.test(fDetail), fDetail);
-  check('and the exit code', /exit 1$/.test(fDetail), fDetail);
-  tap(fLamp);
-  check('tapping the open lamp closes it', failed.querySelector('.hull-detail').textContent === '');
-
-  const two = hullTile({ state: 'ok', crew: [job('a'), job('b', { last_exit: 0 })], vitals: [] });
-  const [la, lb] = two.querySelectorAll('.hull-lamp');
-  tap(la); tap(lb);
-  check('one open at a time', la.getAttribute('aria-expanded') === 'false' && lb.getAttribute('aria-expanded') === 'true');
-  check('a zero exit is not printed', !/exit/.test(two.querySelector('.hull-detail').textContent));
-
-  const never = hullTile({ state: 'ok', crew: [job('t', { last_line: null, last_seen_at: null })], vitals: [] });
-  tap(never.querySelector('.hull-lamp'));
-  check('no line and no sighting reads "no run recorded"', never.querySelector('.hull-detail').textContent === 'no run recorded');
-
-  const hostile = hullTile({ state: 'ok', crew: [job('x', { last_line: '<img src=x onerror=alert(1)>' })], vitals: [] });
-  tap(hostile.querySelector('.hull-lamp'));
-  check('last_line is text, never markup', /<img src=x/.test(hostile.querySelector('.hull-detail').textContent) && countOf(hostile, 'img') === 0);
-
-  const running = hullTile({ state: 'ok', crew: [job('r', { state: 'running', pid: 4242 })], vitals: [] });
-  check('a running lamp pulses', countOf(running, 'hull-pulse') === 1);
-  check('only running lamps pulse', countOf(root, 'hull-pulse') === 0);
-
-  const CSS = read('docs', 'style.css');
-  check('the pulse is ~2 s', /\.hull-pulse \{ animation: hull-pulse 2s /.test(CSS));
-  check('reduced motion turns it off', /@media \(prefers-reduced-motion: reduce\) \{\s*\.hull-pulse \{ animation: none; \}/.test(CSS));
-  const HULL_CSS = CSS.split('\n').filter((l) => /\.hull-/.test(l) || /hull-pulse/.test(l)).join('\n');
-  check('the hull block holds no colour literal', !/#[0-9a-f]{3,8}\b|rgba?\(/i.test(HULL_CSS));
-  check('no other animation in the hull block', (CSS.match(/animation: hull-/g) || []).length === 1);
-
-  // -- producers -------------------------------------------------------------
-  console.log('\nhull — producers');
-  const prod = hullTile({ state: 'ok', crew: [], vitals: [], producers: { ok: 14, total: 15, not_ok: ['newsstand'] } });
-  const chip = prod.querySelector('.hull-chip');
-  check('a not_ok producer makes the chip warn', chip.className.includes('hull-chip-warn') && chip.textContent === '14/15');
-  check('the list is hidden until tapped', !/newsstand/.test(textOf(prod)));
-  tap(chip);
-  check('tap reveals the id', /newsstand/.test(prod.querySelector('.hull-notok').textContent));
-  tap(chip);
-  check('a second tap folds it', prod.querySelector('.hull-notok').textContent === '');
-
-  // -- error state -----------------------------------------------------------
-  console.log('\nhull — state error');
+  // -- error, absent, hostile ------------------------------------------------
+  console.log('\nerror, absent, hostile');
   const err = hullTile({ state: 'error', host: null, note: 'launchctl did not answer', crew: [job('a')], vitals: [{ id: 'load', label: 'Load', value: '1', tone: 'good' }] });
-  check('error: zero lamps', countOf(err, 'hull-lamp') === 0);
-  check('error: zero cells', countOf(err, 'hull-cell') === 0);
+  check('error: no job, no event, no vital', ['hull-job', 'hull-event', 'hull-cell'].every((c) => countOf(err, c) === 0));
   check('error: the note is printed', err.querySelector('.hull-note').textContent === 'launchctl did not answer');
-  check('a null host titles it just "Hull"', err.querySelector('.hull-title').textContent === 'Hull');
-
-  // -- absent ----------------------------------------------------------------
-  console.log('\nhull — absent');
-  threw = null;
-  let absent;
-  try { absent = render({ pending_count: 0, worker_published_at: isoAgo(1) }); } catch (e) { threw = e; }
-  check('an absent hull does not throw', !threw, threw && threw.message);
-  check('and renders zero .hull-* elements', absent && !all(absent).some((n) => /(^|\s)hull/.test(n.className)));
-  check('and nothing under "Also reported"', absent && !/Also reported/.test(textOf(absent)));
-  for (const [label, bad] of [['a string', 'up'], ['an array', [1]], ['crew as a string', { state: 'ok', crew: 'x', vitals: null }], ['null entries', { state: 'ok', crew: [null, 3], vitals: [null] }]]) {
+  const absentHead = new El('span');
+  const absent = render(face('no-hull'), absentHead);
+  check('no hull: no .hull-* element, nothing in the head, the rest still draws', !all(absent).some((n) => /(^|\s)hull/.test(n.className)) && textOf(absentHead) === '' && heads(absent).join() === 'Engine,Fuel');
+  const noPlan = render(face('no-plan'));
+  check('no plan: no plan row, the Ask cap still drawn', countOf(noPlan, 'ship-plan') === 0 && countOf(noPlan, 'ship-meter') === 1);
+  check('an empty payload says so', /No status reported/.test(textOf(render({}))));
+  for (const [label, bad] of [['a string', 'up'], ['an array', [1]], ['crew as a string', { state: 'ok', crew: 'x', vitals: null }], ['null entries', { state: 'ok', crew: [null, 3], vitals: [null] }], ['a job with nothing in it', { state: 'ok', crew: [{}], vitals: [{}] }], ['an instant that is not one', { state: 'ok', crew: [job('a', { last_seen_at: 'soon' })] }]]) {
     let t = null;
-    try { hullTile(bad); } catch (e) { t = e; }
+    try { hullTile(bad); } catch (x) { t = x; }
     check(`survives hull as ${label}`, !t, t && t.message);
   }
 
-  // -- H8: the heartbeat -----------------------------------------------------
-  console.log('\nhull — the heartbeat (H8)');
-  const beat = (hours) => hullTile({ state: 'ok', crew: [], vitals: [] }, { worker_published_at: isoAgo(hours) }).querySelector('.hull-beat');
-  check('13 h old → bad', beat(13).querySelector('.hull-dot').className.includes('hull-dot-bad'));
-  check('5 h old → warn', beat(5).querySelector('.hull-dot').className.includes('hull-dot-warn'));
-  check('fresh → good', beat(0.2).querySelector('.hull-dot').className.includes('hull-dot-good'));
-  check('it prints the age', /^13h ago$/.test(beat(13).querySelector('.hull-beat-age').textContent));
+  // -- the stylesheet (SF1–SF3, SF10) ----------------------------------------
+  console.log('\nthe stylesheet');
+  const steel = rules.filter((r) => /--steel\b/.test(r.body));
+  check('SF1: --steel is #9fb4c8, read only by this card', steel.length === 2 && steel[0].sel.join() === ':root' && /--steel: #9fb4c8;/.test(steel[0].body)
+    && steel[1].sel.join() === '.card[data-tile="ship_status"]' && steel[1].body === '--lamp: var(--steel);');
+  const lamps = rules.filter((r) => /var\(--lamp\)/.test(r.body)).flatMap((r) => r.sel).filter((x) => /ship|hull/.test(x));
+  check('SF1: the lamp is on the brackets, the title and a good bar\'s cells alone', lamps.join() === '.card[data-tile="ship_status"]::before,.card[data-tile="ship_status"] .card-title,.ship-bar-good .ship-cell-on', lamps.join());
+  check('SF2: a plain line at --r-sm, by the shared rule, one of twelve', rules.find((r) => r.sel.includes('.card[data-tile="ship_status"]') && /border/.test(r.body)).body === 'position: relative; border: 1px solid var(--line); border-radius: var(--r-sm);'
+    && rules.find((r) => r.sel.includes('.card[data-tile="ship_status"]::before')).sel.length === 12);
+  check('SF3: the body is the page\'s mono face', /\.card\[data-tile="ship_status"\] \.card-body \{ font: 12px\/1\.5 ui-monospace,/.test(BARE));
+  const own = rules.filter((r) => r.sel.some((x) => /\.ship-|\.hull|data-tile="ship_status"/.test(x)) && !r.sel.includes('.card[data-tile="hunter"]::before'));
+  check('no glow, gradient or colour literal', own.length > 40 && !own.some((r) => /gradient|shadow|filter|#[0-9a-f]{3,8}\b|rgba?\(/i.test(r.body)));
+  check('SF10: one motion, the cursor, still under reduced motion', own.filter((r) => /animation|transition/.test(r.body)).map((r) => r.sel.join()).join() === '.ship-cursor,.ship-cursor'
+    && /@media \(prefers-reduced-motion: reduce\) \{ \.ship-cursor \{ animation: none; \} \}/.test(BARE));
+  const last = root.childNodes[root.childNodes.length - 1];
+  check('  and it is the last line, hidden from a reader', textOf(last) === '> ' && countOf(last, 'ship-cursor') === 1 && last.getAttribute('aria-hidden') === 'true');
 
   // -- SOURCE SCAN (H5) ------------------------------------------------------
   console.log('\nhull — source scan');
@@ -213,15 +267,15 @@ const job = (id, over = {}) => ({
   check('the hull region is findable', REGION.length > 1000, String(REGION.length));
   const CLASSES = [...REGION.matchAll(/cls:\s*(?:[^,\n`]*\?\s*)?(`[^`]*`(?:\s*:\s*`[^`]*`)?|'[^']*'|[^,}\n]+)/g)].map((m) => m[0].trim());
   const interp = CLASSES.filter((c) => /\$\{/.test(c));
-  check('the region emits interpolated classes (dot, chip, lamp)', interp.length === 3, interp.join(' | '));
-  check('every interpolated class interpolates ${tone}', interp.every((c) => [...c.matchAll(/\$\{([^}]+)\}/g)].every((m) => m[1] === 'tone')), interp.join(' | '));
+  check('the region emits interpolated classes', interp.length >= 4, interp.join(' | '));
+  check('every interpolated class interpolates ${tone}, or the fold', interp.every((c) => [...c.matchAll(/\$\{([^}]+)\}/g)].every((m) => m[1] === 'tone' || m[1] === 'fold')), interp.join(' | '));
   check('the one page-derived tone is freshnessTone', (REGION.match(/freshnessTone\(/g) || []).length === 1 && /freshnessTone\(publishedAt, 3, 12\)/.test(REGION));
   const CMP = /(percent_free|last_secs|\bload\b|ago\([^)]*\)|Date\.parse|hoursSince)\s*(?:[<>]=?|[!=]==?)\s*\d|\d\s*(?:[<>]=?|[!=]==?)\s*(percent_free|last_secs|\bload\b)/;
   check('nothing compares percent_free / last_secs / load / an age to a number', !CMP.test(REGION), (REGION.match(CMP) || [''])[0]);
   check('no percent_free, load or since read at all', !/percent_free|\.load\b|\.since\b/.test(REGION));
   check('the region never parses a date itself', !/new Date|Date\.parse/.test(REGION));
   check('no innerHTML', !/innerHTML/.test(REGION));
-  check('no sort (H3)', !/\.sort\(/.test(REGION));
+  check('one sort, the log\'s', (REGION.match(/\.sort\(/g) || []).length === 1 && REGION.indexOf('.sort(') > REGION.indexOf('function hullLog('));
   check('hull is in KNOWN', /'hull',/.test(SRC.slice(SRC.indexOf('const KNOWN'), SRC.indexOf(']);'))));
 
   console.log(`\n${pass} passed, ${failures.length} failed`);
