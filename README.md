@@ -510,8 +510,8 @@ The strip under the chips is TODAY and the six days in `days_ahead`. A day ahead
 is fetched when it is tapped, once per league per opening, and never on a clock.
 
 **Looking at its states.** `?mock=wager-sunday`, `-no-tickets`, `-no-games`,
-`-failed`, `-no-days`, `-no-board`, `-no-ledger` and `-gone`, all on the fake
-ESPN slate.
+`-failed`, `-no-days`, `-no-board`, `-no-ledger`, `-gone`, `-book-days`,
+`-book-later` and `-book-old` (tickets with no `days`), all on the fake ESPN slate.
 
 **How to watch** is the one judgement the board makes, and it is three-way:
 

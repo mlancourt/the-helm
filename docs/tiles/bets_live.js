@@ -7,8 +7,13 @@
  * open tickets, the board's league chips and the day strip. The slate sheets
  * are `today_games.js`'s, the Ledger sheet `bets_ledger.js`'s. A lane that is
  * gone says so in its own place and never blanks the others (CW12). The lamp
- * is on the brackets, the titles, `LEDGER ›` and the strip's selected day, and
- * never on a figure (CW3).
+ * is on the brackets, the titles, `LEDGER ›`, the strip's selected day and the
+ * open day's label, and never on a figure (CW3, WD10).
+ *
+ * A DAY AT A TIME (vault spec `Wagering-Days-Spec.md`, WD1–WD13, v1.83.0). The
+ * engine names each ticket's `day` and adds each day up; the tickets are a row
+ * per day with one open, and only that day's cards are drawn. Everything that
+ * is not drawing still reads every ticket (WD7).
  *
  * Published DAILY, graded LIVE in the browser: the snapshot supplies the
  * tickets and the numbers, `ctx.live` supplies the games and the grades, and
@@ -220,6 +225,9 @@ const lastFlash = new Map();
 /** event id -> `{play, fresh}`: the newest priced play seen, and how many came in with it (B64). */
 const lastLook = new Map();
 
+/** The `date` of the day last tapped open, or null (WD5). Module memory, as above. */
+let openDay = null;
+
 const arr = (v) => (Array.isArray(v) ? v : []);
 const str = (v) => (v === null || v === undefined ? '' : String(v));
 
@@ -385,7 +393,17 @@ function signedStat(label, value) {
   return stat(label, signedUnits(value), value > 0 ? 'good' : value < 0 ? 'bad' : '');
 }
 
-function headerStats(data, grades, games) {
+/**
+ * WD11: the engine's days as sent, or null for anything unreadable — then the
+ * card draws every ticket on the face, with no rows and no `today` cell.
+ */
+function readDays(data, tickets) {
+  const days = data.days;
+  if (!Array.isArray(days) || (!days.length && tickets.length)) return null;
+  return days.every((d) => d && typeof d === 'object' && typeof d.date === 'string') ? days : null;
+}
+
+function headerStats(data, grades, games, days, today) {
   const tickets = arr(data.tickets);
   return el('div', { cls: 'bets-stats' }, [
     // B9: the score is a plain number. No colour, no drawdown, no comment —
@@ -394,6 +412,8 @@ function headerStats(data, grades, games) {
     // printed on it IS the news; the colour stays off (B9 · B22).
     stat('net', netUnits(data.net_u)),
     stat('open', units(data.open_u)),
+    // WD9: the engine's own sum for today, or nothing wagered on it.
+    days ? stat('today', units((days.find((d) => d.date === today) || { stake_u: 0 }).stake_u)) : null,
     signedStat('lean now', leanUnits(tickets, grades, games)),
     signedStat('closed', closedUnits(tickets, grades, games)),
     stat('record', str(data.record) || '—'),
@@ -1600,6 +1620,54 @@ function drawBoard(root, board, tile) {
   if (strip) root.appendChild(strip);
 }
 
+// ----------------------------------------------------------------- the days
+
+/**
+ * WD3–WD8: a row per day the engine sent, the open one over its own cards.
+ * `cards` come sorted, so each day keeps B7's order. A ticket whose day has no
+ * row goes with the first: a ticket is never dropped (WD6).
+ */
+function dayRows(days, cards, today, drawCard) {
+  const homeOf = (card) => days.find((d) => d.date === (card.parlay || card.sample).day) || days[0];
+  const rows = days.map((day) => {
+    const tap = (e) => {
+      e.stopPropagation();
+      if (day === opened()) return;
+      const button = e.currentTarget;
+      const was = button.getBoundingClientRect().top;
+      openDay = day.date;
+      paint(false);
+      // A long day folding above it would carry the tapped row off the screen.
+      scrollBy(0, button.getBoundingClientRect().top - was);
+    };
+    return {
+      day,
+      cards: cards.filter((card) => homeOf(card) === day),
+      button: el('button', { cls: 'bets-day', attrs: { type: 'button' }, on: { click: tap } }),
+      games: el('div', { cls: 'games' }),
+    };
+  });
+  const opened = () => days.find((d) => d.date === openDay) || days[0];
+
+  function paint(pulse) {
+    for (const { day, cards: own, button, games } of rows) {
+      const open = day === opened();
+      const label = str(day.label);
+      button.setAttribute('aria-expanded', String(open));
+      clear(button);
+      button.appendChild(el('span', { cls: 'bets-day-chevron', attrs: { 'aria-hidden': 'true' }, text: '›' }));
+      // Rank 0 is in play, for a game and for a parlay (B7).
+      if (!open && own.some((card) => card.rank === 0)) button.appendChild(liveDot());
+      button.appendChild(el('span', { cls: 'bets-day-label readout', text: day.date === today ? `TODAY · ${label}` : label }));
+      button.appendChild(el('span', { cls: 'bets-day-sum', text: `${str(day.n)} ${day.n === 1 ? 'bet' : 'bets'} · ${units(day.stake_u)}` }));
+      clear(games);
+      if (open) for (const card of own) games.appendChild(drawCard(card, pulse));
+    }
+  }
+  paint(true);
+  return el('div', { cls: 'bets-days' }, rows.flatMap((row) => [row.button, row.games]));
+}
+
 // --------------------------------------------------------------------- tile
 
 export function render(el_, tile, ctx) {
@@ -1630,7 +1698,9 @@ export function render(el_, tile, ctx) {
   }
   headReadout(ctx && ctx.readout, ctx && ctx.live, tickets, slates);
 
-  el_.appendChild(headerStats(data, grades, games));
+  const today = ctToday();
+  const days = readDays(data, tickets);
+  el_.appendChild(headerStats(data, grades, games, days, today));
   const pulse = pulseStamp(ctx && ctx.live);
   if (pulse) el_.appendChild(pulse);
   const link = ledgerLink(laneOf(ctx, 'bets_ledger'), actions.openPanel);
@@ -1676,14 +1746,13 @@ export function render(el_, tile, ctx) {
     card.kick = kickKey(card.sample.kick_ct);
   }
 
-  const today = ctToday();
-  const board = el('div', { cls: 'games' });
-  for (const card of sortCards([...byGame.values(), ...parlays])) {
+  // `pulse` is false when a tap opened the day: a glow is news from the band,
+  // never the sight of a card (WD7). The play still counts as glowed.
+  const drawCard = (card, pulse) => {
     if (card.parlay) {
       const t = card.parlay;
       const grade = grades ? grades.get(t.id) : null;
-      board.appendChild(parlayCard(t, grade, grade ? flipClass(String(t.id), grade.state) : '', games, today, sheet));
-      continue;
+      return parlayCard(t, grade, grade ? flipClass(String(t.id), grade.state) : '', games, today, sheet);
     }
     const live = !!card.game && card.game.state === 'in';
     const summary = (live && summaries && summaries.get(card.key)) || null;
@@ -1699,15 +1768,16 @@ export function render(el_, tile, ctx) {
           const grade = grades ? grades.get(t.id) : null;
           const flip = grade ? flipClass(String(t.id), grade.state) : '';
           const glow = liveLean(t, grade, card.game) ? flashClass(t, series[i]) : '';
-          return ticketRow(t, grade, flip || glow, card.game, series[i]);
+          return ticketRow(t, grade, pulse ? flip || glow : '', card.game, series[i]);
         })
       ),
     ]);
     const title = card.game ? sheetTitle(card.game) : str(card.sample.game) || 'game';
     if (sheet) tappable(node, () => sheet(title, card.key, card.sample.league));
-    board.appendChild(node);
-  }
-  el_.appendChild(board);
+    return node;
+  };
+  const cards = sortCards([...byGame.values(), ...parlays]);
+  el_.appendChild(days ? dayRows(days, cards, today, drawCard) : el('div', { cls: 'games' }, cards.map((card) => drawCard(card, true))));
 
   rememberStates(tickets, grades);
 

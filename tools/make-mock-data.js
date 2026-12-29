@@ -3729,6 +3729,26 @@ function mockTopLatest() {
 }
 
 /**
+ * The engine's half of the days (WD1, WD2): each ticket's `day`, the entries
+ * they add up to, and `open_u` as their total. The default snapshot carries
+ * neither key: it is the older payload (WD11), as `--wager-book-old` is.
+ */
+function withBookDays(bets) {
+  const days = new Map();
+  for (const t of bets.tickets) {
+    t.day = t.kick_ct.slice(0, 10);
+    const [y, m, d] = t.day.split('-').map(Number);
+    const label = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '');
+    const day = days.get(t.day) || { date: t.day, label, n: 0, stake_u: 0 };
+    day.n += 1;
+    day.stake_u += t.stake_u;
+    days.set(t.day, day);
+  }
+  bets.days = [...days.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
+  bets.open_u = bets.days.reduce((sum, d) => sum + d.stake_u, 0);
+}
+
+/**
  * Central Wagering's other faces (CW9, CW10, CW12). The default snapshot's own
  * days carry a future day with games in two leagues and one with none.
  * `mock_feed` is for app.js's fake ESPN: leagues that answer empty today, or
@@ -3750,6 +3770,15 @@ function wagerSnapshot(face) {
   if (face === 'no-days') delete games.data.days_ahead;
   if (face === 'no-board') drop('today_games');
   if (face === 'no-ledger') drop('bets_ledger');
+  if (face === 'book-days' || face === 'book-later') {
+    // One parlay on the day after tomorrow, on games the fake slate does not hold yet.
+    const later = bets.data.tickets.find((t) => t.id === 'tkt-mock-007');
+    const kick = `${addDays(TODAY, 2)} 12:00`;
+    later.games = later.games.map((g, i) => ({ ...g, espn_event_id: `40199990${i}`, kick_ct: kick }));
+    Object.assign(later, { kick_ct: kick, espn_event_id: later.games[0].espn_event_id });
+  }
+  if (face === 'book-later') bets.data.tickets = bets.data.tickets.filter((t) => !t.kick_ct.startsWith(TODAY));
+  if (face !== 'book-old') withBookDays(bets.data);
   if (face === 'gone') {
     drop('today_games');
     drop('bets_ledger');
@@ -3757,7 +3786,7 @@ function wagerSnapshot(face) {
   }
   return snap;
 }
-const WAGER_FACES = ['sunday', 'no-tickets', 'no-games', 'failed', 'no-days', 'no-board', 'no-ledger', 'gone'];
+const WAGER_FACES = ['sunday', 'no-tickets', 'no-games', 'failed', 'no-days', 'no-board', 'no-ledger', 'gone', 'book-days', 'book-later', 'book-old'];
 
 /** Downlink's lane states (DL14): one payload gone, or both. The rest of its faces are device state. */
 function downlinkSnapshot(face) {

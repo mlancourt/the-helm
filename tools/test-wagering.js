@@ -125,6 +125,165 @@ async function main() {
   } catch (e) { threw = e; }
   check('a hostile shape in any payload never throws', !threw, threw && threw.stack);
 
+  console.log('\nopen tickets a day at a time (WD1–WD13)');
+  {
+    const { ctToday, units } = await import('../docs/lib/fmt.js');
+    const today = ctToday();
+    const face = (f) => JSON.parse(read('mock', `wager-${f}.json`));
+    const copy = (x) => JSON.parse(JSON.stringify(x));
+    // A module of its own per case: the open day is module state (WD5), and one case must not choose for the next.
+    let copies = 0;
+    const fresh = async () => {
+      const url = `../docs/tiles/bets_live.js?days=${++copies}`;
+      const mod = await import(url);
+      return (tiles, live) => {
+        const root = new El('div');
+        const readout = new El('span');
+        const stop = mod.render(root, tiles.bets_live, { id: 'bets_live', readout, live, snapshot: { tiles }, actions: { openPanel() {} } });
+        if (typeof stop === 'function') stop();
+        return { root, readout };
+      };
+    };
+    // The fixtures were written on some earlier day: move the first entry's date to today's, with its tickets.
+    const onToday = (snap) => {
+      const d = snap.tiles.bets_live.data;
+      const was = d.days[0].date;
+      d.days[0].date = today;
+      for (const t of d.tickets) if (t.day === was) t.day = today;
+      return snap;
+    };
+    const rowsOf = (r) => r.root.querySelectorAll('.bets-day');
+    const openOf = (r) => rowsOf(r).map((b) => b.getAttribute('aria-expanded')).join();
+    const labelOf = (b) => b.querySelector('.bets-day-label').textContent;
+    const sumOf = (b) => b.querySelector('.bets-day-sum').textContent;
+    const cardsOf = (r) => r.root.querySelectorAll('.game').map((g) => g.querySelector('.game-title').textContent);
+    const statOf = (r, name) => r.root.querySelectorAll('.stat').filter((s) => s.querySelector('.stat-label').textContent === name).map((s) => s.querySelector('.stat-value').textContent).join();
+    // The shim has no layout: a row sits as far down as the cards drawn above it, 100 each.
+    let scrolled = 0;
+    global.scrollBy = (x, y) => { scrolled += y; };
+    const tap = (row, r) => row.listeners.click[0]({
+      stopPropagation() {},
+      currentTarget: { getBoundingClientRect: () => { const kids = r.root.querySelector('.bets-days').childNodes; return { top: 100 * kids.slice(0, kids.indexOf(row)).reduce((n, k) => n + k.childNodes.filter((c) => c.className.split(' ').includes('game')).length, 0) }; } },
+    });
+    const flips = (r) => r.root.querySelectorAll('.flip-up,.flip-down').length;
+
+    const BOOK = onToday(face('book-days'));
+    const live = await band(BOOK);
+    const D = BOOK.tiles.bets_live.data;
+    const show = await fresh();
+    const one = show(BOOK.tiles, live);
+    check('WD3: a row per entry, in order, the label as sent, TODAY on today\'s alone', rowsOf(one).map(labelOf).join('|') === D.days.map((d, i) => (i ? '' : 'TODAY · ') + d.label).join('|') && D.days.length === 3, rowsOf(one).map(labelOf).join('|'));
+    check('  the count and stake as sent, one bet in the singular', rowsOf(one).map(sumOf).join('|') === D.days.map((d) => `${d.n} ${d.n === 1 ? 'bet' : 'bets'} · ${units(d.stake_u)}`).join('|') && sumOf(rowsOf(one)[2]).startsWith('1 bet ·'), rowsOf(one).map(sumOf).join('|'));
+    check('  each row a button; its label a readout, its count and stake not', rowsOf(one).every((b) => b.tagName === 'BUTTON' && b.getAttribute('type') === 'button' && b.querySelector('.bets-day-label').classList.contains('readout') && !b.querySelector('.bets-day-sum').classList.contains('readout')));
+    check('WD4: the first is open with no choice made', openOf(one) === 'true,false,false');
+    check('  under OPEN TICKETS, over THE BOARD', (() => { const k = one.root.childNodes.map((n) => n.className); const i = k.indexOf('bets-days'); return /wager-sec/.test(k[i - 1]) && k.lastIndexOf('wager-sec readout') > i; })());
+
+    // Every card there is, in B7 order, as the same payload without `days` draws them.
+    const flat = copy(BOOK);
+    delete flat.tiles.bets_live.data.days;
+    const old = (await fresh())(flat.tiles, live);
+    const dayOfGame = new Map(D.tickets.map((t) => [t.market === 'parlay' ? `🎟️${t.game}` : `${t.sport}${t.game}`, t.day]).reverse());
+    const inOrder = (date) => cardsOf(old).filter((c) => dayOfGame.get(c) === date).join('|');
+    const under = (r, i) => { const kids = r.root.querySelector('.bets-days').childNodes; return kids[i * 2 + 1].querySelectorAll('.game').length; };
+    check('WD6: only the open day\'s cards are drawn, in B7 order, under its row', cardsOf(one).join('|') === inOrder(today) && cardsOf(one).length > 1 && under(one, 0) === cardsOf(one).length, cardsOf(one).join('|'));
+    const lean = [statOf(one, 'lean now'), statOf(one, 'closed')].join();
+    let rowSum = 0;
+    const addRows = (r) => { for (const n of r.root.querySelectorAll('.ticket-units')) if (!/idle/.test(n.className) && n.textContent !== '—') rowSum += Number(n.textContent.replace('−', '-').replace('u', '')); };
+    addRows(one);
+
+    check('WD8: no dot on the open row, nor on a day with nothing in play', one.root.querySelector('.bets-days').querySelectorAll('.tg-dot').length === 0 && cardsOf(one).length > 0);
+    const above = cardsOf(one).length;
+    tap(rowsOf(one)[1], one);
+    check('  the tapped row keeps its place on the screen when the day above it folds', scrolled === -100 * above, String(scrolled));
+    check('a tap opens that day and folds the other', openOf(one) === 'false,true,false' && cardsOf(one).join('|') === inOrder(D.days[1].date) && under(one, 1) === cardsOf(one).length);
+    check('WD8: the folded day with a game in play wears the dot, and no other row', rowsOf(one).map((b) => b.querySelectorAll('.tg-dot').length).join() === '1,0,0');
+    check('WD7: opening a day replays no flip', flips(one) === 0);
+    addRows(one);
+    const node = one.root.querySelector('.game');
+    tap(rowsOf(one)[1], one);
+    check('a tap on the open row changes nothing', openOf(one) === 'false,true,false' && one.root.querySelector('.game') === node);
+
+    const tick = show(BOOK.tiles, { ...live, fetched_at: new Date(Date.parse(live.fetched_at) + 20000).toISOString() });
+    check('WD5: the choice survives a feed tick', openOf(tick) === 'false,true,false');
+    check('WD7: lean now and closed are the same figures whichever day is open', [statOf(tick, 'lean now'), statOf(tick, 'closed')].join() === lean && statOf(old, 'lean now') === statOf(one, 'lean now'), lean);
+    check('  and the head counts the games on every day', tick.readout.textContent.split(' ·')[0] === old.readout.textContent.split(' ·')[0] && /LIVE/.test(tick.readout.textContent));
+    const next = copy(BOOK);
+    next.generated_at = 'later';
+    check('  and a new snapshot', openOf(show(next.tiles, live)) === 'false,true,false');
+    tap(rowsOf(tick)[2], tick);
+    check('a parlay is under its own day', openOf(tick) === 'false,false,true' && tick.root.querySelectorAll('.game-parlay').length === 1 && cardsOf(tick).length === 1);
+    addRows(tick);
+    check('  lean now is still the sum of every row, across the days', Math.abs(rowSum - Number(lean.split(',')[0].replace('−', '-').replace('u', ''))) < 0.005, `${rowSum} vs ${lean}`);
+    const without = copy(BOOK);
+    without.tiles.bets_live.data.days.pop();
+    without.tiles.bets_live.data.tickets = D.tickets.filter((t) => t.day !== D.days[2].date);
+    check('a chosen day that is gone falls back to the first', openOf(show(without.tiles, live)) === 'true,false');
+
+    // A ticket on a folded day turns: its day opened afterwards is old news.
+    {
+      const s = await fresh();
+      const r = s(BOOK.tiles, live);
+      tap(rowsOf(r)[1], r);
+      const grades = new Map(live.grades);
+      const t = D.tickets.find((x) => x.day === today && x.market === 'spread' && grades.get(x.id).state !== 'pre');
+      grades.set(t.id, { ...grades.get(t.id), state: grades.get(t.id).state === 'lose' ? 'win' : 'lose' });
+      const turned = s(BOOK.tiles, { ...live, grades });
+      tap(rowsOf(turned)[0], turned);
+      check('WD7: a flip on a folded day is remembered, not replayed when it opens', flips(turned) === 0 && cardsOf(turned).length > 1);
+      const control = await fresh();
+      control(BOOK.tiles, live);
+      check('  the same flip on the open day still glows', flips(control(BOOK.tiles, { ...live, grades })) === 1);
+      const after = s(BOOK.tiles, { ...live, grades });
+      check('  and the tick after the tap glows nothing either', flips(after) === 0);
+    }
+    // recordSweat: two passes with a later day open, and today's rows still have their lines.
+    {
+      const s = await fresh();
+      const first = s(BOOK.tiles, live);
+      tap(rowsOf(first)[1], first);
+      const r = s(BOOK.tiles, { ...live, fetched_at: new Date(Date.parse(live.fetched_at) + 20000).toISOString() });
+      tap(rowsOf(r)[0], r);
+      check('WD7: a folded day\'s sweat lines kept their points', r.root.querySelectorAll('.bets-sweat').length > 0);
+    }
+
+    const stray = copy(BOOK);
+    stray.tiles.bets_live.data.tickets.find((t) => t.market === 'parlay' && t.day !== today).day = '1999-01-01';
+    delete stray.tiles.bets_live.data.tickets.find((t) => t.day === D.days[1].date).day;
+    const strays = (await fresh())(stray.tiles, live);
+    check('WD6: a ticket whose day has no row is drawn with the first', cardsOf(strays).length === cardsOf((await fresh())(BOOK.tiles, live)).length + 2, String(cardsOf(strays).length));
+
+    const LATER = face('book-later');
+    LATER.tiles.bets_live.data.days.forEach((d, i) => { d.date = `2999-01-0${i + 1}`; });
+    LATER.tiles.bets_live.data.tickets.forEach((t) => { t.day = t.market === 'parlay' ? '2999-01-02' : '2999-01-01'; });
+    const later = (await fresh())(LATER.tiles, live);
+    check('nothing on today: two rows, neither TODAY, the first open', openOf(later) === 'true,false' && !rowsOf(later).some((b) => /TODAY/.test(labelOf(b))));
+
+    console.log('  the today cell (WD9)');
+    check('the entry\'s stake, straight after open', one.root.querySelectorAll('.stat-label').map((n) => n.textContent).join() === 'net,open,today,lean now,closed,record' && statOf(one, 'today') === units(D.days[0].stake_u), statOf(one, 'today'));
+    check('  in open\'s style and tone', one.root.querySelectorAll('.stat').slice(1, 3).every((s) => s.className === 'stat'));
+    check('no entry for today: units(0)', statOf(later, 'today') === units(0));
+    const none = (await fresh())(face('no-tickets').tiles, live);
+    check('WD12: an empty book keeps the cell and has no rows', statOf(none, 'today') === units(0) && rowsOf(none).length === 0 && /No open tickets\./.test(none.root.textContent));
+
+    console.log('  an older or broken payload (WD11)');
+    const OLD = face('book-old');
+    check('the mock\'s old face has neither key', !('days' in OLD.tiles.bets_live.data) && OLD.tiles.bets_live.data.tickets.every((t) => !('day' in t)));
+    for (const [name, days] of [['absent', undefined], ['not an array', { date: today }], ['empty with tickets', []], ['holding junk', [{ date: today, label: 'x', n: 1, stake_u: 1 }, null]], ['holding no date', [{ label: 'x' }]], ['holding a numeric date', [{ date: 7 }]]]) {
+      const snap = copy(BOOK);
+      if (days === undefined) delete snap.tiles.bets_live.data.days;
+      else snap.tiles.bets_live.data.days = days;
+      let r = null;
+      let err = null;
+      try { r = (await fresh())(snap.tiles, live); } catch (e) { err = e; }
+      check(`days ${name}: every card on the face, no rows, no today cell`, !err && rowsOf(r).length === 0 && statOf(r, 'today') === '' && r.root.querySelectorAll('.stat').length === 5 && cardsOf(r).join('|') === cardsOf(old).join('|') && r.root.querySelectorAll('.game').length > cardsOf(one).length, err && err.stack);
+    }
+    const mean = copy(BOOK);
+    mean.tiles.bets_live.data.days = [{ date: today }, { date: 'x', label: '<b>x</b>', n: null, stake_u: 'y' }];
+    let meanErr = null;
+    try { (await fresh())(mean.tiles, live); } catch (e) { meanErr = e; }
+    check('entries with only a date never throw', !meanErr, meanErr && meanErr.stack);
+  }
+
   console.log('\nthe sources');
   const SRC = ['bets_live.js', 'today_games.js', 'bets_ledger.js'].map(code).join('\n');
   check('CW11: no Date is constructed and no day worked out', !/new Date\(|864e5|86400|setDate|getDay\(/.test(SRC));
@@ -138,11 +297,15 @@ async function main() {
   check('--wager is #ff7a1a, declared in :root and read only by this card and its panel', uses.length === 2 && uses[0].sel === ':root' && /--wager: #ff7a1a;/.test(uses[0].body)
     && uses[1].sel.split(/,\s*/).join() === '.card[data-tile="bets_live"],.panel[data-tile="bets_live"]', uses.map((r) => r.sel).join(' | '));
   const lamp = rules.filter((r) => /var\(--lamp\)/.test(r.body)).flatMap((r) => r.sel.split(/,\s*/)).filter((s) => /bets_live|wager|bets-|stat(?!us)|ticket|ledger|tg-/.test(s));
-  const allowed = ['.card[data-tile="bets_live"]::before', '.card[data-tile="bets_live"] .card-title', '.panel[data-tile="bets_live"]:has(.wager-sheet) .panel-title', '.wager-ledger', '.wager-day[aria-pressed="true"]'];
-  check('the lamp is on the brackets, the titles, LEDGER › and the selected day alone', lamp.every((s) => allowed.includes(s)) && allowed.every((s) => lamp.includes(s)), lamp.join(' | '));
+  const allowed = ['.card[data-tile="bets_live"]::before', '.card[data-tile="bets_live"] .card-title', '.panel[data-tile="bets_live"]:has(.wager-sheet) .panel-title', '.wager-ledger', '.wager-day[aria-pressed="true"]', '.card[data-tile="bets_live"] .bets-day[aria-expanded="true"] .bets-day-label'];
+  check('the lamp is on the brackets, the titles, LEDGER ›, the selected day and the open day\'s label alone', lamp.every((s) => allowed.includes(s)) && allowed.every((s) => lamp.includes(s)), lamp.join(' | '));
   check('the game sheet keeps its own head (CW2)', !rules.some((r) => r.sel.split(/,\s*/).includes('.panel[data-tile="bets_live"] .panel-title')));
   check('the retired cards\' rules live under this card', rules.flatMap((r) => r.sel.split(/,\s*/)).filter((s) => /\.(ledger|tg)-/.test(s) && !/::first-letter$/.test(s)).every((s) => s.trim().startsWith('[data-tile="bets_live"] ')));
   check('CW14: no animation of its own', !rules.some((r) => /wager/.test(r.sel) && /animation|transition/.test(r.body)));
+
+  const dayRules = rules.filter((r) => /\.bets-day/.test(r.sel));
+  check('WD: the rows are scoped to the card, tokens only, no motion', dayRules.length > 0 && dayRules.every((r) => r.sel.split(/,\s*/).every((s) => /^(\.card)?\[data-tile="bets_live"\] /.test(s)) && !/#[0-9a-f]{3}|rgb|animation|transition/i.test(r.body)));
+  check('WD3: 44px to the thumb, tabular figures', dayRules.some((r) => /min-height: 44px/.test(r.body)) && dayRules.some((r) => /bets-day-sum/.test(r.sel) && /tabular-nums/.test(r.body)));
 
   const woff = Buffer.from(/font-family: 'Helm Console';[\s\S]*?base64,([^)'"]+)/.exec(read('style.css'))[1], 'base64');
   check('the console face is under 15 KB', woff.length < 15 * 1024, String(woff.length));

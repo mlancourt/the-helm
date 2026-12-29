@@ -95,8 +95,8 @@
   --wx: #f5ff1e;
   /* Downlink's lamp (DL3): the news card's brackets, its titles, an unseen dot and the open tab's edge. */
   --downlink: #2e8bff;
-  /* Central Wagering's lamp (CW3): the brackets, the titles, LEDGER › and the strip's selected day.
-     Never a figure, pill, bar, dot, play or count (test-wagering scans it). */
+  /* Central Wagering's lamp (CW3): the brackets, the titles, LEDGER ›, the strip's selected
+     day and the open day's label (WD10). Never a figure, pill, bar, dot, play or count (test-wagering scans it). */
   --wager: #ff7a1a;
   /* Cards' lamp (CT1): pale tan, clear of --brass, --wager and --wx (test-shell scans it). */
   --cardstock: #e6cfa9;
@@ -586,7 +586,7 @@ button:active:not(:disabled) { opacity: 0.6; }
 /* -------------------------------------------------------------- bets_live */
 
 .bets-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-/* the book (CW6): five cells, three over two on a phone's width */
+/* the book (CW6, WD9): six cells, three over three */
 .stat { flex: 1 1 28%; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; border-radius: var(--r-sm); background: var(--bg-chip); }
 .stat-value { font-size: 22px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .stat.good .stat-value { color: var(--good); }
@@ -851,6 +851,33 @@ button:active:not(:disabled) { opacity: 0.6; }
 .wager-warn { color: var(--warn); }
 .wager-sec { margin: 16px 0 10px; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 400; }
 .wager-ledger { margin-left: auto; padding: 6px 0 6px 6px; border: 0; background: none; color: var(--lamp); white-space: nowrap; cursor: pointer; }
+/* The open tickets a day at a time (WD3): the open row on the raised surface
+   with its label in the lamp, its cards straight under it. */
+[data-tile="bets_live"] .bets-day {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+[data-tile="bets_live"] .bets-day:first-child { border-top: 0; }
+[data-tile="bets_live"] .bets-day[aria-expanded="true"] { border-radius: var(--r-sm); background: var(--bg-chip); }
+.card[data-tile="bets_live"] .bets-day[aria-expanded="true"] .bets-day-label { color: var(--lamp); }
+[data-tile="bets_live"] .bets-day-chevron { font-size: 16px; line-height: 1; }
+[data-tile="bets_live"] .bets-day[aria-expanded="true"] .bets-day-chevron { transform: rotate(90deg); }
+[data-tile="bets_live"] .bets-day-sum { margin-left: auto; font-variant-numeric: tabular-nums; }
+[data-tile="bets_live"] .bets-days .games { padding: 8px 0 12px; }
+[data-tile="bets_live"] .bets-days .games:empty { display: none; }
 .wager-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .wager-chip {
   display: inline-flex;
