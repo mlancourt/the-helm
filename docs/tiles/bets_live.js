@@ -12,7 +12,8 @@
  *
  * A DAY AT A TIME (vault spec `Wagering-Days-Spec.md`, WD1–WD13, v1.83.0). The
  * engine names each ticket's `day` and adds each day up; the tickets are a row
- * per day with one open, and only that day's cards are drawn. Everything that
+ * per day, each opened and folded by its own tap, and only an open day's cards
+ * are drawn. Everything that
  * is not drawing still reads every ticket (WD7).
  *
  * Published DAILY, graded LIVE in the browser: the snapshot supplies the
@@ -225,8 +226,8 @@ const lastFlash = new Map();
 /** event id -> `{play, fresh}`: the newest priced play seen, and how many came in with it (B64). */
 const lastLook = new Map();
 
-/** The `date` of the day last tapped open, or null (WD5). Module memory, as above. */
-let openDay = null;
+/** A day's `date` -> open or folded, for each day a tap has set (WD4, WD5). Module memory, as above. */
+const dayOpen = new Map();
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 const str = (v) => (v === null || v === undefined ? '' : String(v));
@@ -1623,7 +1624,7 @@ function drawBoard(root, board, tile) {
 // ----------------------------------------------------------------- the days
 
 /**
- * WD3–WD8: a row per day the engine sent, the open one over its own cards.
+ * WD3–WD8: a row per day the engine sent, an open one over its own cards.
  * `cards` come sorted, so each day keeps B7's order. A ticket whose day has no
  * row goes with the first: a ticket is never dropped (WD6).
  */
@@ -1632,13 +1633,8 @@ function dayRows(days, cards, today, drawCard) {
   const rows = days.map((day) => {
     const tap = (e) => {
       e.stopPropagation();
-      if (day === opened()) return;
-      const button = e.currentTarget;
-      const was = button.getBoundingClientRect().top;
-      openDay = day.date;
+      dayOpen.set(day.date, !isOpen(day));
       paint(false);
-      // A long day folding above it would carry the tapped row off the screen.
-      scrollBy(0, button.getBoundingClientRect().top - was);
     };
     return {
       day,
@@ -1647,11 +1643,12 @@ function dayRows(days, cards, today, drawCard) {
       games: el('div', { cls: 'games' }),
     };
   });
-  const opened = () => days.find((d) => d.date === openDay) || days[0];
+  // WD4: a day is as its last tap left it; untouched, the first is open and the rest folded.
+  const isOpen = (day) => (dayOpen.has(day.date) ? dayOpen.get(day.date) : day === days[0]);
 
   function paint(pulse) {
     for (const { day, cards: own, button, games } of rows) {
-      const open = day === opened();
+      const open = isOpen(day);
       const label = str(day.label);
       button.setAttribute('aria-expanded', String(open));
       clear(button);

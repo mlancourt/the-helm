@@ -158,9 +158,6 @@ async function main() {
     const sumOf = (b) => b.querySelector('.bets-day-sum').textContent;
     const cardsOf = (r) => r.root.querySelectorAll('.game').map((g) => g.querySelector('.game-title').textContent);
     const statOf = (r, name) => r.root.querySelectorAll('.stat').filter((s) => s.querySelector('.stat-label').textContent === name).map((s) => s.querySelector('.stat-value').textContent).join();
-    // The shim has no layout: a row sits as far down as the cards drawn above it, 100 each.
-    let scrolled = 0;
-    global.scrollBy = (x, y) => { scrolled += y; };
     const tap = (row, r) => row.listeners.click[0]({
       stopPropagation() {},
       currentTarget: { getBoundingClientRect: () => { const kids = r.root.querySelector('.bets-days').childNodes; return { top: 100 * kids.slice(0, kids.indexOf(row)).reduce((n, k) => n + k.childNodes.filter((c) => c.className.split(' ').includes('game')).length, 0) }; } },
@@ -192,16 +189,16 @@ async function main() {
     addRows(one);
 
     check('WD8: no dot on the open row, nor on a day with nothing in play', one.root.querySelector('.bets-days').querySelectorAll('.tg-dot').length === 0 && cardsOf(one).length > 0);
-    const above = cardsOf(one).length;
     tap(rowsOf(one)[1], one);
-    check('  the tapped row keeps its place on the screen when the day above it folds', scrolled === -100 * above, String(scrolled));
-    check('a tap opens that day and folds the other', openOf(one) === 'false,true,false' && cardsOf(one).join('|') === inOrder(D.days[1].date) && under(one, 1) === cardsOf(one).length);
+    check('WD4: a tap opens that day and leaves the other open', openOf(one) === 'true,true,false' && under(one, 0) > 1 && under(one, 1) > 0 && under(one, 0) + under(one, 1) === cardsOf(one).length);
+    tap(rowsOf(one)[0], one);
+    check('  a tap on an open row folds it', openOf(one) === 'false,true,false' && cardsOf(one).join('|') === inOrder(D.days[1].date) && under(one, 1) === cardsOf(one).length);
     check('WD8: the folded day with a game in play wears the dot, and no other row', rowsOf(one).map((b) => b.querySelectorAll('.tg-dot').length).join() === '1,0,0');
     check('WD7: opening a day replays no flip', flips(one) === 0);
     addRows(one);
-    const node = one.root.querySelector('.game');
     tap(rowsOf(one)[1], one);
-    check('a tap on the open row changes nothing', openOf(one) === 'false,true,false' && one.root.querySelector('.game') === node);
+    check('  every day can be folded at once', openOf(one) === 'false,false,false' && cardsOf(one).length === 0);
+    tap(rowsOf(one)[1], one);
 
     const tick = show(BOOK.tiles, { ...live, fetched_at: new Date(Date.parse(live.fetched_at) + 20000).toISOString() });
     check('WD5: the choice survives a feed tick', openOf(tick) === 'false,true,false');
@@ -210,6 +207,7 @@ async function main() {
     const next = copy(BOOK);
     next.generated_at = 'later';
     check('  and a new snapshot', openOf(show(next.tiles, live)) === 'false,true,false');
+    tap(rowsOf(tick)[1], tick);
     tap(rowsOf(tick)[2], tick);
     check('a parlay is under its own day', openOf(tick) === 'false,false,true' && tick.root.querySelectorAll('.game-parlay').length === 1 && cardsOf(tick).length === 1);
     addRows(tick);
@@ -217,13 +215,13 @@ async function main() {
     const without = copy(BOOK);
     without.tiles.bets_live.data.days.pop();
     without.tiles.bets_live.data.tickets = D.tickets.filter((t) => t.day !== D.days[2].date);
-    check('a chosen day that is gone falls back to the first', openOf(show(without.tiles, live)) === 'true,false');
+    check('a day that is gone changes nothing for the rest', openOf(show(without.tiles, live)) === 'false,false');
 
     // A ticket on a folded day turns: its day opened afterwards is old news.
     {
       const s = await fresh();
       const r = s(BOOK.tiles, live);
-      tap(rowsOf(r)[1], r);
+      tap(rowsOf(r)[0], r);
       const grades = new Map(live.grades);
       const t = D.tickets.find((x) => x.day === today && x.market === 'spread' && grades.get(x.id).state !== 'pre');
       grades.set(t.id, { ...grades.get(t.id), state: grades.get(t.id).state === 'lose' ? 'win' : 'lose' });
@@ -236,11 +234,11 @@ async function main() {
       const after = s(BOOK.tiles, { ...live, grades });
       check('  and the tick after the tap glows nothing either', flips(after) === 0);
     }
-    // recordSweat: two passes with a later day open, and today's rows still have their lines.
+    // recordSweat: two passes with today folded, and today's rows still have their lines.
     {
       const s = await fresh();
       const first = s(BOOK.tiles, live);
-      tap(rowsOf(first)[1], first);
+      tap(rowsOf(first)[0], first);
       const r = s(BOOK.tiles, { ...live, fetched_at: new Date(Date.parse(live.fetched_at) + 20000).toISOString() });
       tap(rowsOf(r)[0], r);
       check('WD7: a folded day\'s sweat lines kept their points', r.root.querySelectorAll('.bets-sweat').length > 0);
