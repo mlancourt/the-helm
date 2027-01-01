@@ -2105,7 +2105,7 @@ function snapshot() {
         captains_log_file: 'mock-log-2026-01-01.md',
         helm_last_run: '2026-01-01 06:00 CT (run-mock-0600)',
         drift_audit_updated: agoIso(30 * 60),
-        ask_today_usd: 0.0137,
+        ask_today_usd: 0.0048,
         ask_cap_usd: 3,
         pending_count: 2,
         worker_published_at: agoIso(8),
@@ -2230,7 +2230,10 @@ function shipSnapshot(kind) {
     d.hull.producers = { ok: 14, total: 15, not_ok: ['newsstand'] };
   }
   if (kind === 'plan-warn') d.plan.limits[0] = { ...d.plan.limits[0], percent: 88, severity: 'warning' };
-  if (kind === 'ask-near') d.spend.today_usd = d.ask_today_usd = 2.87;
+  if (kind === 'ask-near') {
+    d.spend.today_usd = 2.95; // Ask's 2.87 and the newsstand's share: never the same figure (H2-15)
+    d.spend.today_by_service.ask = d.ask_today_usd = 2.87;
+  }
   if (kind === 'no-hull') delete d.hull;
   if (kind === 'no-plan') delete d.plan;
   if (kind === 'shared') for (const c of d.hull.crew.slice(0, 4)) c.last_seen_at = d.hull.crew[0].last_seen_at;

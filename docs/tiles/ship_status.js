@@ -550,10 +550,12 @@ export function render(el_, tile, ctx) {
           bracket(ago(d.worker_published_at) || 'unknown', freshnessTone(d.worker_published_at, 3, 12)),
         ])
       : null,
-    isNum(d.pending_count)
+    // The page's own list, as the header's chip counts it: the payload's
+    // `pending_count` was read before the engine applied them (H2-22).
+    Array.isArray(ctx && ctx.pending)
       ? feedRow('pending', [
-          d.pending_count > 0
-            ? bracket(`${d.pending_count} awaiting the engine`, 'pending')
+          ctx.pending.length > 0
+            ? bracket(`${ctx.pending.length} awaiting the engine`, 'pending')
             : bracket('none — the engine is current', 'quiet'),
         ])
       : null,
@@ -564,8 +566,9 @@ export function render(el_, tile, ctx) {
   // The plan is a subscription's percentage and everything under it is dollars
   // the engine paid. Each line names its own currency; nothing adds them.
   const spend = d.spend && typeof d.spend === 'object' ? d.spend : {};
-  // The tile carries the day's numbers twice over; prefer the ledger's own.
-  const today = isNum(spend.today_usd) ? spend.today_usd : d.ask_today_usd;
+  // Ask's own spend against Ask's cap: `spend.today_usd` is every service's (H2-15).
+  const asked = spend.today_by_service && spend.today_by_service.ask;
+  const today = isNum(asked) ? asked : d.ask_today_usd;
   const cap = isNum(spend.ask_cap_usd) ? spend.ask_cap_usd : d.ask_cap_usd;
   block('Fuel', [
     planSection(d.plan),

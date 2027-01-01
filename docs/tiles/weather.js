@@ -41,7 +41,7 @@
 import { el, empty, extLink, pill, svgEl } from '../lib/dom.js';
 import { ctClock, ctTime, prettyDate } from '../lib/fmt.js';
 import { wxIcon } from '../lib/wx-icons.js';
-import { alertTier, radarSrc, sourceLabel } from '../live/nws.js';
+import { alertOver, alertTier, radarSrc, sourceLabel } from '../live/nws.js';
 
 const str = (v) => (v === null || v === undefined ? '' : String(v));
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -78,7 +78,7 @@ export function resolve(tile, weather) {
       .map((raw) => {
         const a = obj(raw);
         const event = str(a.event).trim();
-        if (!event || muted.has(event.toLowerCase())) return null;
+        if (!event || muted.has(event.toLowerCase()) || alertOver(a)) return null;
         return {
           ...a,
           event,

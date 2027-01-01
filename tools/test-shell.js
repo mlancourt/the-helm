@@ -872,13 +872,14 @@ console.log('\nsubhead never contains me.name');
     }
 
     // ---- refresh() + paintCached()
-    const makeRefresh = (loadImpl, local) => {
-      const log = { renders: [], gates: [] };
+    const makeRefresh = (loadImpl, local, tab = 'visible') => {
+      const log = { renders: [], gates: [], wakes: [] };
+      const bandOf = (name) => ({ wake: (get) => log.wakes.push(`${name}:${get().from}`), start: () => log.wakes.push(`${name}:restarted`) });
       const st = { snapshot: null, offline: false, cachedAt: null, error: null };
       const refresh = new Function(
-        'state', 'loadData', 'readCachedSnapshot', 'renderAll', 'showGate', 'localStorage',
-        `const MOCK = false; const LS_TOKEN = 'k'; let token = 'tok';\n${fnSrc('paintCached')}\n${fnSrc('refresh')}\nreturn refresh;`
-      )(st, loadImpl, () => local, () => log.renders.push(st.snapshot && st.snapshot.from), (t) => log.gates.push(t), { removeItem() {} });
+        'state', 'loadData', 'readCachedSnapshot', 'renderAll', 'showGate', 'localStorage', 'document', 'liveBand', 'weatherBand',
+        `const MOCK = false; const LS_TOKEN = 'k'; let token = 'tok';\n${fnSrc('startLiveBand')}\n${fnSrc('paintCached')}\n${fnSrc('refresh')}\nreturn refresh;`
+      )(st, loadImpl, () => local, () => log.renders.push(st.snapshot && st.snapshot.from), (t) => log.gates.push(t), { removeItem() {} }, { visibilityState: tab }, bandOf('scores'), bandOf('sky'));
       return { st, log, refresh };
     };
     {
@@ -897,6 +898,18 @@ console.log('\nsubhead never contains me.name');
       const { log, refresh } = makeRefresh(async () => { throw Object.assign(new Error('unauthorized'), { status: 401 }); }, LOCAL);
       await refresh();
       check('a rotated token reaches the gate even after the saved board painted', log.gates[0] === 'Token rejected', JSON.stringify(log.gates));
+    }
+    {
+      const good = (st) => async () => { st.st.snapshot = { from: 'live' }; };
+      const run = async (tab, offline) => {
+        const box = {};
+        const r = makeRefresh(async () => { await good(box)(); r.st.offline = !!offline; }, null, tab);
+        box.st = r.st;
+        await r.refresh();
+        return r.log.wakes.join();
+      };
+      check('a good refresh wakes both bands (H2-19); a saved token\'s first load is one (H2-44)', (await run('visible')) === 'scores:live,sky:live', await run('visible'));
+      check('  not behind a hidden tab, nor off the cached board', (await run('hidden')) === '' && (await run('visible', true)) === '');
     }
     {
       // ...and stays there: a live-band tick behind the gate must not fall

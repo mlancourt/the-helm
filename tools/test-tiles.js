@@ -2080,6 +2080,21 @@ async function main() {
     // +0.62 − 1.00 + 0 + 0 + 1.82 − 0.75 + 0 = +0.69
     check('the rows add up to what the header says (B5)', statValue(mixedRoot, 'lean now') === `+${summed.toFixed(2)}u`, `${statValue(mixedRoot, 'lean now')} vs ${summed}`);
     check('and that is the arithmetic, not just agreement', Math.abs(summed - 0.69) < 1e-9, String(summed));
+    {
+      // H2-20: through the real grader. 2–1 after extra time would have paid.
+      const { gradeTicket } = await import('../docs/live/graders.js');
+      const soccer = { league: 'soccer/usa.1', market: 'ml', side: 'home', line: null, stake_u: 1, to_win_u: 1.5 };
+      const match = (period) => ({ id: `p${period}`, league: 'soccer/usa.1', state: 'post', dead: false, detail: 'FT', period, clock: '', home: { abbr: 'HRK', score: 2, linescores: [] }, away: { abbr: 'FND', score: 1, linescores: [] } });
+      const board = (period) => {
+        const t = tkt({ ...soccer, id: 'aet', espn_event_id: `p${period}` });
+        const root = new El('div');
+        bets.render(root, betsTile({ net_u: 0, open_u: 1, record: '0-0', tickets: [t] }), { id: 'bets_live', actions: {}, live: { grades: new Map([['aet', gradeTicket(t, match(period))]]), games: new Map([[`p${period}`, match(period)]]), fetched_at: '2026-09-18T21:05:00.000Z', error: null } });
+        return root;
+      };
+      const aet = board(4);
+      check('H2-20: after extra time the ticket says why and adds nothing to lean now', /settles on 90 minutes/.test(textOf(aet)) && statValue(aet, 'lean now') === '0.00u' && statValue(aet, 'closed') === '0.00u', `${statValue(aet, 'lean now')} ${statValue(aet, 'closed')}`);
+      check('  the same score at 90 minutes is the win it was', statValue(board(2), 'lean now') === '+1.50u');
+    }
     check('closed counts the finished games only', statValue(mixedRoot, 'closed') === '+1.07u', statValue(mixedRoot, 'closed'));
     check('the score is net units, signed (L11)', statValue(mixedRoot, 'net') === '+4.5u', statValue(mixedRoot, 'net'));
     check('and wears no colour (B9)', statOf(mixedRoot, 'net').className === 'stat');

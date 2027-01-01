@@ -63,9 +63,9 @@ const job = (id, over = {}) => ({
   const CSS = read('docs', 'style.css');
   const BARE = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
   const rules = [...BARE.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim().split(/,\s*/), body: m[2].trim() }));
-  const render = (data, readout) => {
+  const render = (data, readout, pending = [{ id: 'e1' }, { id: 'e2' }, { id: 'e3' }]) => {
     const root = new El('div');
-    ship.render(root, { band: 'DAILY', status: 'ok', data }, { id: 'ship_status', actions: {}, readout });
+    ship.render(root, { band: 'DAILY', status: 'ok', data }, { id: 'ship_status', actions: {}, readout, pending });
     return root;
   };
   const hullTile = (hull, extra = {}) => render({ worker_published_at: isoAgo(0.1), hull, ...extra });
@@ -127,7 +127,8 @@ const job = (id, over = {}) => ({
   const pub = (h) => val(feed(render({ worker_published_at: isoAgo(h) })), 'worker_publish').className;
   check('the publish is good, warn at 3 h, bad at 12 h', /-good$/.test(pub(0.2)) && /-warn$/.test(pub(3.1)) && /-bad$/.test(pub(12.1)));
   check('  with its clock beside it', /^\d{1,2}:\d{2} [AP]M CT \[ /.test(textOf(e.get('worker_publish'))), textOf(e.get('worker_publish')));
-  check('pending writes keep the pending tone; none is quiet', has(val(e, 'pending'), 'ship-val-pending') && has(val(feed(render({ pending_count: 0 })), 'pending'), 'ship-val-quiet'));
+  check('pending writes keep the pending tone; none is quiet', has(val(e, 'pending'), 'ship-val-pending') && has(val(feed(render({ captains_log_today: true }, undefined, [])), 'pending'), 'ship-val-quiet'));
+  check('H2-22: the count is the page\'s own list, not the payload\'s', textOf(val(feed(render({ pending_count: 9 })), 'pending')) === '[ 3 awaiting the engine ]' && textOf(val(feed(render({ pending_count: 9 }, undefined, [])), 'pending')) === '[ none — the engine is current ]');
   const leads = root.querySelectorAll('.ship-lead');
   check('the leader is drawn, not typed, and is hidden', leads.length > 5 && leads.every((n) => textOf(n) === '' && n.getAttribute('aria-hidden') === 'true') && !/\.\.\./.test(textOf(root)) && /\.ship-lead \{[^}]*dotted/.test(BARE));
 
@@ -141,9 +142,12 @@ const job = (id, over = {}) => ({
   }
   check('the cells are hidden, the figure is beside them', plan(48).querySelector('.ship-bar').getAttribute('aria-hidden') === 'true' && texts(plan(48), 'ship-plan-pct')[0] === '48%');
   check('a warned limit colours its bar', !!render(face('plan-warn')).querySelector('.ship-bar-warn'));
-  const cap = (spent) => render({ spend: { today_usd: spent, ask_cap_usd: 3 } }).querySelector('.ship-meter');
+  const cap = (spent) => render({ spend: { today_usd: spent + 1.5, today_by_service: { ask: spent, newsstand: 1.5 }, ask_cap_usd: 3 } }).querySelector('.ship-meter');
   check('the Ask cap: good, warn at 80%, bad at the cap', !!cap(1).querySelector('.ship-bar-good') && !!cap(2.4).querySelector('.ship-bar-warn') && !!cap(3).querySelector('.ship-bar-bad'));
   check('  near full reads as today, and an empty day still shows a sliver', textOf(render(face('ask-near')).querySelector('.ship-meter-label')) === '$2.87 of $3.00' && lit(cap(0)) === 1);
+  const label = (data) => textOf(render(data).querySelector('.ship-meter-label'));
+  check('H2-15: the bar is Ask\'s own spend, never the day\'s total', fixture.spend.today_usd !== fixture.spend.today_by_service.ask && label({ ask_today_usd: 0.9, spend: { today_usd: 2.9, today_by_service: { ask: 0.4 }, ask_cap_usd: 3 } }) === '$0.40 of $3.00', label({ ask_today_usd: 0.9, spend: { today_usd: 2.9, today_by_service: { ask: 0.4 }, ask_cap_usd: 3 } }));
+  check('  with no Ask row it is ask_today_usd', label({ ask_today_usd: 0.9, spend: { today_usd: 2.9, today_by_service: {}, ask_cap_usd: 3 } }) === '$0.90 of $3.00');
   const spend = ['spend.month_to_date', 'spend.all_time', 'today.newsstand', 'today.ask', 'all_time.newsstand', 'all_time.ask'];
   check('every spend figure is still there', spend.map((k) => textOf(e.get(k) || new El('i'))).join() === '$0.84,$4.22,$0.0089,$0.0048,$3.11,$1.11');
 

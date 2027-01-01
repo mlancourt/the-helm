@@ -104,7 +104,10 @@ function screenPosts(data) {
   for (const show of items(data.watching)) {
     const last = obj(show.last);
     if (!last || !last.air_date) continue; // nothing has aired, so nothing arrived
-    add('watching', str(last.aired_at) || last.air_date, { url: str(show.link), title: episodeText(last), source: str(show.title), tag: 'SCREEN' });
+    const url = str(show.link);
+    // The link is the show's, the same for every episode: the episode is in the key too (H2-14).
+    const key = url ? { key: `${url}|${str(last.season)}|${str(last.episode)}` } : {};
+    add('watching', str(last.aired_at) || last.air_date, { url, title: episodeText(last), source: str(show.title), tag: 'SCREEN', ...key });
   }
   // The two lists have no url and a title that never changes, so their stamp is the key.
   const list = (face, title, source, tag) => {

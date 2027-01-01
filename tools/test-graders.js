@@ -164,16 +164,17 @@ function check(name, cond, detail) {
   const brownTkt = td('Amon-Ra St. Brown');
   check('the right Brown scoring is a WIN',
     st(brownTkt, NFL, play('Amon-Ra St. Brown 19 Yd pass from Jared Goff (Jake Bates Kick)')) === 'win');
+  // H2-27: another man of the surname is never a WIN, and never a LOSS either.
   check('a DIFFERENT Brown does not win it (Aamaris, pick-six)',
-    st(brownTkt, NFL, play('Aamaris Brown 31 Yd Interception Return (Jake Bates Kick)')) === 'lose');
+    st(brownTkt, NFL, play('Aamaris Brown 31 Yd Interception Return (Jake Bates Kick)')) === 'unsupported');
   check('nor a third Brown on the other team (Spencer)',
-    st(brownTkt, NFL, play('Spencer Brown 1 Yd Fumble Recovery (Matt Prater Kick)')) === 'lose');
+    st(brownTkt, NFL, play('Spencer Brown 1 Yd Fumble Recovery (Matt Prater Kick)')) === 'unsupported');
   check('first initials alone would not have saved it (Amon-Ra vs Aamaris both "A")',
     'amon-ra'[0] === 'aamaris'[0]);
   check('a second player still grades normally',
     st(td('Rhys Calloway'), NFL, play('Rhys Calloway 4 Yd pass from Kyle Denner (Sam Prater Kick)')) === 'win');
   check('a same-surname teammate does not take his place',
-    st(td('Rhys Calloway'), NFL, play('Tomas Calloway 4 Yd Rush (Sam Prater Kick)')) === 'lose');
+    st(td('Rhys Calloway'), NFL, play('Tomas Calloway 4 Yd Rush (Sam Prater Kick)')) === 'unsupported');
   check('an initialled first name still matches ("D. Vasquez" / "Devin Vasquez")',
     st(td('D. Vasquez'), NFL, play('Devin Vasquez 8 Yd Rush (Kicker Kick)')) === 'win');
   check('an initial does not match a different first letter',
@@ -526,13 +527,82 @@ function check(name, cond, detail) {
     check(`anytime TD on "${name}" is a WIN`, st(td(name), NFL, INV_PLAYS) === 'win', gradeTicket(td(name), NFL, INV_PLAYS).why);
   }
   check('a different apostrophe surname is not credited ("D. O\'Neil")', st(td("D. O'Neil"), NFL, INV_PLAYS) === 'lose');
-  check('a different first name on the same surname is not credited ("Kevin O\'Brien")', st(td("Kevin O'Brien"), NFL, INV_PLAYS) === 'lose');
+  check('a different first name on the same surname is not credited ("Kevin O\'Brien")', st(td("Kevin O'Brien"), NFL, INV_PLAYS) === 'unsupported');
   check('the passer named in the text is still not credited', st(td('Invented Passer'), NFL, INV_PLAYS) === 'lose');
   const goalOf = (name) => ({ keyEvents: [{ scoringPlay: true, type: { text: 'Goal' }, period: { number: 1 }, clock: { displayValue: "23'" },
     participants: [{ athlete: { displayName: name } }], shortText: `${name} Goal` }] });
   const ag2 = (player) => ({ id: 'ag', league: 'soccer/eng.1', market: 'anytime_goal', player });
   check('anytime goal: "Luis Ibañez" on the slip, "Luis Ibáñez" in the feed', st(ag2('Luis Ibañez'), SOC, goalOf('Luis Ibáñez')) === 'win');
   check('anytime goal: "S. O\'Hara" on the slip, "Sean O’Hara" in the feed', st(ag2("S. O'Hara"), SOC, goalOf('Sean O’Hara')) === 'win');
+
+  // --------------------------------------- what already works, in one table
+  //
+  // Pinned on the code before review 2 job 4a touched the graders (H2-20,
+  // H2-27), invented games: every market at a 90-minute final, level and
+  // decided, in play at 70', and the same markets on a football overtime
+  // final, which the 90-minute ruling must never reach.
+  console.log('\nthe pinned table: 90-minute soccer, and football past regulation');
+  const inv = (league, state, period, home, away, over = {}) => ({
+    id: 'inv', league, state, dead: false, detail: state === 'post' ? 'FT' : "70'", statusName: '', period, clock: '',
+    home: { abbr: 'HRK', score: home, linescores: [] }, away: { abbr: 'FND', score: away, linescores: [] }, ...over,
+  });
+  const SOCCER = 'soccer/usa.1';
+  const NINETY = ['ml', 'spread', 'total_over', 'total_under', 'team_total_over', 'team_total_under', 'draw', 'dc', 'btts'];
+  const on90 = (market, league = SOCCER) => ({ id: market, league, market, side: 'home', line: /total/.test(market) ? 1.5 : /spread/.test(market) ? -0.5 : null });
+  const row = (game, league) => NINETY.map((m) => st(on90(m, league), game)).join(' ');
+  const PINNED = [
+    ['2–1 at 90', inv(SOCCER, 'post', 2, 2, 1), 'win win win lose win lose lose win win'],
+    ['1–1 at 90', inv(SOCCER, 'post', 2, 1, 1), 'lose lose win lose lose win win win win'],
+    ['0–2 at 90', inv(SOCCER, 'post', 2, 0, 2), 'lose lose win lose lose win lose lose lose'],
+    ["1–0 at 70'", inv(SOCCER, 'in', 2, 1, 0), 'lead lead trail lead trail lead trail lead trail'],
+    ["1–1 at 70'", inv(SOCCER, 'in', 2, 1, 1), 'even trail win lose trail lead lead lead win'],
+  ];
+  for (const [name, game, want] of PINNED) check(`soccer, ${name}`, row(game) === want, row(game));
+  const OT = inv('football/nfl', 'post', 5, 26, 20);
+  check('football, an overtime final grades off the final score', row(OT, 'football/nfl') === 'win win win lose win lose lose win win', row(OT, 'football/nfl'));
+
+  const scored = (name) => ({ keyEvents: [{ scoringPlay: true, type: { text: 'Goal' }, period: { number: 1 }, clock: { displayValue: "23'" }, participants: [{ athlete: { displayName: name } }], shortText: `${name} Goal` }] });
+  const ran = (name) => ({ scoringPlays: [{ type: { abbreviation: 'TD' }, text: `${name} 4 Yd Run (Invented Kicker Kick)`, homeScore: 7, awayScore: 0, period: { number: 1 } }] });
+  const FT = inv(SOCCER, 'post', 2, 1, 0);
+  const NFL_FT = inv('football/nfl', 'post', 4, 7, 0);
+  const goalBet = (player, name, game = FT) => st({ id: 'g', league: SOCCER, market: 'anytime_goal', player }, game, scored(name));
+  const tdBet = (player, name, game = NFL_FT) => st({ id: 't', league: 'football/nfl', market: 'anytime_td', player }, game, ran(name));
+  for (const [player, scorer, want] of [
+    ['Kenneth Okafor', 'Kenneth Okafor', 'win'], ['K. Okafor', 'Kenneth Okafor', 'win'], ['Okafor', 'Kenneth Okafor', 'win'],
+    ['D. Okafor', 'Kenneth Okafor', 'lose'], ['Ken Varga', 'Kenneth Okafor', 'lose'], ['James Thomas', 'Thomas Okafor', 'lose'],
+    ['Geno Smith', 'Jaxon Smith-Varga', 'lose'],
+  ]) check(`scorer bet on "${player}", "${scorer}" scored: ${want}`, goalBet(player, scorer) === want && tdBet(player, scorer) === want, `${goalBet(player, scorer)} ${tdBet(player, scorer)}`);
+
+  // ------------------------------------------------- past 90 minutes (H2-20)
+  console.log('\nsoccer past 90 minutes (H2-20)');
+  for (const [name, game] of [
+    ['a final after extra time', inv(SOCCER, 'post', 4, 2, 1)],
+    ['a final on penalties', inv(SOCCER, 'post', 5, 1, 1)],
+    ['extra time in play', inv(SOCCER, 'in', 3, 2, 1)],
+  ]) {
+    for (const m of NINETY) {
+      const g = gradeTicket(on90(m), game);
+      check(`${name}: ${m} is not graded`, g.state === 'unsupported' && g.why === 'settles on 90 minutes', `${g.state} ${g.why}`);
+    }
+    check(`${name}: the goalscorer market grades as ever`, goalBet('Kenneth Okafor', 'Kenneth Okafor', game) === 'win' && goalBet('Ken Varga', 'Kenneth Okafor', game) === (game.state === 'post' ? 'lose' : 'trail'));
+  }
+
+  // ------------------------------------- the surname under another name (H2-27)
+  console.log('\na scorer with the surname and another first name (H2-27)');
+  for (const [player, scorer] of [['Ken Okafor', 'Kenneth Okafor'], ['Tobias Okafor', 'Kenneth Okafor'], ['Ken Okafor', 'Okafor']]) {
+    check(`"${player}", "${scorer}" scored: no goal result`, goalBet(player, scorer) === 'unsupported', goalBet(player, scorer));
+    check(`"${player}", "${scorer}" scored: no touchdown result`, tdBet(player, scorer) === 'unsupported', tdBet(player, scorer));
+  }
+  check('in play it still trails: he may yet score', goalBet('Ken Okafor', 'Kenneth Okafor', inv(SOCCER, 'in', 2, 1, 0)) === 'trail' && tdBet('Ken Okafor', 'Kenneth Okafor', inv('football/nfl', 'in', 3, 7, 0)) === 'trail');
+
+  // ---------------------------------------------------- abandoned (H2-28)
+  {
+    const { normalizeEvent } = await import('../docs/live/espn.js');
+    const ev = (name) => normalizeEvent({ id: '1', date: '2026-10-03T14:00Z', status: { type: { name, state: 'post', detail: name } }, competitions: [{ status: { type: { name, state: 'post', detail: name } }, competitors: [
+      { homeAway: 'home', score: '1', team: { abbreviation: 'HRK' } }, { homeAway: 'away', score: '0', team: { abbreviation: 'FND' } }] }] }, SOCCER);
+    check('an abandoned match is dead, as a postponed one is (H2-28)', ev('STATUS_ABANDONED').dead === true && ev('STATUS_POSTPONED').dead === true && ev('STATUS_FULL_TIME').dead === false);
+    check('  and is not graded from its score', st(on90('ml'), ev('STATUS_ABANDONED')) === 'dead');
+  }
 
   console.log(`\n${pass} passed, ${failures.length} failed`);
   if (failures.length) {

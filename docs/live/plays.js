@@ -56,12 +56,12 @@ function spreadNeed(abbr, line) {
 
 /**
  * B40: what has to be true at the end, then where it stands. A market outside
- * the table, a ticket missing its side or line, and a locked ticket all read
+ * the table, a ticket missing its side or line, and a locked or ungraded one all read
  * the grader's own `why`. Before the kick there is nowhere to stand yet.
  */
 export function needLine(ticket, game, grade) {
   const why = String((grade && grade.why) || '');
-  if (!ticket || !game || (grade && LOCKED.has(grade.state))) return why;
+  if (!ticket || !game || (grade && (LOCKED.has(grade.state) || grade.state === 'unsupported'))) return why;
   const line = num(ticket.line);
   const sides = sidesOf(ticket, game);
   let needs;

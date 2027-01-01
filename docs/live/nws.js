@@ -40,7 +40,7 @@
  */
 
 import { safeUrl } from '../lib/dom.js';
-import { ctDate, ctTime, ctToday, prettyDate } from '../lib/fmt.js';
+import { ctDate, ctTime, ctToday, msUntil, prettyDate } from '../lib/fmt.js';
 
 const FETCH_TIMEOUT_MS = 12000;
 
@@ -179,6 +179,12 @@ export function normalizeAlerts(json, { warnEvents = [], mute = [] } = {}) {
 
   // Stable inside a tier, so the NWS's own ordering survives.
   return out.sort((a, b) => (TIER_RANK[a.tier] ?? 3) - (TIER_RANK[b.tier] ?? 3));
+}
+
+/** Is this alert past its own `ends` (H2-18)? One with no readable end never is. */
+export function alertOver(alert, now = Date.now()) {
+  const left = msUntil(obj(alert).ends, now);
+  return left !== null && left <= 0;
 }
 
 // --------------------------------------------------------------- forecast

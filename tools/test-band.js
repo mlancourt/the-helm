@@ -587,6 +587,62 @@ const snapshotWith = (tickets, leagues = null, dateCt = null) => {
     check('an unrelated live game does not speed up the loop', nextDelay(res) === 0);
   }
 
+  // ----------------------------------------------- waking a band (H2-19, H2-44)
+  console.log('\nwake: an idle band starts, a running one is left alone (H2-19, H2-44)');
+  {
+    const { createWeatherBand } = await import('../docs/live/band.js');
+    const settle = () => new Promise((r) => setImmediate(r));
+    const realSet = globalThis.setTimeout;
+    const realClear = globalThis.clearTimeout;
+    const timers = new Map();
+    let n = 0;
+    globalThis.setTimeout = (fn, ms) => { timers.set(++n, { fn, ms }); return n; };
+    globalThis.clearTimeout = (id) => timers.delete(id);
+    const waits = () => [...timers.values()].map((t) => t.ms).join();
+    const fire = () => { const [id, t] = [...timers][0]; timers.delete(id); t.fn(); };
+    const passes = (calls) => calls.filter((u) => /scoreboard/.test(u)).length;
+    try {
+      const snap = () => snapshotWith([tkt()]);
+      const band = createLiveBand(() => {});
+      let calls = stubFetch({ scoreboards: { 'football/nfl': [nflPost] } });
+      band.wake(snap);
+      await settle();
+      check('a band never started is started', passes(calls) === 1, String(passes(calls)));
+      check('every game final: it stops', timers.size === 0);
+
+      // The next snapshot brings a game still to come.
+      calls = stubFetch({ scoreboards: { 'football/nfl': [asLive(nflPost)] } });
+      band.wake(snap);
+      band.wake(snap); // the pass is in flight
+      await settle();
+      check('an idle band wakes, once', passes(calls) === 1, String(passes(calls)));
+      check('and has one timer', waits() === String(LIVE_MS), waits());
+      for (let i = 0; i < 3; i++) band.wake(snap);
+      await settle();
+      check('a running band is left alone: no second timer, no fetch', waits() === String(LIVE_MS) && passes(calls) === 1, `${waits()} ${passes(calls)}`);
+      fire();
+      band.wake(snap); // its timer has fired and its pass is in flight
+      await settle();
+      check('nor in the middle of a pass', waits() === String(LIVE_MS) && passes(calls) === 2, `${waits()} ${passes(calls)}`);
+      band.stop();
+      check('stop still stops it', timers.size === 0);
+
+      let asked = 0;
+      const wx = createWeatherBand(() => {}, { fetchAlerts: async () => { asked++; return []; }, fetchObservation: async () => null, fetchForecast: async () => [], fetchHourly: async () => [] });
+      const sky = () => ({ schema: 1, tiles: { weather: { data: { alerts_url: 'https://api.weather.gov/alerts/active?point=40,-90' } } } });
+      wx.wake(sky);
+      wx.wake(sky);
+      await settle();
+      wx.wake(sky);
+      await settle();
+      check('the weather band the same: one pass, one timer', asked === 1 && timers.size === 1, `${asked} ${timers.size}`);
+      wx.stop();
+    } finally {
+      globalThis.setTimeout = realSet;
+      globalThis.clearTimeout = realClear;
+    }
+  }
+
   // ------------------------------------------------- v1.4: college, filtered
   console.log('\ntoday_games v1.4 — the college board filter (C2–C7)');
   {

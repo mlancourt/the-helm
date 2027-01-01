@@ -133,6 +133,9 @@ const ticket = (over = {}) => ({
     const t = ticket({ market: 'total_over', side: null, line: 30.5 });
     const g = G.gradeTicket(t, game());
     check('locked → the grader’s why', g.state === 'win' && P.needLine(t, game(), g) === g.why, g.why);
+    const extra = ticket({ market: 'ml', side: 'home', line: null, league: EPL });
+    const aet = at(1, 2, { league: EPL, state: 'post', period: 4, clock: '' });
+    eq('past 90 minutes → the words, not a need (H2-20)', P.needLine(extra, aet, G.gradeTicket(extra, aet)), 'settles on 90 minutes');
     const label = ticket({ label: 'nothing to parse 99' });
     eq('the label is never read', P.needLine(label, game(), G.gradeTicket(label, game())), 'ELM by 4+ · up 3');
   }

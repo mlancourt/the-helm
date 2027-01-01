@@ -108,6 +108,9 @@ const CFG = {
   mute: ['Special Marine Warning', 'Beach Hazards Statement'],
 };
 
+/** An end that has not come: an alert past its own is dropped (H2-18). */
+const ENDS = `${new Date().getFullYear() + 1}-07-19T19:00:00-05:00`;
+
 const alertFeature = (event, extra = {}) => ({
   '@id': `https://api.weather.gov/alerts/urn:oid:0.0.0.0.test.${event.replace(/\s+/g, '-')}`,
   properties: {
@@ -119,7 +122,7 @@ const alertFeature = (event, extra = {}) => ({
     instruction: 'Invented instruction.',
     areaDesc: 'Invented County, XX',
     onset: '2026-09-19T08:00:00-05:00',
-    ends: '2026-09-19T19:00:00-05:00',
+    ends: ENDS,
     ...extra,
   },
 });
@@ -507,6 +510,45 @@ const liveState = (over = {}) => ({
     check('and says so rather than claiming the feed is fine', last.partial === true && last.error === null);
   }
   {
+    // H2-18: a good cycle, then six hours of nothing. Invented alerts: the
+    // Warning runs out an hour in, the Watch does not.
+    const snap = { schema: 1, tiles: { weather: cfgTile() } };
+    let t = Date.now();
+    let down = false;
+    const or = (v) => async () => { if (down) throw new Error('network down'); return v; };
+    let last = null;
+    const b = band.createWeatherBand((s) => { last = s; }, {
+      fetchAlerts: or(nws.normalizeAlerts({ features: [alertFeature('Tornado Warning', { ends: new Date(t + 3600000).toISOString() }), alertFeature('Flood Watch')] }, CFG)),
+      fetchForecast: or(nws.foldDays(periods({ startISO: '2026-09-19T06:00:00-05:00', count: 14 }), { today: '2026-09-19' })),
+      fetchHourly: or(hourly), fetchObservation: or(obs()), now: () => t,
+    });
+    await b.runOnce(snap);
+    const good = last.fetched_at;
+    check('H2-18: a good cycle is stamped and whole', good === new Date(t).toISOString() && last.partial === false && last.alerts.length === 2);
+    down = true;
+    t += 6 * 3600000;
+    const delay = await b.runOnce(snap);
+    check('H2-18: an outage keeps the time of the last good fetch', last.fetched_at === good, last.fetched_at);
+    check('  and is partial', last.partial === true && last.error === 'feed unavailable');
+    check('  an alert past its own end is gone, the other stays', last.alerts.map((a) => a.event).join() === 'Flood Watch', last.alerts.map((a) => a.event).join());
+    check('  and the clock goes back to normal', delay === 300000, String(delay));
+    const root = new El('div');
+    wx.render(root, snap.tiles.weather, { id: 'weather', actions: {}, weather: last });
+    const stamp = (iso) => `fetched ${new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))}`;
+    check('  the face wears the old stamp and the line it has for partial data', textOf(root).includes(stamp(good)) && /part of the feed is unavailable — showing the last good values/.test(textOf(root)), textOf(root));
+  }
+  {
+    // ...and between cycles, or off the offline copy, the tile drops it itself.
+    const past = { event: 'Tornado Warning', tier: 'warn', ends: '2026-09-19T19:00:00-05:00' };
+    const root = new El('div');
+    wx.render(root, cfgTile(), { id: 'weather', actions: {}, weather: liveState({ alerts: [past] }) });
+    check('H2-18: an ended Warning is not on the face', !/Tornado/.test(textOf(root)));
+    const tile = cfgTile();
+    tile.data.fallback.alerts = [past];
+    check('  nor on the banner, live or offline', wx.activeWarning(cfgTile(), liveState({ alerts: [past] })) === null && wx.activeWarning(tile, { ok: false }) === null);
+    check('  one with no end is kept', wx.activeWarning(cfgTile(), liveState({ alerts: [{ ...past, ends: null }] })) !== null);
+  }
+  {
     const b = band.createWeatherBand(() => { throw new Error('should not be called'); }, {});
     check('a snapshot with no weather tile fetches nothing', (await b.runOnce({ schema: 1, tiles: {} })) === band.WX_NORMAL_MS);
   }
@@ -642,7 +684,7 @@ const liveState = (over = {}) => ({
   {
     // The banner reads the SAME view the face does — including the offline copy.
     const tile = cfgTile();
-    tile.data.fallback.alerts = [{ event: 'Tornado Warning', tier: 'warn', ends: '2026-09-19T19:00:00-05:00' }];
+    tile.data.fallback.alerts = [{ event: 'Tornado Warning', tier: 'warn', ends: ENDS }];
     check('a Warning in the offline copy still paints the banner', !!wx.activeWarning(tile, { ok: false }));
   }
   {

@@ -230,10 +230,10 @@ export function normalizeEvent(event, league = '') {
   const type = status.type || {};
   const state = type.state === 'in' || type.state === 'post' ? type.state : 'pre';
 
-  // A postponed or cancelled game is not "pre" — nothing is coming. Graders
+  // A postponed, cancelled or abandoned game is not "pre" — nothing is coming. Graders
   // turn this into DEAD rather than leaving a ticket pending forever.
   const name = String(type.name || '');
-  const dead = /POSTPONED|CANCELED|CANCELLED|SUSPENDED|FORFEIT/i.test(name);
+  const dead = /POSTPONED|CANCELED|CANCELLED|SUSPENDED|FORFEIT|ABANDONED/i.test(name);
 
   return {
     id: String(event.id),

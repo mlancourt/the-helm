@@ -56,6 +56,7 @@ import {
   hourlyNow,
   hourStrip,
   nowLine,
+  alertOver,
 } from './nws.js';
 
 export const LIVE_MS = 20 * 1000;
@@ -166,6 +167,7 @@ export function createLiveBand(onUpdate, deps = {}) {
 
   let timer = null;
   let running = false;
+  let passes = 0; // cycles in flight
   let generation = 0; // guards against a slow fetch landing after a newer one
   let lastAnyLive = false; // what the last SUCCESSFUL cycle saw
 
@@ -379,6 +381,8 @@ export function createLiveBand(onUpdate, deps = {}) {
 
   async function tick(getSnapshot) {
     if (!running) return;
+    timer = null;
+    passes++;
     let next = PRE_MS;
     try {
       next = nextDelay(await cycle(getSnapshot()));
@@ -387,6 +391,7 @@ export function createLiveBand(onUpdate, deps = {}) {
       onUpdate(live);
       next = PRE_MS;
     }
+    passes--;
     if (!running || !next) return;
     timer = setTimeout(() => tick(getSnapshot), next);
   }
@@ -400,6 +405,11 @@ export function createLiveBand(onUpdate, deps = {}) {
       this.stop();
       running = true;
       tick(getSnapshot);
+    },
+    /** Start the loop unless it is already turning: a pass in flight or a next one set (H2-19, H2-44). */
+    wake(getSnapshot) {
+      if (running && (passes || timer !== null)) return;
+      this.start(getSnapshot);
     },
     stop() {
       running = false;
@@ -479,6 +489,7 @@ export function createWeatherBand(onUpdate, deps = {}) {
 
   let timer = null;
   let running = false;
+  let passes = 0; // cycles in flight
   let generation = 0;
   let hourly = []; // kept between forecast refreshes — the now-line needs it
   let forecastAt = 0;
@@ -546,16 +557,19 @@ export function createWeatherBand(onUpdate, deps = {}) {
     // says `forecast` on the face so nobody mistakes it for a reading.
     const line = nowLine(obs ?? null, hourlyNow(hourly, t), t);
 
+    const allFailed = attempts > 0 && failures === attempts;
+    const held = Array.isArray(alerts) ? alerts : live.alerts;
     const next = {
-      alerts: Array.isArray(alerts) ? alerts : live.alerts,
+      alerts: held && held.filter((a) => !alertOver(a, t)),
       now: line || live.now,
       days: Array.isArray(days) && days.length ? days : live.days,
       hours: hourStrip(hourly, t),
-      fetched_at: new Date(t).toISOString(),
+      // The last good fetch, so old weather never wears a fresh stamp (H2-18).
+      fetched_at: allFailed ? live.fetched_at : new Date(t).toISOString(),
     };
     next.ok = !!(next.alerts || next.now || next.days);
-    next.partial = failures > 0 && failures < attempts;
-    next.error = attempts && failures === attempts ? 'feed unavailable' : null;
+    next.partial = failures > 0;
+    next.error = allFailed ? 'feed unavailable' : null;
 
     live = next;
     onUpdate(live);
@@ -564,6 +578,8 @@ export function createWeatherBand(onUpdate, deps = {}) {
 
   async function tick(getSnapshot) {
     if (!running) return;
+    timer = null;
+    passes++;
     let next = WX_NORMAL_MS;
     try {
       next = await cycle(getSnapshot());
@@ -571,6 +587,7 @@ export function createWeatherBand(onUpdate, deps = {}) {
       live = { ...live, error: 'feed unavailable' };
       onUpdate(live);
     }
+    passes--;
     if (!running || !next) return; // 0 = a superseded cycle, whose newer twin already owns the clock (H-32)
     timer = setTimeout(() => tick(getSnapshot), next);
   }
@@ -583,6 +600,11 @@ export function createWeatherBand(onUpdate, deps = {}) {
       this.stop();
       running = true;
       tick(getSnapshot);
+    },
+    /** Start the loop unless it is already turning: a pass in flight or a next one set (H2-19, H2-44). */
+    wake(getSnapshot) {
+      if (running && (passes || timer !== null)) return;
+      this.start(getSnapshot);
     },
     stop() {
       running = false;

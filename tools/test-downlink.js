@@ -274,6 +274,17 @@ const SIX = () => [story('a', 10), story('b', 20), story('c', 30), story('d', 40
     check('DL15: news stories are never re-sorted', titles(unsorted.root).join() === 'Story x,Story y,Story z');
     check('an offsetless story keeps its place, shows no age and no dot', dots(unsorted.root).join() === 'Story x,Story y' && count(unsorted.post(unsorted.root, 'Story z'), '.dl-age') === 0);
 
+    // H2-14: the link is the show's, so the next episode must not inherit its mark.
+    const ep = (episode, name, mins) => { const e = ENT(); e.watching.items[0].last = { season: 3, episode, name, air_date: '2026-12-26', aired_at: ago(mins) }; return T(e); };
+    const was = await draw({ e: ep(3, 'Carbon Copy', 900) });
+    was.tapPost(await was.open(), 'S3E3 · Carbon Copy');
+    const again = await draw({ e: ep(3, 'Carbon Copy', 900), store: was.store });
+    check('H2-14: a seen episode stays seen', !dots(await again.open()).includes('S3E3 · Carbon Copy'));
+    const before = txt(again.readout);
+    const next = await draw({ e: ep(4, 'Wet Signature', 2), store: was.store });
+    check('H2-14: the show\'s next episode is new', dots(await next.open()).includes('S3E4 · Wet Signature'), dots(next.sheet).join('|'));
+    check('  and the head counts it', Number(txt(next.readout).match(/\d+/)) === Number(before.match(/\d+/)) + 1, `${before} → ${txt(next.readout)}`);
+
     const f = await draw();
     f.tab(f.root, 'SCREEN + AUDIO');
     f.tapPost(f.root, 'Coming up in your series');

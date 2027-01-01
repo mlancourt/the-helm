@@ -196,6 +196,22 @@ function nameHits(playText, player) {
   return hayFirst === first;
 }
 
+/**
+ * H2-27: a scorer with the ticket's surname under another first name — "Ken"
+ * on the slip, "Kenneth" in the feed, or a different man. The page cannot tell
+ * which, so at the final it is never called a loss. A ticket that gives one
+ * initial, or no first name, is not in doubt. Called only when `nameHits()`
+ * found nobody.
+ */
+function surnameOnly(playText, player) {
+  const first = norm(player).split(' ').filter(Boolean);
+  if (first.length < 2 || first[0].length === 1) return false;
+  const want = norm(surname(player));
+  const names = norm(scorerText(playText)).split(' ').filter(Boolean);
+  // A leading name is a first name ("Thomas Okafor" is no "James Thomas"), unless it is all there is.
+  return (names.length > 1 ? names.slice(1) : names).includes(want);
+}
+
 // ------------------------------------------------------------ scoring plays
 
 /**
@@ -495,7 +511,10 @@ function gradeAnytimeTd(ticket, game, extras) {
     const q = hit.period?.number ? `Q${hit.period.number}` : 'in play';
     return r('win', 'WIN', `scored ${q}`);
   }
-  if (game.state === 'post') return r('lose', 'LOSS', `no touchdown in ${tds.length} scoring plays`);
+  if (game.state === 'post') {
+    if (tds.some((p) => surnameOnly(p.text, ticket.player))) return r('unsupported', 'N/A', 'grading unsupported');
+    return r('lose', 'LOSS', `no touchdown in ${tds.length} scoring plays`);
+  }
   return r('trail', 'TRAILING', `no TD yet, ${game.detail || 'live'}`);
 }
 
@@ -512,7 +531,10 @@ function gradeAnytimeGoal(ticket, game, extras) {
     const when = hit.clock?.displayValue ? `${hit.clock.displayValue}` : 'in play';
     return r('win', 'WIN', `scored ${when}`);
   }
-  if (game.state === 'post') return r('lose', 'LOSS', 'no goal');
+  if (game.state === 'post') {
+    if (goals.some((g) => goalScorerNames(g).some((n) => surnameOnly(n, ticket.player)))) return r('unsupported', 'N/A', 'grading unsupported');
+    return r('lose', 'LOSS', 'no goal');
+  }
   return r('trail', 'TRAILING', `no goal yet, ${game.detail || 'live'}`);
 }
 
@@ -557,6 +579,15 @@ export const MARKETS = {
   btts: gradeBtts,
 };
 
+/**
+ * The soccer markets that settle on 90 minutes (H2-20). ESPN's score past
+ * period 2 has extra time in it, so from there none of these is graded. The
+ * goalscorer market is not here: goalEvents() leaves extra time out itself.
+ */
+const NINETY_MINUTES = new Set([
+  'ml', 'spread', 'total_over', 'total_under', 'team_total_over', 'team_total_under', 'draw', 'dc', 'btts',
+]);
+
 /** Which markets need a summary fetch (and only once the game is live). */
 export const NEEDS_SUMMARY = new Set(['anytime_td', 'anytime_goal']);
 
@@ -575,6 +606,10 @@ export function gradeTicket(ticket, game, extras) {
   if (game.state === 'pre' && ticket.market !== 'anytime_td' && ticket.market !== 'anytime_goal') {
     // ESPN's shortDetail is Eastern ("8:15 PM EDT"); the game header already shows the Central kick. Never leak a foreign zone.
     return r('pre', 'PRE', 'not started');
+  }
+
+  if (NINETY_MINUTES.has(ticket.market) && game.period > 2 && sportOf(ticket.league || game.league) === 'soccer') {
+    return r('unsupported', 'N/A', 'settles on 90 minutes');
   }
 
   try {

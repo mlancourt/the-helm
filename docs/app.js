@@ -1063,6 +1063,8 @@ async function refresh() {
   try {
     await loadData();
     renderAll();
+    // A hidden tab's bands are stopped on purpose; its return starts them.
+    if (!state.offline && document.visibilityState !== 'hidden') startLiveBand();
   } catch (e) {
     if (e.status === 401) {
       try {
@@ -1106,12 +1108,14 @@ async function refreshAll() {
 
 /**
  * Start the LIVE bands once there is a snapshot telling them what to watch.
- * Two bands, two clocks: scores move on ESPN's, weather on the NWS's.
+ * Two bands, two clocks: scores move on ESPN's, weather on the NWS's. Called
+ * after every good refresh too: a band that stopped at the last final, or one
+ * never started, starts; one that is running is left alone (H2-19, H2-44).
  */
 function startLiveBand() {
   if (!state.snapshot) return;
-  liveBand.start(() => state.snapshot);
-  weatherBand.start(() => state.snapshot);
+  liveBand.wake(() => state.snapshot);
+  weatherBand.wake(() => state.snapshot);
 }
 
 /**
