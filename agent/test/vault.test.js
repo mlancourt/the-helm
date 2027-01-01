@@ -5,6 +5,7 @@ import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import { guardPath, readFile, grepVault, grepArgv, listDir, READ_CAP_BYTES, RG_BIN } from '../vault.js';
 import { makeVault } from './helpers.js';
+import { makeVaultTools } from '../brain.js';
 
 const V = makeVault();
 
@@ -85,10 +86,48 @@ test('read_file: 200 KB cap, tail truncated with a note', async () => {
   const big = 'a'.repeat(READ_CAP_BYTES + 5000);
   fs.writeFileSync(path.join(V.vault, 'Notes', 'big.md'), big);
   const r = await readFile(V.vault, 'Notes/big.md');
-  assert.ok(r.text.endsWith('\n[truncated at 200 KB]'));
-  assert.equal(r.text.length, READ_CAP_BYTES + '\n[truncated at 200 KB]'.length);
+  const note = `\n[read bytes 0 to ${READ_CAP_BYTES} of ${READ_CAP_BYTES + 5000}; pass offset ${READ_CAP_BYTES} to read on]`;
+  assert.ok(r.text.endsWith(note));
+  assert.equal(r.text.length, READ_CAP_BYTES + note.length);
   const small = await readFile(V.vault, 'Notes/hello.md');
-  assert.equal(small.text, 'hello from an invented note');
+  assert.equal(small.text, 'hello from an invented note\n[read bytes 0 to 27 of 27, the end of the file]');
+});
+
+test('H2-41 read_file: offset reads the rest of a big file, and no character is lost at a cut', async () => {
+  // 3-byte characters: 200 KB is not a multiple of 3, so a plain cut would split one.
+  const body = '€'.repeat(150_000);
+  fs.writeFileSync(path.join(V.vault, 'Notes', 'euro.md'), body);
+  let offset = 0;
+  let got = '';
+  let reads = 0;
+  for (;;) {
+    const r = await readFile(V.vault, 'Notes/euro.md', offset);
+    const m = /\n\[read bytes (\d+) to (\d+) of 450000(; pass offset (\d+) to read on|, the end of the file)\]$/.exec(r.text);
+    assert.ok(m, r.error || r.text.slice(-120));
+    assert.equal(Number(m[1]), offset);
+    assert.ok(Number(m[2]) - offset <= READ_CAP_BYTES);
+    got += r.text.slice(0, m.index);
+    reads++;
+    if (!m[4]) break;
+    offset = Number(m[4]);
+  }
+  assert.equal(reads, 3);
+  assert.equal(got, body);
+});
+
+test('H2-41 read_file: a bad offset is an error string', async () => {
+  for (const bad of [-1, 1.5, '10', NaN]) assert.match((await readFile(V.vault, 'Notes/hello.md', bad)).error, /offset/);
+  assert.match((await readFile(V.vault, 'Notes/hello.md', 27)).error, /past the end \(the file has 27 bytes\)/);
+});
+
+test('H2-41 read_file: the guard, the deny list and the binary check run on an offset read too', async () => {
+  for (const p of ['../outside.txt', '.git/config', '.OBSIDIAN/app.json', 'Notes/../.trash/x.md']) {
+    const at0 = await readFile(V.vault, p);
+    assert.ok(at0.error, p);
+    assert.deepEqual(await readFile(V.vault, p, 5), at0, p);
+  }
+  fs.writeFileSync(path.join(V.vault, 'Notes', 'late.bin'), Buffer.concat([Buffer.from([1, 0, 2]), Buffer.from('a'.repeat(20_000))]));
+  assert.match((await readFile(V.vault, 'Notes/late.bin', 10_000)).error || '', /binary/);
 });
 
 test('read_file: binary refused', async () => {
@@ -246,3 +285,12 @@ test(
     assert.ok(r.text.length < 2_000, `one 50 KB line came back as ${r.text.length} characters`);
   }
 );
+
+test('H2-41: the read_file tool passes offset through, and takes only a whole number of bytes', async () => {
+  const tools = makeVaultTools({ tool: (name, description, schema, run) => ({ name, schema, run }) }, V.vault, { files_read: [], grep_count: 0, list_count: 0 });
+  const read = tools.find((t) => t.name === 'read_file');
+  const r = await read.run({ path: 'Notes/hello.md', offset: 6 });
+  assert.equal(r.content[0].text, 'from an invented note\n[read bytes 6 to 27 of 27, the end of the file]');
+  assert.ok(read.schema.offset.safeParse(undefined).success && read.schema.offset.safeParse(204800).success);
+  assert.ok(!read.schema.offset.safeParse(-1).success && !read.schema.offset.safeParse(1.5).success);
+});

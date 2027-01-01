@@ -301,6 +301,28 @@ const REPLY = {
     const slow = await call(worker, baseEnv(), { body: REPLY });
     check('timeout -> 504 {reason:"timeout"}', slow.status === 504 && slow.json?.reason === 'timeout', slow.text);
 
+    // H2-04: the sent request's input side is booked, and the 504 is unchanged.
+    const slowEnv = baseEnv();
+    const sent = [];
+    globalThis.fetch = async (url, init) => {
+      sent.push(init.body);
+      throw Object.assign(new Error('timed out'), { name: 'TimeoutError' });
+    };
+    const slow2 = await call(worker, slowEnv, { body: REPLY });
+    const slowCap = JSON.parse(slowEnv.HELM_KV.map.get(CAP_KEY) || 'null');
+    check('H2-04: a timed-out draft books its input at the model price, no output', sent.length === 1 && slowCap?.calls === 1 && slowCap.usd > 0 &&
+      slowCap.usd === W.estimateUsd('claude-sonnet-5-5', { input_tokens: Math.ceil(Buffer.byteLength(sent[0]) / 3.5) }), JSON.stringify(slowCap));
+    check('H2-04: the draft 504 body is what it was', slow2.status === 504 && slow2.text === slow.text && !('usd' in slow2.json), slow2.text);
+
+    // H2-43: a cap of 0 refuses a draft too.
+    const zeroCalls = stubModelApi(() => apiOk());
+    const zero = await call(worker, baseEnv({ env: { ASK_DAILY_CAP_USD: '0' } }), { body: REPLY });
+    check('H2-43: ASK_DAILY_CAP_USD=0 -> 429, no call', zero.status === 429 && zero.json?.reason === 'cap' && zeroCalls.length === 0, zero.text);
+
+    // H2-40: only a pinned tile got the bigger limit; the calendar keeps 8 KB.
+    const calTurn = W.buildDraftUserTurn({ channel: 'text', mode: 'compose', to: { name: null, role: 'friend', context: null }, incoming: null, intent: 'x', nudge: null, calendar: { days: 'y'.repeat(9000) } });
+    check('the calendar limit is still 8 KB', /calendar data omitted: .* exceeds the 8192-byte/.test(calTurn));
+
     stubModelApi(() => new Response(JSON.stringify({ error: { message: 'overloaded' } }), { status: 529 }));
     const down = await call(worker, baseEnv(), { body: REPLY });
     check('upstream failure -> 502 {reason:"upstream"}', down.status === 502 && down.json?.reason === 'upstream', down.text);

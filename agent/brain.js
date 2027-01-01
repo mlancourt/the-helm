@@ -40,10 +40,10 @@ export function makeVaultTools(sdk, vault, stats, { spawn } = {}) {
   return [
     tool(
       'read_file',
-      'Read one text file from the vault. `path` is vault-relative, e.g. "06-AI-Stack/The-Helm/_The-Helm-Index.md". 200 KB cap.',
-      { path: z.string() },
-      guarded(async ({ path }) => {
-        const r = await readFile(vault, path);
+      'Read one text file from the vault. `path` is vault-relative, e.g. "06-AI-Stack/The-Helm/_The-Helm-Index.md". 200 KB a read; the last line says where the read stopped and how many bytes the file has. Optional `offset` (bytes) reads on from there.',
+      { path: z.string(), offset: z.number().int().nonnegative().optional() },
+      guarded(async ({ path, offset }) => {
+        const r = await readFile(vault, path, offset);
         if (r.error) return bad(r.error);
         stats.files_read.push(r.rel);
         return ok(r.text);
@@ -108,7 +108,7 @@ export function queryOptions({ system, model, apiKey, mcpServer, abortController
 /**
  * Run one ask. Returns
  *   {outcome:'ok'|'turns', answer, usd, turns, tokens_in, tokens_out, stats}
- *   {outcome:'timeout'|'error', usd, turns, tokens_in, tokens_out, stats, detail?}
+ *   {outcome:'timeout'|'error', usd, turns, tokens_in, tokens_out, stats, error_type?}
  * — the money is counted on every path, because a timed-out run still spent.
  */
 export async function runAsk({ sdk, vault, system, q, history, model, apiKey, timeoutMs = ASK_TIMEOUT_MS, spawn, env = process.env }) {
@@ -146,7 +146,7 @@ export async function runAsk({ sdk, vault, system, q, history, model, apiKey, ti
   } catch (e) {
     clearTimeout(timer);
     const acc = fallbackAccounting(perMessage);
-    return { outcome: timedOut ? 'timeout' : 'error', turns: assistantTurns, ...acc, stats, detail: timedOut ? null : String(e?.message || e).slice(0, 200) };
+    return { outcome: timedOut ? 'timeout' : 'error', turns: assistantTurns, ...acc, stats, error_type: timedOut ? null : errorType(e) };
   }
   clearTimeout(timer);
 
@@ -162,7 +162,12 @@ export async function runAsk({ sdk, vault, system, q, history, model, apiKey, ti
     const partial = texts.join('\n\n').trim();
     return { outcome: 'turns', answer: (partial || 'I ran out of turns before I had an answer.') + TURN_NOTE, turns, ...acc, stats };
   }
-  return { outcome: 'error', turns, ...acc, stats, detail: result?.subtype || 'no result' };
+  return { outcome: 'error', turns, ...acc, stats, error_type: result?.subtype || 'no_result' };
+}
+
+/** H2-67: an error's type, never its message — a message can quote the question. */
+function errorType(e) {
+  return String(e?.name || 'Error').replace(/\W/g, '').slice(0, 40) || 'Error';
 }
 
 function fallbackAccounting(perMessage) {

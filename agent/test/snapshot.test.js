@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { askSnapshotView, TILE_ID_RE, MAX_TILE_DATA_BYTES } from '../snapshot.js';
 import { modelPrices, estimateUsd, priceModelUsage, ASK_PRICE_UNKNOWN } from '../prices.js';
-import { hubHeaderLine, crewRoutingSection } from '../prompt.js';
+import { hubHeaderLine, crewRoutingSection, buildSystemPrompt } from '../prompt.js';
+import { capUsd, DEFAULT_CAP_USD } from '../ledger.js';
+import { makeVault } from './helpers.js';
 
 test('askSnapshotView: header fields + tiles; run_id out; big tile → note', () => {
   const v = askSnapshotView({ schema: 1, generated_at: 'g', tz: 'America/Chicago', run_id: 'r', extra: 1, tiles: { a: { status: 'ok', data: { x: 1 } }, b: { data: 'y'.repeat(MAX_TILE_DATA_BYTES + 1) }, c: 'junk' } });
@@ -11,6 +13,22 @@ test('askSnapshotView: header fields + tiles; run_id out; big tile → note', ()
   assert.equal(v.tiles.b.data._truncated, true);
   assert.ok(!('c' in v.tiles));
   assert.deepEqual(askSnapshotView(null), { schema: null, generated_at: null, tz: null, tiles: {} });
+});
+
+test('H2-40: the pinned tile is sent whole up to 64 KB, then the size note', async () => {
+  const V = makeVault();
+  const pinned = async (len) => {
+    const { system } = await buildSystemPrompt(V.vault, { pinned: { tile_id: 'newsstand', tile_data: { c: 'y'.repeat(len - '{"c":""}'.length) } } });
+    return system.slice(system.indexOf('# Pinned tile'));
+  };
+  assert.ok((await pinned(64 * 1024)).includes('y'.repeat(60_000)));
+  assert.match(await pinned(64 * 1024 + 1), /pinned tile data omitted: 65537 bytes exceeds the 65536-byte per-tile limit/);
+});
+
+test('H2-43: a cap of 0 is zero; missing, blank or not a number is the default', () => {
+  assert.equal(capUsd({ ASK_DAILY_CAP_USD: '0' }), 0);
+  assert.equal(capUsd({ ASK_DAILY_CAP_USD: '1.5' }), 1.5);
+  for (const v of [undefined, '', '  ', 'abc', '-1']) assert.equal(capUsd({ ASK_DAILY_CAP_USD: v }), DEFAULT_CAP_USD, String(v));
 });
 
 test('TILE_ID_RE matches the Worker', () => {

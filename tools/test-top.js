@@ -327,8 +327,9 @@ async function call(worker, env, { path = '/api/top', method = 'POST', body, tok
     env = baseEnv({ kv: { snapshot: snapshot(cards), 'top:latest': cached(10 * 60_000, 10 * 60_000) } });
     calls = good();
     r = await call(worker, env, { body: { force: true } });
-    check('force always calls, even on a 10-minute-old cache', calls.length === 1 && r.json.fresh === true);
-    check('a truthy non-boolean is not force', (calls = good(), await call(worker, env, { body: { force: 'yes' } }), calls.length === 0));
+    check('H2-73: `force` is gone — the body cannot make a cached feed re-rank', calls.length === 0 && r.status === 200 && r.json.fresh === false);
+    check('a body that is not JSON is still a 400', (await call(worker, env, { body: '{nope' })).json?.reason === 'bad_json');
+    check('H2-73: topNeedsRank takes the cache and the feed version, nothing else', W.topNeedsRank.length === 2);
 
     env = baseEnv({ kv: { snapshot: snapshot(cards) } });
     calls = good();
@@ -339,8 +340,8 @@ async function call(worker, env, { path = '/api/top', method = 'POST', body, tok
       kv: { snapshot: snapshot(cards), 'top:latest': cached(7 * HOUR, 8 * HOUR), [`top:cap:${TODAY}`]: JSON.stringify({ usd: 0.5, calls: 7 }) },
     });
     calls = good();
-    r = await call(worker, env, { body: { force: true } });
-    check('over TOP_DAILY_CAP_USD -> no model call, even forced', calls.length === 0);
+    r = await call(worker, env, { body: {} });
+    check('over TOP_DAILY_CAP_USD -> no model call', calls.length === 0);
     check('-> the cached list with capped:true', r.status === 200 && r.json.capped === true && r.json.cards.length === 1);
 
     env = baseEnv({
@@ -366,6 +367,98 @@ async function call(worker, env, { path = '/api/top', method = 'POST', body, tok
     calls = good();
     r = await call(worker, env, { body: {} });
     check('no top:sys -> no call, 200 with error', calls.length === 0 && r.status === 200 && /^ranker: /.test(r.json.error));
+
+    // H2-43: each cap at 0 stops a ranking; blank is the default.
+    for (const [name, over, want] of [['TOP_DAILY_CAP_USD=0', { TOP_DAILY_CAP_USD: '0' }, 0], ['ASK_DAILY_CAP_USD=0', { ASK_DAILY_CAP_USD: '0' }, 0], ['both blank', { TOP_DAILY_CAP_USD: ' ', ASK_DAILY_CAP_USD: '' }, 1]]) {
+      env = baseEnv({ kv: { snapshot: snapshot(cards) }, env: over });
+      calls = good();
+      r = await call(worker, env, { body: {} });
+      check(`H2-43: ${name} -> ${want} call(s)`, calls.length === want && r.json.capped === (want === 0), r.text.slice(0, 120));
+    }
+    const zh = await call(worker, baseEnv({ env: { TOP_DAILY_CAP_USD: '0', ASK_DAILY_CAP_USD: '0' } }), { path: '/api/health', method: 'GET' });
+    check('H2-43: health reports both caps as 0', zh.json?.top_cap_usd === 0 && zh.json?.ask_cap_usd === 0, zh.text);
+  }
+
+  // ---- H2-38 / H2-04: a failed ranking waits for a newer feed; a timeout is booked ----
+  console.log('\nH2-38, H2-04 — a failed ranking, and what it cost');
+  {
+    const cards = Array.from({ length: 200 }, (_, i) => mkCard(i, { synopsis: 'An invented two-sentence synopsis of about the usual length. It says what happened and who it happened to.' }));
+    const feed = iso(10 * 60_000);
+    const newer = iso(60_000);
+    const cache = JSON.stringify({ ranked_at: iso(9 * HOUR), as_of: iso(10 * HOUR), model: 'claude-sonnet-5-5', usd: 0.07, fresh: true, capped: false, error: null, cards: [{ rank: 1, score: 80, ...mkCard(99) }] });
+    const good = () => stubModel((input) => input.map((x) => ({ i: x.i, s: 50 })));
+    const fails = {
+      'a bad shape': () => stubModel(() => 'no scores today'),
+      'an upstream error': () => {
+        const c = [];
+        globalThis.fetch = async (u, init) => (c.push(init.body), new Response('{"error":{"message":"overloaded"}}', { status: 529 }));
+        return c;
+      },
+      'a timeout': () => {
+        const c = [];
+        globalThis.fetch = async (u, init) => {
+          c.push(init.body);
+          throw Object.assign(new Error('timed out'), { name: 'TimeoutError' });
+        };
+        return c;
+      },
+    };
+    for (const [name, stub] of Object.entries(fails)) {
+      for (const seed of [{ 'top:latest': cache }, {}]) {
+        const env = baseEnv({ kv: { snapshot: snapshot(cards, feed), ...seed } });
+        const tag = `${name}, ${seed['top:latest'] ? 'with' : 'no'} cache`;
+        let calls = stub();
+        const first = await call(worker, env, { body: {} });
+        check(`H2-38: ${tag}: tried twice, then failed closed`, calls.length === 2 && first.status === 200 && /^ranker: /.test(first.json.error), first.text.slice(0, 120));
+        const spent = env.HELM_KV.map.get(`top:cap:${TODAY}`);
+        calls = good();
+        const again = await call(worker, env, { body: {} });
+        check(`H2-38: ${tag}: the same feed is not ranked again, and the answer is the same 200`, calls.length === 0 && again.status === 200 && again.text === first.text && env.HELM_KV.map.get(`top:cap:${TODAY}`) === spent, again.text.slice(0, 120));
+        env.HELM_KV.map.set('snapshot', snapshot(cards, newer));
+        const next = await call(worker, env, { body: {} });
+        check(`H2-38: ${tag}: a newer feed is ranked`, calls.length === 1 && next.json.fresh === true && next.json.error === null);
+      }
+    }
+
+    // Nothing sent is no failure of the feed: the same version is tried once the key or the prompt is there.
+    for (const [name, breakIt, mend] of [
+      ['no key', (e) => { delete e.ANTHROPIC_API_KEY; }, (e) => { e.ANTHROPIC_API_KEY = 'test-key'; }],
+      ['no top:sys', (e) => { e.HELM_KV.map.delete('top:sys'); }, (e) => { e.HELM_KV.map.set('top:sys', 'x'); }],
+    ]) {
+      const env = baseEnv({ kv: { snapshot: snapshot(cards, feed) } });
+      breakIt(env);
+      const calls = good();
+      await call(worker, env, { body: {} });
+      mend(env);
+      const r = await call(worker, env, { body: {} });
+      check(`H2-38: ${name} leaves no mark`, calls.length === 1 && r.json.fresh === true);
+    }
+
+    check('H2-38: a feed with no as_of that failed waits for one that has it', W.topFailedHolds?.({ as_of: null }, null) === true && W.topFailedHolds({ as_of: null }, feed) === false);
+    check('H2-38: an older or equal feed waits, a newer one does not', W.topFailedHolds?.({ as_of: feed }, feed) === true && W.topFailedHolds({ as_of: newer }, feed) === true && W.topFailedHolds({ as_of: feed }, newer) === false && W.topFailedHolds(null, feed) === false);
+
+    // H2-04: both attempts are on both lines, at the input price.
+    const env = baseEnv({ kv: { snapshot: snapshot(cards, feed), 'top:latest': cache } });
+    const sent = fails['a timeout']();
+    const r = await call(worker, env, { body: {} });
+    const one = W.estimateUsd('claude-sonnet-5-5', { input_tokens: Math.ceil(Buffer.byteLength(sent[0]) / 3.5) });
+    const two = Math.round(one * 2 * 1e6) / 1e6;
+    const top = JSON.parse(env.HELM_KV.map.get(`top:cap:${TODAY}`) || 'null');
+    const shared = JSON.parse(env.HELM_KV.map.get(`ask:cap:${TODAY}`) || 'null');
+    check('H2-04: both timed-out attempts are booked, on the top line and the shared one', sent.length === 2 && one > 0 && top?.usd === two && shared?.usd === two, JSON.stringify({ one, top, shared }));
+    check('H2-04: the reply is the last good list and the reason, its own usd untouched', r.status === 200 && r.json.error === 'ranker: timeout' && r.json.usd === 0.07);
+    console.log(`       (200 invented stories, ${Buffer.byteLength(sent[0])} bytes sent: $${one} an attempt, $${two} the pair)`);
+
+    // One timeout, then a good answer: both are booked and the list is ranked.
+    const mixed = baseEnv({ kv: { snapshot: snapshot(cards, feed) } });
+    let n = 0;
+    globalThis.fetch = async (u, init) => {
+      if (++n === 1) throw Object.assign(new Error('timed out'), { name: 'TimeoutError' });
+      return apiOk(JSON.stringify(JSON.parse(JSON.parse(init.body).messages[0].content.split('\n').pop()).map((x) => ({ i: x.i, s: 50 }))));
+    };
+    const m = await call(worker, mixed, { body: {} });
+    const goodUsd = W.estimateUsd('claude-sonnet-5-5', { input_tokens: 18000, output_tokens: 1500 });
+    check('H2-04: a timeout then a ranking books both', m.json.fresh === true && JSON.parse(mixed.HELM_KV.map.get(`top:cap:${TODAY}`)).usd > goodUsd);
   }
 
   globalThis.fetch = realFetch;

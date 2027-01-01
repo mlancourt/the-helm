@@ -72,8 +72,19 @@ export function guardPath(vault, input, { allowRoot = false } = {}) {
   return { abs: real, rel };
 }
 
-/** read_file — utf-8 text, 200 KB, tail truncated with a note. */
-export async function readFile(vault, p) {
+/** Bytes of `buf` that end on a whole utf-8 character, so the next read starts on one. */
+function wholeChars(buf) {
+  let i = buf.length - 1;
+  while (i > 0 && i > buf.length - 4 && (buf[i] & 0xc0) === 0x80) i--;
+  const need = buf[i] >= 0xf0 ? 4 : buf[i] >= 0xe0 ? 3 : buf[i] >= 0xc0 ? 2 : 1;
+  return i + need > buf.length ? i : buf.length;
+}
+
+/**
+ * read_file — utf-8 text, 200 KB a read from byte `offset` (H2-41). The last
+ * line says where the read stopped and how many bytes the file has.
+ */
+export async function readFile(vault, p, offset = 0) {
   const g = guardPath(vault, p);
   if (g.error) return { error: g.error };
   let st;
@@ -83,16 +94,22 @@ export async function readFile(vault, p) {
     return { error: 'not found' };
   }
   if (!st.isFile()) return { error: 'not a file' };
+  if (!Number.isInteger(offset) || offset < 0) return { error: 'offset must be a whole number of bytes, 0 or more' };
+  if (offset > 0 && offset >= st.size) return { error: `offset is past the end (the file has ${st.size} bytes)` };
 
   const fh = await fsp.open(g.abs, 'r');
   try {
-    const n = Math.min(st.size, READ_CAP_BYTES);
+    // The binary check is on the head of the file, wherever this read starts.
+    const head = Buffer.alloc(Math.min(st.size, 8192));
+    await fh.read(head, 0, head.length, 0);
+    if (head.includes(0)) return { error: 'binary file — not read' };
+    const n = Math.min(st.size - offset, READ_CAP_BYTES);
     const buf = Buffer.alloc(n);
-    await fh.read(buf, 0, n, 0);
-    if (buf.subarray(0, 8192).includes(0)) return { error: 'binary file — not read' };
-    let text = buf.toString('utf8');
-    if (st.size > READ_CAP_BYTES) text += '\n[truncated at 200 KB]';
-    return { text, rel: g.rel };
+    await fh.read(buf, 0, n, offset);
+    const len = offset + n < st.size ? wholeChars(buf) : n;
+    const stop = offset + len;
+    const more = stop < st.size ? `; pass offset ${stop} to read on` : ', the end of the file';
+    return { text: `${buf.toString('utf8', 0, len)}\n[read bytes ${offset} to ${stop} of ${st.size}${more}]`, rel: g.rel };
   } catch {
     return { error: 'could not read' };
   } finally {

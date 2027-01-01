@@ -171,12 +171,13 @@ async function main() {
   check('other tiles are untouched by one fat neighbour', fatView.tiles.dinner.data.meal === 'chili');
   check('a null snapshot yields an empty board, not a throw', Object.keys(W.askSnapshotView(null).tiles).length === 0);
 
-  const system = W.buildAskSystem({ sysText: 'VAULT PROMPT', snapshot: SNAPSHOT, pinned: { tile_id: 'dinner', tile_data: { meal: 'chili' } } });
+  const asText = (o) => W.buildAskSystemBlocks(o).map((b) => b.text).join('\n\n');
+  const system = asText({ sysText: 'VAULT PROMPT', snapshot: SNAPSHOT, pinned: { tile_id: 'dinner', tile_data: { meal: 'chili' } } });
   check('the vault prompt leads the system text', system.startsWith('VAULT PROMPT'));
   check('the snapshot follows it', system.indexOf('# Board snapshot') > 0);
   check('the pinned tile comes last', system.indexOf('# Pinned tile') > system.indexOf('# Board snapshot'));
   check('the pinned tile is named', system.includes('`dinner`'));
-  check('no pin means no pinned section', !W.buildAskSystem({ sysText: 'x', snapshot: SNAPSHOT, pinned: null }).includes('# Pinned tile'));
+  check('no pin means no pinned section', !asText({ sysText: 'x', snapshot: SNAPSHOT, pinned: null }).includes('# Pinned tile'));
 
   // -- the route: auth and shape ------------------------------------------
   console.log('\nroute — auth and shape');
@@ -184,6 +185,11 @@ async function main() {
   check('ask needs a token', (await ask(worker, baseEnv(), { q: 'hi' }, { token: 'nope' })).status === 401);
   check('an empty q is 400', (await ask(worker, baseEnv(), { q: '   ' })).status === 400);
   check('a missing q is 400', (await ask(worker, baseEnv(), {})).json?.reason === 'bad_shape');
+  // H2-42: the brain's 4,000, measured after the trim as the brain measures it.
+  check('H2-42: a 4,000-character question is asked', (await ask(worker, baseEnv(), { q: ` ${'x'.repeat(4000)} ` })).status === 200);
+  const tooLong = await ask(worker, baseEnv(), { q: 'x'.repeat(4001) });
+  check('H2-42: past it the 400 names the limit', tooLong.status === 400 && tooLong.json?.reason === 'bad_shape' && /4000/.test(tooLong.json.detail) && !/non-empty/.test(tooLong.json.detail), tooLong.text);
+  check('H2-42: an empty question still says so', /non-empty string/.test((await ask(worker, baseEnv(), { q: ' ' })).json?.detail || ''));
   check('a bogus tile_id is 400', (await ask(worker, baseEnv(), { q: 'hi', tile_id: '../snapshot' })).json?.reason === 'bad_shape');
 
   // -- the route: happy path ----------------------------------------------
@@ -237,12 +243,18 @@ async function main() {
   await ask(worker, envC, { q: 'Explain this tile.', tile_id: 'cards', tile_data: { pc: null } });
   const cachedTexts = calls.map((c) => JSON.stringify(c.body.system[0]));
   check('the cached system block is byte-identical across unpinned + two different pins', new Set(cachedTexts).size === 1);
-  check('buildAskSystem (the string) still reads as one prompt, pin last', W.buildAskSystem({ sysText: 'x', snapshot: SNAPSHOT, pinned: { tile_id: 'dinner', tile_data: {} } }) ===
-    W.buildAskSystemBlocks({ sysText: 'x', snapshot: SNAPSHOT, pinned: { tile_id: 'dinner', tile_data: {} } }).map((b) => b.text).join('\n\n'));
+  check('H2-73: no second copy of the prompt builder is exported', !('buildAskSystem' in W));
 
   calls = stubModelApi(() => apiOk());
-  await ask(worker, baseEnv(), { q: 'Explain this tile.', tile_id: 'newsstand', tile_data: { cards: 'y'.repeat(9000) } });
-  check('an over-size pinned tile is a note, not 9 KB of payload', calls[0].body.system[1].text.includes('pinned tile data omitted'));
+  await ask(worker, baseEnv(), { q: 'Explain this tile.', tile_id: 'newsstand', tile_data: { cards: 'y'.repeat(60000) } });
+  check('H2-40: a pinned tile of 60 KB is sent whole', calls[0].body.system[1].text.includes('y'.repeat(60000)) && !calls[0].body.system[1].text.includes('omitted'));
+  const exact = { cards: 'y'.repeat(64 * 1024 - '{"cards":""}'.length) };
+  const pinOf = (tile_data) => W.buildAskSystemBlocks({ sysText: 'x', snapshot: null, pinned: { tile_id: 'newsstand', tile_data } })[1].text;
+  check('H2-40: 64 KB exactly is sent; one byte more is the size note', pinOf(exact).includes(exact.cards) &&
+    /pinned tile data omitted: 65537 bytes exceeds the 65536-byte per-tile limit/.test(pinOf({ cards: `${exact.cards}y` })));
+  const fatBoard = W.buildAskSystemBlocks({ sysText: 'x', snapshot: fat, pinned: { tile_id: 'newsstand', tile_data: fat.tiles.newsstand.data } });
+  check('H2-40: the board copy of the pinned tile keeps the 8 KB limit, so the cached block does not move', fatBoard[0].text.includes('exceeds the 8192-byte') &&
+    fatBoard[0].text === W.buildAskSystemBlocks({ sysText: 'x', snapshot: fat, pinned: null })[0].text && !fatBoard[1].text.includes('omitted'));
 
   // -- the route: the cap --------------------------------------------------
   console.log('\nroute — the daily cap');
@@ -265,6 +277,13 @@ async function main() {
   check('the last ask under the cap is allowed through', (await ask(worker, env, { q: 'hi' })).status === 200);
   check('and it pushes the bucket over, closing the door behind it', JSON.parse(await env.HELM_KV.get(CAP_KEY)).usd >= 2.99);
 
+  // H2-43: zero is a cap, blank is not one.
+  for (const [v, status] of [['0', 429], ['0.00', 429], [0, 429], ['', 200], ['   ', 200], [undefined, 200], ['abc', 200], ['-1', 200]]) {
+    calls = stubModelApi(() => apiOk());
+    r = await ask(worker, baseEnv({ env: { ASK_DAILY_CAP_USD: v } }), { q: 'hi' });
+    check(`H2-43: a cap of ${JSON.stringify(v)} -> ${status}`, r.status === status && calls.length === (status === 200 ? 1 : 0), r.text);
+  }
+
   // -- the route: degradation ---------------------------------------------
   console.log('\nroute — degradation');
   env = baseEnv({ env: { ANTHROPIC_API_KEY: undefined } });
@@ -285,7 +304,57 @@ async function main() {
   });
   r = await ask(worker, env, { q: 'hi' });
   check('a model timeout is 504 timeout', r.status === 504 && r.json.reason === 'timeout', r.text);
-  check('a timeout costs nothing we can see, so nothing is booked', (await env.HELM_KV.get(CAP_KEY)) === null);
+  const timeoutBody = r.text;
+
+  // H2-04: the input side of a timed-out call is booked, off the request that was sent.
+  const timesOut = (seen) => async (url, init) => {
+    seen.push(init.body);
+    throw Object.assign(new Error('timed out'), { name: 'TimeoutError' });
+  };
+  const inputUsd = (sent, model) => W.estimateUsd(model, { input_tokens: Math.ceil(Buffer.byteLength(sent) / 3.5) });
+  let sentBodies = [];
+  const logged = [];
+  const realLog = console.log;
+  env = baseEnv();
+  globalThis.fetch = timesOut(sentBodies);
+  console.log = (l) => logged.push(String(l));
+  try {
+    r = await ask(worker, env, { q: 'a quite private question' });
+  } finally {
+    console.log = realLog;
+  }
+  let booked = JSON.parse((await env.HELM_KV.get(CAP_KEY)) || 'null');
+  check('H2-04: a timed-out ask books its input at the model price, no output', sentBodies.length === 1 && booked?.calls === 1 && booked.usd > 0 &&
+    booked.usd === inputUsd(sentBodies[0], 'claude-sonnet-5'), JSON.stringify(booked));
+  check('H2-04: the log line says estimate, and carries no word of the question', logged.some((l) => /estimate/.test(l)) && !logged.join(' ').includes('private'), logged.join(' | '));
+  check('H2-04: the 504 body is what it was', r.status === 504 && r.text === timeoutBody && JSON.stringify(Object.keys(r.json)) === '["error","reason","detail"]', r.text);
+
+  // A 400 cost nothing; only the retry that was sent and timed out is booked.
+  env = baseEnv();
+  sentBodies = [];
+  globalThis.fetch = async (url, init) => {
+    if (JSON.parse(init.body).thinking) return new Response(JSON.stringify({ error: { message: 'thinking may not be disabled' } }), { status: 400 });
+    return timesOut(sentBodies)(url, init);
+  };
+  await ask(worker, env, { q: 'hi' });
+  booked = JSON.parse((await env.HELM_KV.get(CAP_KEY)) || 'null');
+  check('H2-04: a retry that times out is booked once, the refused first try is not', sentBodies.length === 1 && booked?.usd === inputUsd(sentBodies[0], 'claude-sonnet-5'), JSON.stringify(booked));
+
+  // No time left for the retry: it is never sent, so it is never booked.
+  env = baseEnv();
+  const realNow = Date.now;
+  let sends = 0;
+  globalThis.fetch = async () => {
+    sends++;
+    Date.now = () => realNow() + 60_000;
+    return new Response(JSON.stringify({ error: { message: 'thinking may not be disabled' } }), { status: 400 });
+  };
+  try {
+    r = await ask(worker, env, { q: 'hi' });
+  } finally {
+    Date.now = realNow;
+  }
+  check('H2-04: an attempt never sent is not booked', sends === 1 && r.status === 504 && (await env.HELM_KV.get(CAP_KEY)) === null, `${sends} ${r.status}`);
 
   env = baseEnv();
   stubModelApi(() => new Response(JSON.stringify({ error: { message: 'overloaded' } }), { status: 529 }));

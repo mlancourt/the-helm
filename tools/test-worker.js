@@ -215,6 +215,9 @@ async function main() {
   console.log('\nask');
   check('ask needs a token', (await call('POST', '/api/ask', { body: { q: 'hi' } })).status === 401);
   check('ask rejects an empty q', (await call('POST', '/api/ask', { token: TOK_OWNER, body: { q: '' } })).status === 400);
+  const longQ = await call('POST', '/api/ask', { token: TOK_OWNER, body: { q: 'x'.repeat(4001) } });
+  check('H2-42: a question past 4,000 characters is a 400 that names the limit', longQ.status === 400 && /4000/.test(longQ.json?.detail || ''), longQ.text);
+  check('H2-42: 4,000 characters is not a shape error', (await call('POST', '/api/ask', { token: TOK_OWNER, body: { q: 'x'.repeat(4000) } })).json?.reason !== 'bad_shape');
   check('ask rejects a bogus tile_id', (await call('POST', '/api/ask', { token: TOK_OWNER, body: { q: 'hi', tile_id: '../snapshot' } })).json?.reason === 'bad_shape');
 
   const ask = await call('POST', '/api/ask', { token: TOK_OWNER, body: { q: 'what is open?' } });

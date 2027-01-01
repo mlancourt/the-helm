@@ -19,7 +19,7 @@
 
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { askSnapshotView, tileDataForModel } from './snapshot.js';
+import { askSnapshotView, tileDataForModel, MAX_PINNED_TILE_BYTES } from './snapshot.js';
 
 export const ASK_PROMPT_REL = '06-AI-Stack/The-Helm/Ask-System-Prompt-v1.md';
 export const HUB_REL = '06-AI-Stack/_LannyAI-Hub.md';
@@ -125,7 +125,7 @@ export async function buildSystemPrompt(vault, { pinned = null } = {}) {
         '# Pinned tile',
         `The reader opened this from the \`${pinned.tile_id}\` tile and is asking about it.`,
         '',
-        JSON.stringify(tileDataForModel(pinned.tile_data, 'pinned tile data')),
+        JSON.stringify(tileDataForModel(pinned.tile_data, 'pinned tile data', MAX_PINNED_TILE_BYTES)),
       ].join('\n')
     );
   }

@@ -216,7 +216,7 @@ export function createApp(deps = {}) {
       log(
         `ask ${out.outcome} persona=${persona} model=${model} q_len=${q.length} hist=${history.length} pinned=${pinned ? pinned.tile_id : '-'} ` +
           `files=${out.stats.files_read.length} greps=${out.stats.grep_count} lists=${out.stats.list_count} turns=${out.turns} ` +
-          `in=${out.tokens_in} out=${out.tokens_out} usd=${out.usd} ms=${ms}`
+          `in=${out.tokens_in} out=${out.tokens_out} usd=${out.usd} ms=${ms}${out.outcome === 'error' ? ` error=${out.error_type}` : ''}`
       );
 
       if (out.outcome === 'timeout') return send(req, res, 504, { reason: 'timeout' });

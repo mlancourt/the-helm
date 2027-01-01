@@ -303,7 +303,7 @@ CORS allows `https://helm.lannyai.com`, `https://mlancourt.github.io` and `http:
 | `POST /api/ask` | token | `{q, tile_id?, tile_data?, history?}` → `{answer, mode:"snapshot", usd}`. See [Ask](#ask) |
 | `POST /api/draft` | token | the Yeoman: `{mode, channel, to:{name, role, context?}, incoming?, intent?, nudge?, history? ≤10, calendar?}` → `{read, assumed, subject, draft, blanks, usd, mode:"draft"}`. Same daily cap as `/ask`; nothing from the body is stored or logged |
 | `GET /api/top` | token | Downlink's Priority tab (N14): KV `top:latest` as stored, or **204** when nothing is ranked yet. Never calls the model |
-| `POST /api/top` | token | `{force?: bool}` → `{ranked_at, as_of, model, usd, fresh, capped, error, cards:[≤10 × {rank, score, …card}]}`. Re-ranks (Sonnet 5.5 scores, code ranks — N13) only when there is no cache, `force:true`, or the snapshot's `newsstand.data.as_of` is newer than the cache's (no age hold since v1.81.0); otherwise the cache with `fresh:false`. Over `TOP_DAILY_CAP_USD` (or the shared ask cap) → the cache with `capped:true`; a model/shape failure (after one retry) → the cache with `error:"ranker: …"`. **Never a 5xx** for ranker trouble |
+| `POST /api/top` | token | `{}` or empty → `{ranked_at, as_of, model, usd, fresh, capped, error, cards:[≤10 × {rank, score, …card}]}`. Re-ranks (Sonnet 5.5 scores, code ranks — N13) only when there is no cache or the snapshot's `newsstand.data.as_of` is newer than the cache's (no age hold since v1.81.0); otherwise the cache with `fresh:false`. Over `TOP_DAILY_CAP_USD` (or the shared ask cap) → the cache with `capped:true`; a model/shape failure (after one retry) → the cache with `error:"ranker: …"`, and that feed version is not ranked again until a newer one arrives. **Never a 5xx** for ranker trouble |
 | `POST /api/admin/publish` | secret | body = full snapshot; must parse and carry `schema` |
 | `GET /api/admin/events` | secret | every pending event, oldest first |
 | `POST /api/admin/events/ack` | secret | `{ids:[…]}` — deletes exactly those keys |
@@ -344,6 +344,7 @@ pending and never renders a submitted write as applied.
 | `draft:sys` | the Yeoman's system prompt + Voice Book |
 | `top:sys` | the Newsstand Top Stories taste prompt |
 | `top:latest` | the ranked ten — `{ranked_at, as_of, model, usd, fresh, capped, error, cards}` |
+| `top:failed` | `{as_of, error}` — the last feed version a ranking failed on; not tried again until a newer one |
 | `top:cap:<YYYY-MM-DD>` | `{usd, calls}` — the Top Stories line, UTC day, capped by `TOP_DAILY_CAP_USD` (0.50); every ranking also spends `ask:cap` |
 
 **One KV key per event, never a single array key.** KV has no atomic append, so
@@ -1062,7 +1063,8 @@ a sitting read most of their input from cache at a tenth of the price.
 
 A tile whose `data` serialises to more than **8 KB** is replaced by a note
 naming its size and its keys. That keeps one fat tile — a long newsstand, a
-busy calendar — from crowding the rest of the board out of the prompt.
+busy calendar — from crowding the rest of the board out of the prompt. The one exception is the tile the question is pinned to: its
+own block carries it whole up to **64 KB**.
 
 `run_id` is dropped. `tz` and `generated_at` are kept, because a business date
 is a plain `YYYY-MM-DD` string and is unreadable without the zone it belongs to.
@@ -1088,9 +1090,11 @@ think) is retried once without the field rather than failing the question.
 
 `ASK_DAILY_CAP_USD` (default **$3.00**) is checked before the request body is
 even read, against `ask:cap:<UTC day>`. At or over it, every ask returns
-`429 {reason:"cap"}` and the chat says the day's budget is spent. Cost is
+`429 {reason:"cap"}` and the chat says the day's budget is spent. `0` means zero;
+unset or blank means the default. Cost is
 estimated from the `usage` block the API returns, at list prices, with cache
-writes at 1.25x and cache reads at 0.1x of the input rate.
+writes at 1.25x and cache reads at 0.1x of the input rate. A call that times out
+returns no `usage`, so its input is estimated from the request and booked.
 
 A model id nobody has priced in `worker.js` is costed at the **most expensive**
 tier. An unpriced model must trip the cap early; it must never run free.

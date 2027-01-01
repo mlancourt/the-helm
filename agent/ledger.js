@@ -22,9 +22,10 @@ export function configDir(env = process.env) {
   return env.HELM_CONFIG_DIR || path.join(os.homedir(), '.config', 'the-helm');
 }
 
+/** 0 means zero (H2-43); missing, blank or not a number means the default. */
 export function capUsd(env = process.env) {
   const n = Number(env.ASK_DAILY_CAP_USD);
-  return Number.isFinite(n) && n > 0 ? n : DEFAULT_CAP_USD;
+  return String(env.ASK_DAILY_CAP_USD ?? '').trim() && Number.isFinite(n) && n >= 0 ? n : DEFAULT_CAP_USD;
 }
 
 /** Today in Central, YYYY-MM-DD — the brain's day turns over in Matt's midnight. */

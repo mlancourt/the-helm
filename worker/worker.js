@@ -60,8 +60,14 @@ const DEFAULT_ASK_MODEL = 'claude-sonnet-5';
 const MAX_ASK_BYTES = 128 * 1024;
 const MAX_ASK_HISTORY = 10;      // turns, per the brief
 const MAX_HISTORY_CHARS = 8000;  // one turn; an 800-token answer is ~3200
+/** The brain's limit too (agent/server.js MAX_Q_CHARS), so a question fits both rails or neither (H2-42). */
+const MAX_Q_CHARS = 4000;
 /** Per the brief: a tile bigger than this is sent as a note, not as data. */
 const MAX_TILE_DATA_BYTES = 8 * 1024;
+/** The one tile the question is pinned to is sent whole up to this (H2-40). agent/snapshot.js holds the same number. */
+const MAX_PINNED_TILE_BYTES = 64 * 1024;
+/** H2-04: a timed-out call has no usage block, so its input is estimated off the request body, on the high side. */
+const EST_BYTES_PER_TOKEN = 3.5;
 
 const TILE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
 
@@ -320,9 +326,9 @@ function boundedText(v, max) {
 
 const EVENT_TYPES = Object.keys(EVENT_VALIDATORS);
 
-/** One event's shape check, exported for tools/test-wren.js: null = ok, else the 400 reason. */
+/** One event's shape check, the one POST /api/event runs: null = ok, else the 400 detail. */
 export function eventShapeError(type, payload) {
-  const v = Object.hasOwn(EVENT_VALIDATORS, type) ? EVENT_VALIDATORS[type] : null;
+  const v = typeof type === 'string' && Object.hasOwn(EVENT_VALIDATORS, type) ? EVENT_VALIDATORS[type] : null;
   return v ? v(payload) : `type must be one of: ${EVENT_TYPES.join(', ')}`;
 }
 
@@ -368,9 +374,14 @@ async function askSpendToday(env) {
   }
 }
 
+/** A cap setting: 0 means zero (H2-43); missing, blank or not a number means the default. */
+function capSetting(raw, fallback) {
+  const n = Number(raw);
+  return String(raw ?? '').trim() && Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
 function askCapUsd(env) {
-  const n = Number(env.ASK_DAILY_CAP_USD);
-  return Number.isFinite(n) && n > 0 ? n : DEFAULT_ASK_CAP_USD;
+  return capSetting(env.ASK_DAILY_CAP_USD, DEFAULT_ASK_CAP_USD);
 }
 
 export function askModel(env) {
@@ -446,12 +457,12 @@ function byteLen(s) {
 }
 
 /** A tile's data, or a note standing in for it when it is too big to send. */
-function tileDataForModel(data, where) {
+function tileDataForModel(data, where, max = MAX_TILE_DATA_BYTES) {
   const bytes = byteLen(JSON.stringify(data ?? null));
-  if (bytes <= MAX_TILE_DATA_BYTES) return data ?? null;
+  if (bytes <= max) return data ?? null;
   return {
     _truncated: true,
-    _note: `${where} omitted: ${bytes} bytes exceeds the ${MAX_TILE_DATA_BYTES}-byte per-tile limit`,
+    _note: `${where} omitted: ${bytes} bytes exceeds the ${max}-byte per-tile limit`,
     _keys: isObj(data) ? Object.keys(data) : undefined,
   };
 }
@@ -478,17 +489,9 @@ export function askSnapshotView(snapshot) {
 
 /**
  * system = the vault owner's `ask:sys` text + the current snapshot + the
- * pinned tile, in that order. The prompt's *content* is not ours; this file
- * only ever appends board state beneath it.
- */
-export function buildAskSystem({ sysText, snapshot, pinned }) {
-  return buildAskSystemBlocks({ sysText, snapshot, pinned })
-    .map((b) => b.text)
-    .join('\n\n');
-}
-
-/**
- * The same system prompt as API blocks, split at the cache breakpoint.
+ * pinned tile, in that order, as API blocks split at the cache breakpoint.
+ * The prompt's *content* is not ours; this file only ever appends board state
+ * beneath it.
  *
  * Block 1 — the vault prompt + the snapshot — is identical for every ask
  * between two publishes, and carries the ONE `cache_control`. Block 2, the
@@ -517,16 +520,21 @@ export function buildAskSystemBlocks({ sysText, snapshot, pinned }) {
         '# Pinned tile',
         `The reader opened this from the \`${pinned.tile_id}\` tile and is asking about it.`,
         '',
-        JSON.stringify(tileDataForModel(pinned.tile_data, 'pinned tile data')),
+        JSON.stringify(tileDataForModel(pinned.tile_data, 'pinned tile data', MAX_PINNED_TILE_BYTES)),
       ].join('\n'),
     });
   }
   return blocks;
 }
 
-/** One HTTP call to the model API, bounded by whatever time is left. */
+/**
+ * One HTTP call to the model API, bounded by whatever time is left. A call
+ * that was sent and timed out carries `usd`, the estimated price of its input
+ * (H2-04); one never sent, because no time was left, cost nothing.
+ */
 async function callModelApi(key, body, timeoutMs, extraHeaders = {}) {
   if (timeoutMs <= 0) return { timeout: true };
+  const sent = JSON.stringify(body);
   try {
     const res = await fetch(ANTHROPIC_URL, {
       method: 'POST',
@@ -536,13 +544,19 @@ async function callModelApi(key, body, timeoutMs, extraHeaders = {}) {
         'anthropic-version': ANTHROPIC_VERSION,
         ...extraHeaders,
       },
-      body: JSON.stringify(body),
+      body: sent,
       signal: AbortSignal.timeout(timeoutMs),
     });
     return { status: res.status, text: await res.text() };
   } catch (e) {
     const name = e && e.name;
-    if (name === 'TimeoutError' || name === 'AbortError') return { timeout: true };
+    if (name === 'TimeoutError' || name === 'AbortError') {
+      const tokens = Math.ceil(byteLen(sent) / EST_BYTES_PER_TOKEN);
+      const usd = estimateUsd(body.model, { input_tokens: tokens });
+      // The spend rows are {usd, calls} with no note, so the word "estimate" lives here.
+      console.log(`model timeout model=${body.model} in=~${tokens} usd=${usd} (estimate, input only)`);
+      return { timeout: true, usd };
+    }
     return { network: true };
   }
 }
@@ -552,7 +566,7 @@ async function callModelApi(key, body, timeoutMs, extraHeaders = {}) {
  * or a refused call reads the same to /ask and to /draft.
  */
 function readModelResponse(res) {
-  if (res.timeout) return { fail: 'timeout' };
+  if (res.timeout) return { fail: 'timeout', usd: res.usd };
   if (res.network) return { fail: 'upstream', detail: 'could not reach the model API' };
 
   let data = null;
@@ -902,13 +916,12 @@ async function draftBackend(env, { system, messages, model }) {
 
 // ------------------------------------------------------- /top (Top Stories)
 //
-// N11–N16. Curation returns for ONE face: the model scores the snapshot's raw
-// newsstand cards, this file ranks them, and KV `top:latest` holds the ten.
-// The seventeen category menus never see a model (N1 stands for them).
+// N11–N16. The model scores the snapshot's raw newsstand cards, this file
+// ranks them, and KV `top:latest` holds the ten. Downlink's Priority tab is
+// the only reader.
 
 function topCapUsd(env) {
-  const n = Number(env.TOP_DAILY_CAP_USD);
-  return Number.isFinite(n) && n > 0 ? n : DEFAULT_TOP_CAP_USD;
+  return capSetting(env.TOP_DAILY_CAP_USD, DEFAULT_TOP_CAP_USD);
 }
 
 async function topSpendToday(env) {
@@ -1120,9 +1133,27 @@ function topFallback(cache, flags) {
   return { ...base, fresh: false, capped: false, error: null, ...flags };
 }
 
+/** H2-38 — the last feed version a ranking failed on: {as_of, error}, or null. */
+async function readTopFailed(env) {
+  try {
+    const v = JSON.parse(await env.HELM_KV.get('top:failed'));
+    return isObj(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** H2-38 — true until the board carries a feed newer than the one that failed. */
+export function topFailedHolds(failed, asOf) {
+  if (!failed) return false;
+  const board = Date.parse(asOf);
+  const at = Date.parse(failed.as_of);
+  return !(Number.isFinite(board) && (!Number.isFinite(at) || board > at));
+}
+
 /** N14 — re-rank only when it can change something. */
-export function topNeedsRank(cache, asOf, force, nowMs) {
-  if (!cache || force) return true;
+export function topNeedsRank(cache, asOf) {
+  if (!cache) return true;
   const board = Date.parse(asOf);
   if (!Number.isFinite(board)) return false;
   const cached = Date.parse(cache.as_of);
@@ -1155,11 +1186,8 @@ async function handlePostEvent(request, env, caller) {
   if (!isObj(body)) return err(request, 400, 'bad_shape', 'body must be an object');
 
   const type = body.type;
-  if (typeof type !== 'string' || !Object.prototype.hasOwnProperty.call(EVENT_VALIDATORS, type)) {
-    return err(request, 400, 'bad_type', `type must be one of: ${EVENT_TYPES.join(', ')}`);
-  }
-  const why = EVENT_VALIDATORS[type](body.payload);
-  if (why) return err(request, 400, 'bad_payload', why);
+  const why = eventShapeError(type, body.payload);
+  if (why) return err(request, 400, EVENT_TYPES.includes(type) ? 'bad_payload' : 'bad_type', why);
 
   const ts = utcNowIso();
   const id = `${ts}:${rand6()}`;
@@ -1238,11 +1266,10 @@ async function handleAsk(request, env) {
   const r = await readJsonCapped(request, MAX_ASK_BYTES);
   if (r.tooBig) return err(request, 413, 'too_large', 'ask body too large');
   if (r.bad) return err(request, 400, 'bad_json', 'body must be valid JSON');
-  if (!isObj(r.value) || !nonEmptyText(r.value.q, MAX_TEXT_LEN))
-    return err(request, 400, 'bad_shape', 'body.q must be a non-empty string');
-
   const body = r.value;
-  const q = body.q.trim();
+  const q = isObj(body) && typeof body.q === 'string' ? body.q.trim() : '';
+  if (!q) return err(request, 400, 'bad_shape', 'body.q must be a non-empty string');
+  if (q.length > MAX_Q_CHARS) return err(request, 400, 'bad_shape', `body.q is over ${MAX_Q_CHARS} characters`);
 
   let pinned = null;
   if (body.tile_id !== undefined && body.tile_id !== null) {
@@ -1277,6 +1304,8 @@ async function handleAsk(request, env) {
     model,
   });
 
+  // H2-04: a timed-out call is booked at its estimated input price before the 504.
+  if (out.fail && typeof out.usd === 'number') await recordAskSpend(env, out.usd);
   if (out.fail === 'no_key') return err(request, 503, 'no_key', 'no model key is configured on this Worker');
   if (out.fail === 'timeout') return err(request, 504, 'timeout', `no answer within ${ASK_TIMEOUT_MS / 1000}s`);
   if (out.fail === 'upstream') return err(request, 502, 'upstream', out.detail || 'the model API refused the call');
@@ -1321,7 +1350,7 @@ async function handleDraft(request, env) {
   const model = draftModel(env);
   const out = await draftBackend(env, { system: sysText.trim(), messages: buildDraftMessages(req), model });
 
-  // H-07: a fail that carries a cost (a billed refusal or empty draft) is booked before the 502 — one cap (rule 11).
+  // H-07, H2-04: a fail that carries a cost (a billed refusal, an empty draft, a timeout's estimate) is booked before the error — one cap (rule 11).
   if (out.fail && typeof out.usd === 'number') await recordAskSpend(env, out.usd);
   if (out.fail === 'no_key') return err(request, 503, 'no_key', 'no model key is configured on this Worker');
   if (out.fail === 'timeout') return err(request, 504, 'timeout', `no draft within ${ASK_TIMEOUT_MS / 1000}s`);
@@ -1370,15 +1399,14 @@ async function handlePostTop(request, env) {
   const r = await readTextCapped(request, MAX_EVENT_BYTES);
   if (r.tooBig) return err(request, 413, 'too_large', 'top body too large');
   // An empty body reads as `{}` — the page's plain open-the-sheet POST.
-  let body = {};
+  // Nothing in it is read; a body that is not JSON is still a 400.
   if (r.text.trim()) {
     try {
-      body = JSON.parse(r.text);
+      JSON.parse(r.text);
     } catch {
       return err(request, 400, 'bad_json', 'body must be valid JSON');
     }
   }
-  const force = isObj(body) && body.force === true;
 
   const now = Date.now();
   const cache = await readTopCache(env);
@@ -1396,7 +1424,10 @@ async function handlePostTop(request, env) {
   const asOf = isObj(news) && typeof news.as_of === 'string' ? news.as_of : null;
   const cards = (isObj(news) && Array.isArray(news.cards) ? news.cards : []).filter(isObj);
 
-  if (!topNeedsRank(cache, asOf, force, now)) return json(request, topFallback(cache, {}));
+  if (!topNeedsRank(cache, asOf)) return json(request, topFallback(cache, {}));
+  // H2-38: this feed version already failed. The same answer, with no call, until a newer one arrives.
+  const failed = await readTopFailed(env);
+  if (topFailedHolds(failed, asOf)) return json(request, topFallback(cache, { error: failed.error }));
 
   const [topSpend, askSpend] = await Promise.all([topSpendToday(env), askSpendToday(env)]);
   if (topSpend.usd >= topCapUsd(env) || askSpend.usd >= askCapUsd(env)) {
@@ -1419,6 +1450,7 @@ async function handlePostTop(request, env) {
     const out = await topBackend(env, call);
     if (out.fail) {
       reason = out.fail === 'upstream' && out.detail ? out.detail : out.fail;
+      usd += out.usd || 0; // H2-04: a timed-out attempt's input estimate
       if (out.fail === 'no_key') break;
       continue;
     }
@@ -1434,12 +1466,17 @@ async function handlePostTop(request, env) {
 
   // Counts and cost only — never a headline.
   console.log(
-    `top ${scores ? 'ok' : 'fail'} model=${model} cards=${cards.length} force=${force ? 'y' : 'n'} ` +
+    `top ${scores ? 'ok' : 'fail'} model=${model} cards=${cards.length} ` +
       `in=${usage?.input_tokens ?? '?'} cache_write=${usage?.cache_creation_input_tokens ?? 0} ` +
       `cache_read=${usage?.cache_read_input_tokens ?? 0} out=${usage?.output_tokens ?? '?'} usd=${usd}`
   );
 
-  if (!scores) return json(request, topFallback(cache, { error: `ranker: ${reason || 'unknown failure'}` }));
+  if (!scores) {
+    const error = `ranker: ${reason || 'unknown failure'}`;
+    // A missing key sent nothing, so it is no mark against the feed.
+    if (reason !== 'no_key') await env.HELM_KV.put('top:failed', JSON.stringify({ as_of: asOf, error }));
+    return json(request, topFallback(cache, { error }));
+  }
 
   const latest = {
     ranked_at: new Date(now).toISOString(),

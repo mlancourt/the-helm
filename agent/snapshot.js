@@ -7,6 +7,8 @@
 
 /** Per the brief: a tile bigger than this is sent as a note, not as data. */
 export const MAX_TILE_DATA_BYTES = 8 * 1024;
+/** The one tile the question is pinned to is sent whole up to this (H2-40). worker/worker.js holds the same number. */
+export const MAX_PINNED_TILE_BYTES = 64 * 1024;
 
 export const TILE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
 
@@ -17,12 +19,12 @@ function byteLen(s) {
 }
 
 /** A tile's data, or a note standing in for it when it is too big to send. */
-export function tileDataForModel(data, where) {
+export function tileDataForModel(data, where, max = MAX_TILE_DATA_BYTES) {
   const bytes = byteLen(JSON.stringify(data ?? null));
-  if (bytes <= MAX_TILE_DATA_BYTES) return data ?? null;
+  if (bytes <= max) return data ?? null;
   return {
     _truncated: true,
-    _note: `${where} omitted: ${bytes} bytes exceeds the ${MAX_TILE_DATA_BYTES}-byte per-tile limit`,
+    _note: `${where} omitted: ${bytes} bytes exceeds the ${max}-byte per-tile limit`,
     _keys: isObj(data) ? Object.keys(data) : undefined,
   };
 }

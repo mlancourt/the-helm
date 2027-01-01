@@ -50,7 +50,7 @@ Wrapped as vault `06-AI-Stack/Scripts/brain.sh on|off|status`.
 | Var | Default | |
 |---|---|---|
 | `ASK_MODEL` | `claude-sonnet-5-5` | A4. Fable is one env var away. |
-| `ASK_DAILY_CAP_USD` | `3.00` | the brain's OWN rail (A7), separate from the Worker's |
+| `ASK_DAILY_CAP_USD` | `3.00` | the brain's OWN rail (A7), separate from the Worker's; `0` means zero, blank means the default |
 | `HELM_VAULT` | `~/Library/Mobile Documents/com~apple~CloudDocs/LannyAI-Vault` | |
 | `HELM_LOG_DIR` | `~/Library/Logs/the-helm` | tests only |
 | `HELM_CONFIG_DIR` | `~/.config/the-helm` | tests only |
@@ -73,7 +73,7 @@ three in-process tools on one SDK MCP server (`vault`):
 
 | Tool | Does | Guard |
 |---|---|---|
-| `read_file(path)` | one utf-8 file | realpath inside the vault; `.git` `.obsidian` `.trash` denied; 200 KB cap; binary refused |
+| `read_file(path, offset?)` | one utf-8 file, from byte `offset` | realpath inside the vault; `.git` `.obsidian` `.trash` denied; 200 KB a read; binary refused |
 | `grep_vault(pattern, glob?, max=40)` | `/opt/homebrew/bin/rg -n -C 1 --max-count 5 …  -- <pattern> <vault>` | argv array, never a shell; 10 s; match cap; vault-relative paths |
 | `list_dir(path)` | names, sizes, mtimes | same guard; 500 entries |
 

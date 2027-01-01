@@ -310,6 +310,39 @@ test('SDK throws → 502 upstream, outcome error', async () => {
   }
 });
 
+test('H2-67: a failed ask logs the error type, never its message or the question', async () => {
+  const runs = [
+    [async function* () { throw Object.assign(new Error(`could not answer: ${Q}`), { name: 'RangeError' }); }, 'RangeError'],
+    [async function* () { yield { type: 'result', subtype: 'error_during_execution', errors: [`failed on: ${Q}`] }; }, 'error_during_execution'],
+  ];
+  for (const [run, type] of runs) {
+    const V = makeVault();
+    const logs = [];
+    const s = await serve({ env: V.env, loadSdk: async () => fakeSdk(run), log: (l) => logs.push(l) });
+    try {
+      const r = await s.req('POST', '/ask', { q: Q });
+      assert.deepEqual([r.status, r.json], [502, { reason: 'upstream' }]);
+      assert.match(logs.join('\n'), new RegExp(` error=${type}$`));
+      assert.ok(!logs.join('\n').includes(Q) && !/could not answer|failed on/.test(logs.join('\n')));
+    } finally {
+      await s.close();
+    }
+  }
+});
+
+test('H2-43: a cap of 0 refuses every ask before the model', async () => {
+  const V = makeVault();
+  const sdk = happySdk();
+  const s = await serve({ env: { ...V.env, ASK_DAILY_CAP_USD: '0' }, loadSdk: async () => sdk });
+  try {
+    const r = await s.req('POST', '/ask', { q: Q });
+    assert.deepEqual([r.status, r.json], [429, { reason: 'cap' }]);
+    assert.equal(sdk.seen.calls, 0);
+  } finally {
+    await s.close();
+  }
+});
+
 test('H-31: a queued ask gets what is left of the clock, not a fresh one', async () => {
   const V = makeVault();
   const HOLD = 400; // the first ask holds the mutex this long

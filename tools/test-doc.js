@@ -188,7 +188,9 @@ function all(n, out = []) {
         text(render(T.doc, nl).root.querySelector('.doc-readout')) === `VITALS${said(h[0]).join('')}` && text(render(ns, T.nutrition).root.querySelector('.doc-readout')) === `FUEL${said(h[1]).join('')}`
           && !render(ns, nl).root.querySelector('.doc-readout'));
     }
-    check('HV6: no third score — every digit pair on the readout is one of the two sent', (text(r.root.querySelector('.doc-readout')).match(/\d\/\d(?!\d)/g) || []).length === 2);
+    // The FUEL half prints last_day.label, a date ("Fri 1/3"), ahead of its score: take the label out before counting.
+    const scores = text(r.root.querySelector('.doc-readout')).replace(N.last_day.label, '').match(/\d\/\d(?!\d)/g) || [];
+    check('HV6: no third score — every digit pair on the readout is one of the two sent', scores.length === 2);
     const grid = r.root.querySelector('.doc-grid');
     check('HV10: the grid holds every row but steps, in payload order', grid.childNodes.map(cellId).join(' ') === D.rows.map((x) => x.id).filter((x) => x !== 'steps').join(' ') && grid.childNodes.length === 4);
     const three = clone(T.doc); three.data.rows = three.data.rows.slice(0, 4);
