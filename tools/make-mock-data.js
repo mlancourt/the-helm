@@ -1071,16 +1071,16 @@ function wssGmPayload(kind = 'plan') {
       ];
   if (kind === 'nullrow') rows[3] = row('equipment', 'Equipment', '—', 'not read today', null, null);
   const more = [
-    ['ar_over_60', 'AR over 60 days $1,200 · target at most $5,000'],
+    ['ar_over_60', 'AR over 60 days $1,200 · target at most $3,000'],
     ['cash_collected', 'Cash collected $30K this month · +7% vs last year'],
-    ['checking', `Checking $40K at ${prevMon} month-end · target at least $25K`],
-    ['line_of_credit', 'Line of credit $10K · peak $10K this year · peak at most $100K · year-end at most $20K'],
-    ['units_on_rent', 'Units on rent 14 of 30 · target at least 16 by 3/31'],
-    ['parts_service', 'Parts and service $0 · quarter to date · nothing to grade against'],
-    ['contracted_base', 'Contracted base $15K per 28 days · 12 agreements · largest customer 40%'],
-    ['close_rate', 'Close rate rental 50% · new machines 70% · last 90 days · targets 55% / 75%'],
-    ['leads', 'Leads 70 · 80% quoted · last 90 days · targets 72 / 82% quoted'],
-    ['tickets_closed', 'Tickets closed 48 · last 90 days · target 50'],
+    ['checking', `Checking $40K at ${prevMon} month-end · target at least $30K`],
+    ['line_of_credit', 'Line of credit $10K · peak $10K this year · peak at most $60K · year-end at most $15K'],
+    ['units_on_rent', 'Units on rent 14 of 30 · target at least 18 by 3/31'],
+    ['parts_service', 'Parts and service $2K · quarter to date · nothing to grade against'],
+    ['contracted_base', 'Contracted base $15K per 28 days · 9 agreements · largest customer 40%'],
+    ['close_rate', 'Close rate rental 50% · new machines 70% · last 90 days · targets 60% / 80%'],
+    ['leads', 'Leads 70 · 80% quoted · last 90 days · targets 75 / 85% quoted'],
+    ['tickets_closed', 'Tickets closed 41 · last 90 days · target 45'],
     ['tracker_as_of', `Fleet Tracker as of ${ctLabel(addDays(asOf, -1))} 9:10 PM`],
   ].map(([id, text]) => ({ id, text }));
   const note = {
