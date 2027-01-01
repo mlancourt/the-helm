@@ -209,6 +209,36 @@ function alertDetail(alert) {
 /** Srcs this session has already asked for — see radarBox(). */
 const radarRequested = new Set();
 
+/** A tap on a metered connection is a yes for the rest of the session. */
+let radarAllowed = false;
+
+/** The one observer every render shares: box -> its load, for the boxes not yet seen. */
+let radarObserver = null;
+const radarWaiting = new Map();
+
+/** Load a box when it nears the viewport. The box it replaces, on the face or in the sheet, is let go. */
+function whenNear(box, full, load) {
+  radarObserver ??= new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        const hit = e.isIntersecting && radarWaiting.get(e.target);
+        if (!hit) continue;
+        radarObserver.unobserve(e.target);
+        radarWaiting.delete(e.target);
+        hit.load();
+      }
+    },
+    { rootMargin: '200px' }
+  );
+  for (const [old, w] of radarWaiting) {
+    if (w.full !== full) continue;
+    radarObserver.unobserve(old);
+    radarWaiting.delete(old);
+  }
+  radarWaiting.set(box, { full, load });
+  radarObserver.observe(box);
+}
+
 /**
  * Is this connection one we should not spend a megabyte on without asking?
  *
@@ -289,7 +319,7 @@ function radarBox(radar, { full = false } = {}) {
     img.setAttribute('src', src);
   };
 
-  if (thrifty() && !radarRequested.has(src)) {
+  if (thrifty() && !radarAllowed && !radarRequested.has(src)) {
     box.appendChild(
       el('button', {
         cls: 'wx-radar-tap',
@@ -298,6 +328,7 @@ function radarBox(radar, { full = false } = {}) {
         on: {
           click: (e) => {
             e.stopPropagation();
+            radarAllowed = true;
             const btn = e.currentTarget || e.target;
             if (btn && btn.classList) btn.classList.add('wx-hide');
             box.appendChild(ph);
@@ -316,15 +347,7 @@ function radarBox(radar, { full = false } = {}) {
   if (radarRequested.has(src) || typeof IntersectionObserver === 'undefined') {
     load();
   } else {
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        io.disconnect();
-        load();
-      },
-      { rootMargin: '200px' }
-    );
-    io.observe(box);
+    whenNear(box, full, load);
   }
 
   return box;

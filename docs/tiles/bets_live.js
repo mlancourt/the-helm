@@ -833,6 +833,8 @@ function flipClass(id, state) {
   if (!lastStates.has(id)) return '';
   const prev = lastStates.get(id);
   if (prev === state) return '';
+  // N/A is no result, so moving into it or out of it points nowhere (H-40).
+  if (prev === 'unsupported' || state === 'unsupported') return '';
   const delta = (DIRECTION[state] ?? 0) - (DIRECTION[prev] ?? 0);
   if (delta > 0) return ' flip-up';
   if (delta < 0) return ' flip-down';
@@ -926,6 +928,8 @@ function gameHeader(sample, game, today, play) {
     statusTone = 'in';
     const score = `${game.away?.abbr ?? ''} ${game.away?.score ?? ''} – ${game.home?.score ?? ''} ${game.home?.abbr ?? ''}`;
     statusText = `${score.trim()}  ·  ${game.detail || game.clock || 'live'}`;
+  } else if (game.state === 'suspended') {
+    statusText = `${scoreLine(game)}  ·  suspended`;
   } else {
     statusTone = 'post';
     const score = `${game.away?.abbr ?? ''} ${game.away?.score ?? ''} – ${game.home?.score ?? ''} ${game.home?.abbr ?? ''}`;
@@ -1009,13 +1013,14 @@ function legReadout(leg, lg) {
 
 /** One game on a parlay: `DET@CAR` with its state dot, and the kick when pre. */
 function parlayGameChip(meta, game, today, sheet) {
-  const state = !game || game.dead ? 'pre' : game.state;
+  const suspended = !!game && game.state === 'suspended';
+  const state = !game || game.dead || suspended ? 'pre' : game.state;
   const name = `${str(meta.away).trim()}@${str(meta.home).trim()}`;
   const label = name === '@' ? str(meta.game) || 'game' : name;
   const chip = el('span', { cls: 'parlay-game', attrs: { title: str(meta.game) || null } }, [
-    el('span', { cls: `parlay-dot parlay-dot-${state}`, attrs: { 'aria-label': state === 'in' ? 'live' : state === 'post' ? 'final' : 'not started' } }),
+    el('span', { cls: `parlay-dot parlay-dot-${state}`, attrs: { 'aria-label': state === 'in' ? 'live' : state === 'post' ? 'final' : suspended ? 'suspended' : 'not started' } }),
     el('span', { text: label }),
-    state === 'pre' && meta.kick_ct ? el('span', { cls: 'parlay-kick', text: kickText(meta, today) }) : null,
+    state === 'pre' && !suspended && meta.kick_ct ? el('span', { cls: 'parlay-kick', text: kickText(meta, today) }) : null,
   ]);
   const title = game ? sheetTitle(game) : `${str(meta.away).trim()} @ ${str(meta.home).trim()}`;
   if (sheet) tappable(chip, () => sheet(title, meta.espn_event_id, meta.league));
@@ -1265,9 +1270,11 @@ function fieldBar({ toGo, distance, from }) {
 /** B38: the score, the period and clock, and live football's drive. */
 function sheetHead(game, league, summary) {
   const status = summary && summary.status;
-  const state = (status && status.state) || game.state;
+  const suspended = game.state === 'suspended';
+  const state = suspended ? 'pre' : (status && status.state) || game.state;
   let when = game.detail || game.clock || 'live';
-  if (state === 'post') when = 'Final';
+  if (suspended) when = 'suspended';
+  else if (state === 'post') when = 'Final';
   else if (status && /^(football|basketball|soccer)$/.test(sportOf(league))) {
     when = [periodLabel(league, status.period), status.clock].filter(Boolean).join(' ') || when;
   }
@@ -1429,7 +1436,7 @@ function gameSheet(id, league, fetchSummary) {
       const story = started ? gameStory(summary, sport) : null;
       const series = new Map();
       for (const it of items) {
-        const vals = !story || it.leg ? null : endOnResult(replay(it.ticket, game, story.points), summary.status, it.grade);
+        const vals = !story || it.leg || game.state === 'suspended' ? null : endOnResult(replay(it.ticket, game, story.points), summary.status, it.grade);
         if (vals) series.set(it.key, vals);
       }
 
@@ -1501,7 +1508,7 @@ function gameSheet(id, league, fetchSummary) {
       const due =
         state === 'post'
           ? seen !== 'post' || (summary?.status?.state !== 'post' && Date.now() - asked >= LIVE_MS)
-          : seen === null && state === 'in';
+          : seen === null && (state === 'in' || state === 'suspended');
       if (due && !banded()) load();
       seen = state;
       paint();

@@ -42,7 +42,7 @@ Wrapped as vault `06-AI-Stack/Scripts/brain.sh on|off|status`.
 - `GET /health` → `{ok, mode:"vault", host, ts, spend_today_usd, cap_usd}`
 - `POST /ask` `{q, history?, tile_id?, tile_data?, persona?}` → `{answer, mode:"vault", usd, files_read[], ms}`
   - `persona`: absent or `"helm"` = the Helm's prompt, unchanged; `"wren"` = Wren's pin (`buildWrenSystem()` — her SKILL sections by heading, Learnings, comms profile, newest brief, dossier names, the WT8 preamble; no hub/About-Matt/Crew Routing/board). Anything else → `400 bad_persona`. Same tools, cap, mutex; the audit line records `persona`.
-- Failures are `{reason}`: `brain_off` / `busy` / `no_key` / `no_system` (503) · `cap` (429) · `timeout` (504, 90 s wall clock) · `upstream` (502) · `bad_json` / `bad_shape` (400) · `too_large` (413, 128 KB body) · `not_found` (404).
+- Failures are `{reason}`: `brain_off` / `busy` / `no_key` / `no_system` (503) · `cap` (429) · `timeout` (504, 90 s wall clock) · `upstream` (502) · `bad_json` / `bad_shape` (400) · `too_large` (413, 128 KB body) · `not_found` (404) · `bad_host` (421: the Host is not `brain.lannyai.com`, `127.0.0.1:8787` or `localhost:8787`) · `bad_type` (415: a POST that is not JSON).
 - One ask at a time; a second waits up to 20 s, then `503 busy`. A 12-turn run returns its partial answer + `(stopped at the 12-turn limit.)`.
 
 ## Environment
@@ -59,10 +59,11 @@ Wrapped as vault `06-AI-Stack/Scripts/brain.sh on|off|status`.
 `~/.config/the-helm/anthropic-key` (so a rotation needs no restart) and passed
 to the SDK as `ANTHROPIC_API_KEY`.
 
-## Files it writes — exactly two, both under `~/Library/Logs/the-helm/`
+## Files it writes — two under `~/Library/Logs/the-helm/`, and a salt made once
 
 - `ask-spend.json` `{day (Central), usd, n}` — checked before every model call; `429 cap` once `usd ≥ cap`. Priced with the Worker's table (copied into `prices.js`); an unpriced model costs at the top tier, so it trips the cap early.
 - `ask-audit.jsonl` — one line per ask: `{ts, question_hash, files_read[], grep_count, list_count, turns, tokens_in, tokens_out, usd, ms, outcome}`. **Never the question, the answer or a grep pattern.**
+- `~/.config/the-helm/audit-salt` — made on the first ask, mode 600, never rewritten. `question_hash` is keyed with it, so hashes from before it do not match later ones. If it cannot be read, `question_hash` is `null`.
 
 ## By construction, not by prompt
 

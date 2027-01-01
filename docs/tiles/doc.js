@@ -138,7 +138,7 @@ function rowLines(data) {
 
 // ------------------------------------------------------------ the pace lines
 
-/** `{label}` and `{text}` (+ faint `last week`), every word the engine's, or null (HP1–HP3, HP8, SP1). */
+/** `{label}` and `{text}`, every word the engine's, or null (HP1–HP3, HP8, SP1). */
 function paceLine(line) {
   const p = obj(line);
   if (!p) return null;
@@ -150,7 +150,6 @@ function paceLine(line) {
   return el('div', { cls: 'doc-pace', attrs: week ? { title: week } : {} }, [
     label ? el('span', { cls: 'doc-pace-label', text: label }) : null,
     el('span', { cls: `doc-delta doc-pace-text${t ? ` doc-delta-${t}` : ''}`, text }),
-    p.last_week === true ? el('span', { cls: 'doc-pace-when', text: 'last week' }) : null,
   ]);
 }
 

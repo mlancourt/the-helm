@@ -25,6 +25,16 @@ const GREP_STDOUT_CAP = 512 * 1024;
 
 const DENY = new Set(['.git', '.obsidian', '.trash']);
 
+/**
+ * How read_file opens the path the guard approved. That path is already real,
+ * so a symlink anywhere in it was put there after the check, and the open is
+ * refused (S4-d). macOS has a flag for the whole path, O_NOFOLLOW_ANY, which
+ * Node does not name; elsewhere only the last part is covered. O_NONBLOCK: a
+ * named pipe must not hang the open.
+ */
+const O_NOFOLLOW_ANY = 0x20000000;
+export const OPEN_FLAGS = fs.constants.O_RDONLY | fs.constants.O_NONBLOCK | (process.platform === 'darwin' ? O_NOFOLLOW_ANY : fs.constants.O_NOFOLLOW);
+
 export function vaultRoot(env = process.env) {
   const v = typeof env.HELM_VAULT === 'string' && env.HELM_VAULT.trim() ? env.HELM_VAULT.trim() : DEFAULT_VAULT;
   return path.resolve(v);
@@ -37,7 +47,9 @@ export function vaultRoot(env = process.env) {
  * so "/etc/passwd" means "<vault>/etc/passwd" (which does not exist). Then the
  * real path is taken, so a symlink inside the vault that points out of it is
  * caught by the prefix check rather than followed. Any segment on the deny
- * list, before or after resolving, is refused.
+ * list, before or after resolving, is refused. The real path is the NATIVE one:
+ * it spells each folder as the disk does, so a spelling macOS folds to a denied
+ * folder (`.traſh`, with the old long s) is seen as that folder (H2-66).
  *
  * Returns {abs, rel} or {error}. `allowRoot` lets list_dir show the vault's
  * top level; nothing else may name the root itself.
@@ -51,7 +63,7 @@ export function guardPath(vault, input, { allowRoot = false } = {}) {
 
   let realVault;
   try {
-    realVault = fs.realpathSync(vault);
+    realVault = fs.realpathSync.native(vault);
   } catch {
     return { error: 'vault not reachable' };
   }
@@ -59,7 +71,7 @@ export function guardPath(vault, input, { allowRoot = false } = {}) {
   const candidate = path.resolve(realVault, cleaned || '.');
   let real;
   try {
-    real = fs.realpathSync(candidate);
+    real = fs.realpathSync.native(candidate);
   } catch {
     return { error: 'not found' };
   }
@@ -87,18 +99,17 @@ function wholeChars(buf) {
 export async function readFile(vault, p, offset = 0) {
   const g = guardPath(vault, p);
   if (g.error) return { error: g.error };
-  let st;
+  let fh;
   try {
-    st = await fsp.stat(g.abs);
+    fh = await fsp.open(g.abs, OPEN_FLAGS);
   } catch {
     return { error: 'not found' };
   }
-  if (!st.isFile()) return { error: 'not a file' };
-  if (!Number.isInteger(offset) || offset < 0) return { error: 'offset must be a whole number of bytes, 0 or more' };
-  if (offset > 0 && offset >= st.size) return { error: `offset is past the end (the file has ${st.size} bytes)` };
-
-  const fh = await fsp.open(g.abs, 'r');
   try {
+    const st = await fh.stat();
+    if (!st.isFile()) return { error: 'not a file' };
+    if (!Number.isInteger(offset) || offset < 0) return { error: 'offset must be a whole number of bytes, 0 or more' };
+    if (offset > 0 && offset >= st.size) return { error: `offset is past the end (the file has ${st.size} bytes)` };
     // The binary check is on the head of the file, wherever this read starts.
     const head = Buffer.alloc(Math.min(st.size, 8192));
     await fh.read(head, 0, head.length, 0);
@@ -149,7 +160,7 @@ export function grepVault(vault, { pattern, glob, max } = {}, { spawn = realSpaw
 
   let realVault;
   try {
-    realVault = fs.realpathSync(vault);
+    realVault = fs.realpathSync.native(vault);
   } catch {
     return Promise.resolve({ error: 'vault not reachable' });
   }

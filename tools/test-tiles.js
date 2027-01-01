@@ -3411,15 +3411,6 @@ async function main() {
       check('a javascript: url is inert, and the row survives', junkUrl.sheet.querySelectorAll('A').length === 0 && /JUNK-URL/.test(textOf(junkUrl.sheet)));
       junkUrl.panel.close();
 
-      // -- "Showing X of Y" ---------------------------------------------------
-      check('the sheet says what the caps held back', /Showing 5 of 108/.test(textOf(pcSheet)), textOf(pcSheet).slice(0, 200));
-      const allShown = openPc({ total_found: 5, counts: { one_of_one: 2, bookend: 3, shown: 5 } });
-      check('and says nothing when it is showing everything', !/Showing/.test(textOf(allShown.sheet)));
-      allShown.panel.close();
-      const overShown = openPc({ total_found: 3, counts: { one_of_one: 2, bookend: 3, shown: 5 } });
-      check('nor when the counts disagree the other way', !/Showing/.test(textOf(overShown.sheet)));
-      overShown.panel.close();
-
       // -- empty, ragged, half-broken -----------------------------------------
       const emptyPc = openPc({ finds: [] });
       check('an empty net says "nothing new — 1/N PSA only"', /nothing new — 1\/N PSA only/.test(textOf(emptyPc.sheet)), textOf(emptyPc.sheet));
@@ -3824,7 +3815,7 @@ async function main() {
         'cards-fmv', 'cards-fmv-good', 'cards-fmv-muted', 'cards-check', 'cards-chip-max',
         'cards-chip-band', 'cards-bookage', 'cards-row', 'cards-money', 'cards-allin',
         'cards-nb-row', 'cards-fold', 'cards-ends', 'cards-countdown',
-        'pc-row', 'pc-list', 'pc-serial', 'pc-grade', 'pc-one', 'pc-line', 'pc-marks', 'pc-showing',
+        'pc-row', 'pc-list', 'pc-serial', 'pc-grade', 'pc-one', 'pc-line', 'pc-marks',
       ]) {
         check(`no .${banned} anywhere in the PC sheet`, countOf(shopSheet, banned) === 0);
       }
@@ -5400,7 +5391,7 @@ async function main() {
     check('nor does the sheet', acted.sheet.querySelectorAll('button').length === 0);
     check('the module builds none', !/el\(\s*'button'|createElement\(\s*'button'/.test(CLOG_SRC));
     check('it posts no event', !/postEvent|fileEvent|api\/event|\bfetch\(/.test(CLOG_SRC));
-    check('and knows nothing about the event types', !/build_request|field_note|meal_verdict|mileage/.test(CLOG_SRC));
+    check('and knows nothing about the event types', !/build_request|field_note|mileage/.test(CLOG_SRC));
     for (const word of ['act on it', 'mark done', 'dismiss', 'snooze', 'defer this', 'file as']) {
       check(`no "${word}" affordance anywhere`, !new RegExp(word, 'i').test(`${textOf(board)} ${textOf(acted.sheet)}`));
     }

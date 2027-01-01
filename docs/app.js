@@ -439,7 +439,7 @@ async function loadData() {
     if (!snapRes.ok) throw new Error(`There is no mock named ${MOCK_PARAM} on this server.`);
     state.snapshot = await snapRes.json();
     state.pending = pendRes && pendRes.ok ? await pendRes.json() : [];
-    state.me = { name: 'Matt (mock)', role: 'owner' };
+    state.me = { name: 'Matt (mock)' };
     state.cachedAt = new Date().toISOString();
     state.offline = false;
     state.error = null;
@@ -1069,6 +1069,7 @@ function paintCached() {
 }
 
 async function refresh() {
+  if (!MOCK && !token) return; // nothing to ask with, and the gate's box may be half typed (S4-e)
   if (!MOCK && !state.snapshot) paintCached();
   const sent = token;
   try {
@@ -1208,9 +1209,16 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   // page that triggered the update is still running the OLD shell from cache.
   // Reload once so a deploy lands on the first open, not the second. The guard
   // stops a reload loop if the controller flips twice during install.
+  // The first install is not a takeover: this page came off the network, and
+  // clients.claim() takes control of it with no reload (S4-e).
+  let controlled = !!navigator.serviceWorker.controller;
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (reloaded || !navigator.serviceWorker.controller) return;
+    if (!controlled) {
+      controlled = true;
+      return;
+    }
     reloaded = true;
     location.reload();
   });

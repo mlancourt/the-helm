@@ -63,7 +63,7 @@ function makeKV() {
 
 function env() {
   const kv = makeKV();
-  kv.map.set('tokens', { value: JSON.stringify({ [TOKEN]: { name: 'Matt', role: 'owner' } }), metadata: null });
+  kv.map.set('tokens', { value: JSON.stringify({ [TOKEN]: { name: 'Matt' } }), metadata: null });
   return { HELM_KV: kv, ADMIN_SECRET: ADMIN };
 }
 

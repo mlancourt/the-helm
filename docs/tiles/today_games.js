@@ -469,6 +469,7 @@ function statusOf(game) {
     const clock = str(game.shortDetail) || str(game.detail) || str(game.clock) || 'live';
     return { text: `${scoreText(game)}  ·  ${clock}`, tone: 'in' };
   }
+  if (game.state === 'suspended') return { text: `${scoreText(game)}  ·  suspended`, tone: 'pre' };
   if (game.state === 'post') return { text: `Final  ·  ${scoreText(game)}`, tone: 'post' };
   // pre: the kick, in Central. '' rather than a guess when the stamp is junk.
   return { text: ctTime(game.startDate) || 'time TBD', tone: 'pre' };

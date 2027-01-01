@@ -54,7 +54,7 @@ function makeKV(seed = {}) {
 function baseEnv({ kv = {}, env = {} } = {}) {
   return {
     HELM_KV: makeKV({
-      tokens: JSON.stringify({ [TOKEN]: { name: 'Matt', role: 'owner' } }),
+      tokens: JSON.stringify({ [TOKEN]: { name: 'Matt' } }),
       'draft:sys': 'You are the Yeoman. (test stand-in for the vault prompt)',
       ...kv,
     }),

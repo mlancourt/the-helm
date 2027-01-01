@@ -937,13 +937,15 @@ const liveState = (over = {}) => ({
     check('the box reserves the payload\'s own aspect ratio', /aspect-ratio: 600 \/ 550/.test(oneOf(root, 'wx-radar').getAttribute('style')));
     check('no second timestamp is drawn beside it', !/\bUTC\b|\bZ\b\s*$/.test(textOf(oneOf(root, 'wx-radar'))));
   }
+  // A tap above answered for that session (S4-e), so these run in one of their own.
+  const fresh = await import('../docs/tiles/weather.js?session=2');
   {
     // Save-Data. A different loop url, so this session has not already pulled it.
     const tile = cfgTile();
     tile.data.radar = { ...tile.data.radar, loop: 'https://radar.weather.gov/ridge/standard/KSAVE_loop.gif' };
     const root = withNavigator({ connection: { saveData: true } }, () => {
       const r = new El('div');
-      wx.render(r, tile, { id: 'weather', actions: {}, weather: liveState() });
+      fresh.render(r, tile, { id: 'weather', actions: {}, weather: liveState() });
       return r;
     });
     check('Save-Data renders a tap-to-load placeholder', countOf(root, 'wx-radar-tap') === 1);
@@ -955,7 +957,7 @@ const liveState = (over = {}) => ({
     tile.data.radar = { ...tile.data.radar, loop: 'https://radar.weather.gov/ridge/standard/K3G_loop.gif' };
     const root = withNavigator({ connection: { effectiveType: '3g' } }, () => {
       const r = new El('div');
-      wx.render(r, tile, { id: 'weather', actions: {}, weather: liveState() });
+      fresh.render(r, tile, { id: 'weather', actions: {}, weather: liveState() });
       return r;
     });
     check('3G gets the same treatment', countOf(root, 'wx-radar-tap') === 1 && countOf(root, 'wx-radar-img') === 0);
@@ -965,10 +967,45 @@ const liveState = (over = {}) => ({
     tile.data.radar = { ...tile.data.radar, loop: 'https://radar.weather.gov/ridge/standard/K4G_loop.gif' };
     const root = withNavigator({ connection: { effectiveType: '4g' } }, () => {
       const r = new El('div');
-      wx.render(r, tile, { id: 'weather', actions: {}, weather: liveState() });
+      fresh.render(r, tile, { id: 'weather', actions: {}, weather: liveState() });
       return r;
     });
     check('4G loads it without asking', !!oneOf(root, 'wx-radar-img').getAttribute('src'));
+  }
+  {
+    // S4-e: one observer for every render; the box a render replaces is let go.
+    const made = [];
+    globalThis.IntersectionObserver = class {
+      constructor(fn) { this.fn = fn; this.on = new Set(); made.push(this); }
+      observe(n) { this.on.add(n); }
+      unobserve(n) { this.on.delete(n); }
+      disconnect() { this.on.clear(); }
+    };
+    const draw = (loop) => {
+      const tile = cfgTile();
+      tile.data.radar = { ...tile.data.radar, loop: `https://radar.weather.gov/ridge/standard/${loop}_loop.gif` };
+      const r = new El('div');
+      fresh.render(r, tile, { id: 'weather', actions: {}, weather: liveState() });
+      return r;
+    };
+    const roots = ['KONE', 'KONE', 'KONE'].map(draw);
+    check('S4-e: three renders, one IntersectionObserver, one box on it', made.length === 1 && made[0].on.size === 1, `${made.length} ${made[0] && made[0].on.size}`);
+    const last = roots[2].querySelector('.wx-radar');
+    check('  nothing is requested before the box is near', !oneOf(roots[2], 'wx-radar-img').getAttribute('src'));
+    made[0].fn([{ target: last, isIntersecting: false }]);
+    check('  nor while it is still away', !oneOf(roots[2], 'wx-radar-img').getAttribute('src'));
+    made[0].fn([{ target: last, isIntersecting: true }]);
+    check('  then it loads once and is let go', !!oneOf(roots[2], 'wx-radar-img').getAttribute('src') && made[0].on.size === 0);
+    delete globalThis.IntersectionObserver;
+
+    // S4-e: on a metered connection one tap answers for the session.
+    const metered = (loop) => withNavigator({ connection: { saveData: true } }, () => draw(loop));
+    const asked = metered('KTAP');
+    check('S4-e: metered, not yet asked: the button', countOf(asked, 'wx-radar-tap') === 1);
+    const btn = oneOf(asked, 'wx-radar-tap');
+    btn.listeners.click[0]({ stopPropagation() {}, currentTarget: btn });
+    const next = metered('KNEXT');
+    check('  after the tap a new radar image is not asked about again', countOf(next, 'wx-radar-tap') === 0 && !!oneOf(next, 'wx-radar-img').getAttribute('src'));
   }
   {
     const tile = cfgTile();

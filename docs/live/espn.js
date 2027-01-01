@@ -228,12 +228,14 @@ export function normalizeEvent(event, league = '') {
 
   const status = comp.status || event.status || {};
   const type = status.type || {};
-  const state = type.state === 'in' || type.state === 'post' ? type.state : 'pre';
+  const name = String(type.name || '');
+  // A suspended game resumes another day (H-40): not in play, not final, not
+  // dead. It has a state of its own until ESPN reports one of the others.
+  const state = /SUSPENDED/i.test(name) ? 'suspended' : type.state === 'in' || type.state === 'post' ? type.state : 'pre';
 
   // A postponed, cancelled or abandoned game is not "pre" — nothing is coming. Graders
   // turn this into DEAD rather than leaving a ticket pending forever.
-  const name = String(type.name || '');
-  const dead = /POSTPONED|CANCELED|CANCELLED|SUSPENDED|FORFEIT|ABANDONED/i.test(name);
+  const dead = /POSTPONED|CANCELED|CANCELLED|FORFEIT|ABANDONED/i.test(name);
 
   return {
     id: String(event.id),

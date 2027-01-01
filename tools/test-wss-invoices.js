@@ -131,7 +131,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   ]) {
     check(`400 on ${name}`, typeof eventShapeError('invoice_ignore', p) === 'string');
   }
-  check('the six types before it still stand', ['meal_verdict', 'build_request', 'field_note', 'mileage', 'wren_answer', 'wren_note'].every((t) => /must|one of/.test(String(eventShapeError(t, {}))) ));
+  check('the five other types still stand', ['build_request', 'field_note', 'mileage', 'wren_answer', 'wren_note'].every((t) => /must|one of/.test(String(eventShapeError(t, {}))) ));
 
   // -- the face, a normal board ---------------------------------------------------------
   console.log('\nthe face — a normal board');

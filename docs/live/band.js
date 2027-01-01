@@ -245,7 +245,7 @@ export function createLiveBand(onUpdate, deps = {}) {
     const wanted = new Map();
     for (const t of req.tickets) {
       const g = ticketGame.get(t.id);
-      if (!g || g.state === 'pre') continue;
+      if (!g || g.state === 'pre' || g.state === 'suspended') continue;
       if (NEEDS_SUMMARY.has(t.market) || (g.state === 'in' && hasPlays(sportOf(g.league)))) wanted.set(g.id, g.league);
     }
     // Every started game a parlay names: its legs are found in the box score.
@@ -370,7 +370,7 @@ export function createLiveBand(onUpdate, deps = {}) {
     for (const g of relevant) {
       if (g.dead) continue;
       if (g.state === 'in') anyLive = true;
-      else if (g.state === 'pre') anyPre = true;
+      else if (g.state === 'pre' || g.state === 'suspended') anyPre = true; // a suspended game resumes (H-40)
     }
     // A held ticket is owed a retry: never let the loop stop on it, the way a
     // tick where every call failed holds its cadence above.

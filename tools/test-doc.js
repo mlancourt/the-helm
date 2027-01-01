@@ -309,7 +309,6 @@ function all(n, out = []) {
     check('  …tone bad → the bad class on the text', has(pl.querySelector('.doc-pace-text'), 'doc-delta-bad'));
     check('  …and the tone class on the text and on NOTHING else in the line', all(pl).filter((n) => TONED.test(n.className || '')).length === 1 && TONED.test(pl.querySelector('.doc-pace-text').className));
     check('  …week_label is its tooltip', pl.getAttribute('title') === P.week_label && /^week ending Fri /.test(P.week_label));
-    check('  …no "last week" when last_week is false', !pl.querySelector('.doc-pace-when') && !/last week/.test(text(pl)));
     check('  …the line reads label + text, nothing composed', text(pl) === P.label + P.text);
     check('HP6: the pace is not a stat row — the rows and the score are untouched', cellsOf(root).length === F.rows.length && said(halves(root)[0]).includes(F.score.text));
     const sp = body.querySelector('.doc-sec-pace');
@@ -324,18 +323,14 @@ function all(n, out = []) {
     const lw = mock('--doc-pace-lastweek');
     const lr = render(lw);
     const lwl = lr.root.querySelector('.doc-pace');
-    check('last_week true → the faint words "last week" after the text', text(lwl.querySelector('.doc-pace-when')) === 'last week' && lwl.childNodes[lwl.childNodes.length - 1] === lwl.querySelector('.doc-pace-when'));
-    check('  …and nothing else changes (same text, same classes as last_week false)', (() => {
+    check('last_week true draws the same line as false, and no words of its own', (() => {
       const x = clone(lw); x.data.pace.last_week = false;
       const a = render(x).root.querySelector('.doc-pace-text');
-      return text(a) === text(lwl.querySelector('.doc-pace-text')) && a.className === lwl.querySelector('.doc-pace-text').className;
+      return text(a) === text(lwl.querySelector('.doc-pace-text')) && a.className === lwl.querySelector('.doc-pace-text').className && !/last week/.test(text(lr.root) + text(lr.sheet()));
     })());
-    check('  …the "last week" words wear no tone', !TONED.test(lwl.querySelector('.doc-pace-when').className));
-    check('  …and they are in the sheet line too', text(lr.sheet().querySelector('.doc-sec-pace').querySelector('.doc-pace-when')) === 'last week');
-    check('only last_week === true adds the words ("true", 1 do not)', ['true', 1, {}].every((v) => { const x = clone(lw); x.data.pace.last_week = v; return !render(x).root.querySelector('.doc-pace-when'); }));
 
     const nul = render(mock('--doc-pace-null'));
-    check('pace null → nothing drawn on the face', !nul.root.querySelector('.doc-pace') && !/Weight Loss Pace|last week|on pace/.test(text(nul.root)));
+    check('pace null → nothing drawn on the face', !nul.root.querySelector('.doc-pace') && !/Weight Loss Pace|on pace/.test(text(nul.root)));
     check('pace null → the sheet has no pace section', nul.sheet().querySelectorAll('.doc-sec').map((n) => n.className.match(/doc-sec-([\w-]+)/)[1]).join(' ') === 'head-line rows week month');
     const miss = clone(full); delete miss.data.pace;
     const mr = render(miss);
@@ -369,7 +364,6 @@ function all(n, out = []) {
     }
 
     check('the pace text carries the delta style (13px tabular) plus weight, and no tone of its own in CSS', /\.doc-pace-text\s*\{[^}]*font-weight:\s*650/.test(CSS) && !/\.doc-pace[\w-]*\s*\{[^}]*--(good|warn|bad)/.test(CSS));
-    check('"last week" is faint', /\.doc-pace-when\s*\{[^}]*color:\s*var\(--text-faint\)/.test(CSS));
     check('the label is the row-label style (13px, --text-dim)', /\.doc-pace-label\s*\{[^}]*font-size:\s*13px;[^}]*color:\s*var\(--text-dim\)/.test(CSS));
     check('HP9: the module source never names the unit word the payload carries', !/Target/.test(SRC));
   }
@@ -399,7 +393,7 @@ function all(n, out = []) {
         labelOf(ls[1]) === m.data.steps_pace.label && text(ls[1].querySelector('.doc-pace-text')) === want && want === m.data.steps_pace.text && toneOf(ls[1]) === tn);
       check(`${flag}: the tone class on the text and on nothing else in the line`, onlyTextToned(ls[1]));
       check(`${flag}: the weight line is unchanged beside it`, toneOf(ls[0]) === 'bad' && text(ls[0].querySelector('.doc-pace-text')) === '+2 lbs / Target');
-      check(`${flag}: week_label is the tooltip; no "last week"`, ls[1].getAttribute('title') === m.data.steps_pace.week_label && !ls[1].querySelector('.doc-pace-when'));
+      check(`${flag}: week_label is the tooltip`, ls[1].getAttribute('title') === m.data.steps_pace.week_label);
       const sp = r.sheet().querySelector('.doc-sec-pace');
       const sl = sp.querySelectorAll('.doc-pace');
       check(`${flag}: the sheet's pace section follows its header, the steps line second in it`,

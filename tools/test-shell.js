@@ -967,6 +967,32 @@ console.log('\nsubhead never contains me.name');
       check('  its own 401 still reaches the gate', wiped.length === 1 && gates[0] === 'Token rejected');
     }
     {
+      // S4-e: after a rejected token there is none to send, so the timed refresh leaves the gate and its box alone.
+      let asked = 0;
+      const gates = [];
+      const box = new Function(
+        'state', 'loadData', 'readCachedSnapshot', 'renderAll', 'showGate', 'localStorage', 'document',
+        `const MOCK = false; const LS_TOKEN = 'k'; let token = 'old-token';\n${fnSrc('startLiveBand')}\n${fnSrc('paintCached')}\n${fnSrc('refresh')}\nreturn { refresh };`
+      )({ snapshot: { from: 'live' } }, async () => { asked++; throw Object.assign(new Error('unauthorized'), { status: 401 }); }, () => null, () => {}, (t) => gates.push(t), { removeItem() {} }, { visibilityState: 'visible' });
+      await box.refresh();
+      await box.refresh();
+      check('S4-e: the refresh behind the token gate does not redraw it', gates.length === 1 && asked === 1, JSON.stringify([gates, asked]));
+    }
+    {
+      // S4-e: a takeover reloads the page once; the first install takes control with no reload.
+      const wire = SRC.slice(SRC.indexOf('let controlled'), SRC.indexOf('boot();', SRC.indexOf('let controlled')));
+      const run = (controller, flips) => {
+        let reloads = 0;
+        let fire = null;
+        const sw = { controller, addEventListener: (_, fn) => { fire = fn; } };
+        new Function('navigator', 'location', wire.slice(0, wire.lastIndexOf('}')))({ serviceWorker: sw }, { reload: () => reloads++ });
+        for (let i = 0; i < flips; i++) { sw.controller = {}; fire(); }
+        return reloads;
+      };
+      check('S4-e: the first install does not reload', run(null, 1) === 0, String(run(null, 1)));
+      check('  the next deploy on that open page does, and one on a controlled page, once each', run(null, 2) === 1 && run({}, 1) === 1 && run({}, 3) === 1);
+    }
+    {
       // H2-51: two taps on Save token, one start.
       const { El } = require('./dom-shim.js');
       const dom = await import('../docs/lib/dom.js');

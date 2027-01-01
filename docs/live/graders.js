@@ -62,6 +62,9 @@
  * about what a ticket returns.
  */
 
+/** H-40: a suspended game is not graded, and this is all its tickets say. */
+const SUSPENDED = 'suspended';
+
 const r = (state, label, why, margin = null) => ({ state, label, why, margin });
 
 /**
@@ -599,6 +602,7 @@ export function gradeTicket(ticket, game, extras) {
   if (!ticket || typeof ticket !== 'object') return r('unsupported', 'N/A', 'bad ticket');
   if (!game) return r('pre', 'PRE', 'no ESPN event matched this ticket');
   if (game.dead) return r('dead', 'DEAD', game.detail || 'game postponed or cancelled');
+  if (game.state === 'suspended') return r('unsupported', 'N/A', SUSPENDED);
 
   const fn = MARKETS[ticket.market];
   if (!fn) return r('unsupported', 'N/A', `no grader for "${ticket.market}"`);
@@ -829,7 +833,7 @@ export function gradeLeg(leg, games) {
   if (!leg.player) return legOut('unsupported', 'N/A', 'leg names no player');
 
   const list = (Array.isArray(games) ? games : []).filter((g) => g && g.game && !g.game.dead);
-  const started = list.filter((g) => g.game.state === 'in' || g.game.state === 'post');
+  const started = list.filter((g) => g.game.state !== 'pre');
   if (!started.length) return legOut('pre', 'PRE', 'not started');
 
   const withBox = started.filter((g) => g.summary);
@@ -842,12 +846,17 @@ export function gradeLeg(leg, games) {
   if (!slot) {
     const unstarted = list.length > started.length || list.length < (Array.isArray(games) ? games.length : 0);
     if (unstarted) return legOut('pre', 'PRE', 'not in a started box score yet');
+    // H-40: he may be in the suspended one, so his absence elsewhere is no zero.
+    if (started.some((g) => g.game.state === 'suspended')) {
+      return legOut('unsupported', 'N/A', SUSPENDED, { gameId: list.length === 1 ? String(list[0].game.id || '') : null });
+    }
     if (withBox.length < started.length) return legOut('pre', 'PRE', 'waiting on box score');
     slot = started.length === 1 ? started[0] : started.find((g) => g.game.state === 'in') || started[0];
   }
   const game = slot.game;
   const gameId = String(game.id || '');
   const gameAbbr = hit ? hit.a.team : '';
+  if (game.state === 'suspended') return legOut('unsupported', 'N/A', SUSPENDED, { gameId, gameAbbr });
 
   if (market === 'anytime_td') {
     // The TD grader, as for a single, against the game that carries him.
@@ -901,6 +910,8 @@ export function gradeLeg(leg, games) {
  *   a game started, none lost         alive
  *   nothing started                   pre
  *
+ * `gradeParlay` reads a `pre` with a leg in a suspended game as N/A (H-40).
+ *
  * One leg leading out of three is not a lean on the payout: it is a ticket
  * that has not been tested yet, and the board says ALIVE rather than green.
  */
@@ -944,10 +955,11 @@ export function gradeParlay(ticket, games) {
   const won = legGrades.filter((g) => g.state === 'win').length;
   const pushed = legGrades.filter((g) => g.state === 'push').length;
   const n = legs.length - pushed;
+  const suspended = state === 'pre' && legGrades.some((g) => g.why === SUSPENDED);
   return {
-    state,
-    label: PARLAY_LABEL[state],
-    why: `${won}/${n} legs`,
+    state: suspended ? 'unsupported' : state,
+    label: suspended ? 'N/A' : PARLAY_LABEL[state],
+    why: suspended ? SUSPENDED : `${won}/${n} legs`,
     margin: null,
     legs: legGrades,
     won,

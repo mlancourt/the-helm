@@ -38,7 +38,6 @@ const SPOKEN_TTL_S = 8 * 24 * 60 * 60;
 const SPOKEN_HASH_RE = /^[0-9a-f]{1,64}$/;
 const MAX_SPOKEN_BYTES = 2 * 1024 * 1024;
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 // id == the KV key minus the "evt:" prefix. Strict so a caller can never
 // steer a delete at `tokens`, `snapshot`, or anything else in the namespace.
 const EVENT_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z:[0-9a-z]{6}$/;
@@ -221,8 +220,8 @@ function extractToken(request, url) {
 
 /**
  * Resolve a caller. The token map is a MAP, not a constant — a second
- * read-only token can be added later with no code change.
- * Returns {name, role} or null.
+ * token can be added later with no code change.
+ * Returns {name} or null; any other field of a stored token is ignored (H-44).
  */
 async function resolveCaller(env, token) {
   if (!token) return null;
@@ -238,7 +237,7 @@ async function resolveCaller(env, token) {
   // Own keys only: map["__proto__"] is Object.prototype, which passed isObj and resolved as an owner (H-01).
   const who = Object.hasOwn(map, token) ? map[token] : null;
   if (!isObj(who)) return null;
-  return { name: String(who.name || 'unknown'), role: String(who.role || 'owner') };
+  return { name: String(who.name || 'unknown') };
 }
 
 function adminOk(request, env) {
@@ -250,18 +249,10 @@ function adminOk(request, env) {
 // ----------------------------------------------------------- event contract
 
 /**
- * Exactly these seven types. Anything else is a 400 with a reason.
+ * Exactly these six types. Anything else is a 400 with a reason.
  * Each validator returns null (ok) or a human reason string.
  */
 const EVENT_VALIDATORS = {
-  meal_verdict(p) {
-    if (!isObj(p)) return 'payload must be an object';
-    if (!DATE_RE.test(String(p.date || ''))) return 'payload.date must be YYYY-MM-DD';
-    if (!['HIT', 'MISS', 'MEH'].includes(p.verdict)) {
-      return 'payload.verdict must be one of HIT, MISS, MEH';
-    }
-    return null;
-  },
   build_request(p) {
     if (!isObj(p)) return 'payload must be an object';
     if (!nonEmptyText(p.text)) return `payload.text must be a non-empty string (max ${MAX_TEXT_LEN})`;
@@ -325,6 +316,19 @@ function boundedText(v, max) {
 }
 
 const EVENT_TYPES = Object.keys(EVENT_VALIDATORS);
+
+/** The fields each type defines, and the only ones stored (S4-d). */
+const EVENT_FIELDS = {
+  build_request: ['text'],
+  field_note: ['text'],
+  mileage: ['odometer', 'kind', 'note'],
+  wren_answer: ['qid', 'question', 'answer'],
+  wren_note: ['text'],
+  invoice_ignore: ['txn_id', 'doc'],
+};
+
+/** With this many events waiting for the engine, a new one is a 429 (S4-d). */
+const MAX_PENDING_EVENTS = 200;
 
 /** One event's shape check, the one POST /api/event runs: null = ok, else the 400 detail. */
 export function eventShapeError(type, payload) {
@@ -644,18 +648,32 @@ async function askBackend(env, { system, messages, model }) {
 }
 
 /**
+ * H2-39: the model call is already paid for, so a counter KV will not take
+ * never costs the caller the answer. The error's type only, never its text.
+ */
+async function bookSpend(line, write) {
+  try {
+    await write();
+  } catch (e) {
+    console.log(`spend not booked line=${line} error=${String(e?.name || 'Error')}`);
+  }
+}
+
+/**
  * Add one call's cost to today's bucket. KV has no atomic increment, so two
  * asks racing can under-count by one — acceptable on a one-user board where
  * the cap is a guard rail. The bucket expires on its own so the namespace does
  * not accumulate a key per day forever.
  */
 async function recordAskSpend(env, usd) {
-  const current = await askSpendToday(env);
-  const next = {
-    usd: Math.round((current.usd + (Number(usd) || 0)) * 1e6) / 1e6,
-    calls: current.calls + 1,
-  };
-  await env.HELM_KV.put(`ask:cap:${utcDay()}`, JSON.stringify(next), { expirationTtl: 60 * 60 * 24 * 14 });
+  await bookSpend('ask', async () => {
+    const current = await askSpendToday(env);
+    const next = {
+      usd: Math.round((current.usd + (Number(usd) || 0)) * 1e6) / 1e6,
+      calls: current.calls + 1,
+    };
+    await env.HELM_KV.put(`ask:cap:${utcDay()}`, JSON.stringify(next), { expirationTtl: 60 * 60 * 24 * 14 });
+  });
 }
 
 
@@ -941,12 +959,14 @@ async function topSpendToday(env) {
  * as against its own $0.50.
  */
 async function recordTopSpend(env, usd) {
-  const current = await topSpendToday(env);
-  const next = {
-    usd: Math.round((current.usd + (Number(usd) || 0)) * 1e6) / 1e6,
-    calls: current.calls + 1,
-  };
-  await env.HELM_KV.put(`top:cap:${utcDay()}`, JSON.stringify(next), { expirationTtl: 60 * 60 * 24 * 14 });
+  await bookSpend('top', async () => {
+    const current = await topSpendToday(env);
+    const next = {
+      usd: Math.round((current.usd + (Number(usd) || 0)) * 1e6) / 1e6,
+      calls: current.calls + 1,
+    };
+    await env.HELM_KV.put(`top:cap:${utcDay()}`, JSON.stringify(next), { expirationTtl: 60 * 60 * 24 * 14 });
+  });
   await recordAskSpend(env, usd);
 }
 
@@ -1189,9 +1209,14 @@ async function handlePostEvent(request, env, caller) {
   const why = eventShapeError(type, body.payload);
   if (why) return err(request, 400, EVENT_TYPES.includes(type) ? 'bad_payload' : 'bad_type', why);
 
+  if ((await listEventKeys(env)).length >= MAX_PENDING_EVENTS) {
+    return err(request, 429, 'too_many_pending', `${MAX_PENDING_EVENTS} events are already waiting for the engine`);
+  }
+
   const ts = utcNowIso();
   const id = `${ts}:${rand6()}`;
-  const event = { id, ts, actor: caller.name, type, payload: body.payload };
+  const payload = Object.fromEntries(EVENT_FIELDS[type].filter((k) => Object.hasOwn(body.payload, k)).map((k) => [k, body.payload[k]]));
+  const event = { id, ts, actor: caller.name, type, payload };
 
   // One KV key per event. KV has no atomic append, so a single array key
   // would drop writes whenever two events raced.
@@ -1516,7 +1541,7 @@ async function handleAdminPublish(request, env) {
     schema: parsed.schema,
     generated_at: parsed.generated_at || null,
     tiles: isObj(parsed.tiles) ? Object.keys(parsed.tiles).length : 0,
-    bytes: r.text.length,
+    bytes: byteLen(r.text),
   });
 }
 
@@ -1551,12 +1576,12 @@ async function handleAdminTokens(request, env) {
   if (r.tooBig) return err(request, 413, 'too_large', 'token map too large');
   if (r.bad) return err(request, 400, 'bad_json', 'body must be valid JSON');
   const map = r.value;
-  if (!isObj(map)) return err(request, 400, 'bad_shape', 'body must be a {token: {name, role}} object');
+  if (!isObj(map)) return err(request, 400, 'bad_shape', 'body must be a {token: {name}} object');
 
   for (const [tok, who] of Object.entries(map)) {
     if (tok.length < 16) return err(request, 400, 'weak_token', 'every token must be at least 16 characters');
-    if (!isObj(who) || !nonEmptyText(who.name, 120) || !nonEmptyText(who.role, 40)) {
-      return err(request, 400, 'bad_shape', 'each value must be {name, role}');
+    if (!isObj(who) || !nonEmptyText(who.name, 120)) {
+      return err(request, 400, 'bad_shape', 'each value must be {name}');
     }
   }
   await env.HELM_KV.put('tokens', JSON.stringify(map));
@@ -1569,7 +1594,7 @@ async function handleAdminAskSystem(request, env) {
   if (r.tooBig) return err(request, 413, 'too_large', 'ask-system text too large');
   if (!r.text || !r.text.trim()) return err(request, 400, 'empty', 'body must be non-empty text');
   await env.HELM_KV.put('ask:sys', r.text);
-  return json(request, { stored: true, bytes: r.text.length });
+  return json(request, { stored: true, bytes: byteLen(r.text) });
 }
 
 async function handleAdminDraftSystem(request, env) {

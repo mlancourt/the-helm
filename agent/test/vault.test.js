@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import { guardPath, readFile, grepVault, grepArgv, listDir, READ_CAP_BYTES, RG_BIN } from '../vault.js';
@@ -293,4 +294,50 @@ test('H2-41: the read_file tool passes offset through, and takes only a whole nu
   assert.equal(r.content[0].text, 'from an invented note\n[read bytes 6 to 27 of 27, the end of the file]');
   assert.ok(read.schema.offset.safeParse(undefined).success && read.schema.offset.safeParse(204800).success);
   assert.ok(!read.schema.offset.safeParse(-1).success && !read.schema.offset.safeParse(1.5).success);
+});
+
+// A file system that folds the long s (macOS) opens these; on any other, the folder is simply not there. Refused either way.
+test('H2-66: a spelling macOS folds to a denied folder is refused', async () => {
+  fs.mkdirSync(path.join(V.vault, '.trash'), { recursive: true });
+  fs.writeFileSync(path.join(V.vault, '.trash', 'x'), 'an invented trashed note');
+  const folds = fs.existsSync(path.join(V.vault, '.traſh', 'x'));
+  const want = folds ? /excluded/ : /not found/;
+  for (const p of ['.traſh/x', '.obſidian/app.json', 'Notes/../.traſh/x']) {
+    assert.match(guardPath(V.vault, p).error || '', want, `guard: ${p}`);
+    assert.match((await readFile(V.vault, p)).error || '', want, `read_file: ${p}`);
+  }
+  for (const p of ['.traſh', '.obſidian']) assert.match((await listDir(V.vault, p)).error || '', want, `list_dir: ${p}`);
+  if (process.platform === 'darwin') assert.ok(folds, 'this Mac folds the spelling, so the refusal above is the guard, not a missing folder');
+});
+
+test('S4-d: a symlink put in the path after the check is refused at the open', async () => {
+  const real = fs.realpathSync.native(V.vault);
+  fs.writeFileSync(path.join(path.dirname(real), 'swap.md'), 'outside the vault');
+  fs.mkdirSync(path.join(real, 'Swap'));
+  fs.writeFileSync(path.join(real, 'Swap', 'swap.md'), 'inside');
+  const open = fsp.open;
+  const swapThenOpen = (make) => {
+    fsp.open = (...a) => {
+      fsp.open = open;
+      make();
+      return open(...a);
+    };
+  };
+  try {
+    swapThenOpen(() => {
+      fs.unlinkSync(path.join(real, 'Swap', 'swap.md'));
+      fs.symlinkSync(path.join(path.dirname(real), 'swap.md'), path.join(real, 'Swap', 'swap.md'));
+    });
+    assert.deepEqual(await readFile(V.vault, 'Swap/swap.md'), { error: 'not found' }, 'the file swapped');
+    fs.unlinkSync(path.join(real, 'Swap', 'swap.md'));
+    fs.writeFileSync(path.join(real, 'Swap', 'swap.md'), 'inside');
+    if (process.platform !== 'darwin') return; // the whole-path flag is macOS's
+    swapThenOpen(() => {
+      fs.renameSync(path.join(real, 'Swap'), path.join(real, 'Swap-was'));
+      fs.symlinkSync(path.dirname(real), path.join(real, 'Swap'));
+    });
+    assert.deepEqual(await readFile(V.vault, 'Swap/swap.md'), { error: 'not found' }, 'a folder on the way swapped');
+  } finally {
+    fsp.open = open;
+  }
 });

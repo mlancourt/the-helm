@@ -12,7 +12,8 @@
  *
  * Failures are `{reason}` JSON, the Worker's vocabulary: 503 brain_off ·
  * 503 busy · 503 no_key · 503 no_system · 429 cap · 504 timeout · 502 upstream ·
- * 400 bad_json/bad_shape/bad_persona · 413 too_large · 404 not_found.
+ * 400 bad_json/bad_shape/bad_persona · 413 too_large · 404 not_found ·
+ * 421 bad_host · 415 bad_type.
  *
  * Nothing here logs a question, an answer or a grep pattern — lengths, counts,
  * paths read and money only.
@@ -41,6 +42,13 @@ export const BUSY_WAIT_MS = 20_000;
  * the browser hands the body to the page.
  */
 const ALLOWED_ORIGINS = new Set(['https://helm.lannyai.com']);
+/**
+ * The names this service answers to (H-42): the tunnel's, and loopback. Any
+ * other Host is a page on another name pointed at this port.
+ */
+const ALLOWED_HOSTS = new Set(['brain.lannyai.com', `${HOST}:${PORT}`, `localhost:${PORT}`]);
+/** A browser can POST text/plain here with no preflight; it cannot do that with JSON (H-42). */
+const isJson = (req) => /^application\/json\s*(;|$)/i.test(req.headers['content-type'] || '');
 const isLocalOrigin = (o) => /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -167,7 +175,7 @@ export function createApp(deps = {}) {
     const persona = body.persona === undefined || body.persona === null ? 'helm' : body.persona;
     if (!PERSONAS.includes(persona)) return send(req, res, 400, { reason: 'bad_persona' });
     const history = normalizeHistory(body.history);
-    const qh = questionHash(q);
+    const qh = questionHash(q, env);
 
     const release = await mutex.acquire(busyWaitMs);
     if (!release) return send(req, res, 503, { reason: 'busy' });
@@ -196,22 +204,27 @@ export function createApp(deps = {}) {
       const out = await runAsk({ sdk, vault, system: built.system, q, history, model, apiKey, timeoutMs: remainingMs, spawn: deps.spawn, env });
       const ms = Date.now() - started;
 
-      if (out.usd > 0) await recordSpend(out.usd, env, now());
-      await appendAudit(
-        {
-          question_hash: qh,
-          persona,
-          files_read: out.stats.files_read,
-          grep_count: out.stats.grep_count,
-          list_count: out.stats.list_count,
-          turns: out.turns,
-          tokens_in: out.tokens_in,
-          tokens_out: out.tokens_out,
-          usd: out.usd,
-          ms,
-          outcome: out.outcome,
-        },
-        env
+      // H2-39: the run is paid for, so a counter or an audit line the disk will
+      // not take never costs the page its answer. The error's type only.
+      const book = (what, write) => write().catch((e) => log(`${what} not written error=${String(e?.name || 'Error')}`));
+      if (out.usd > 0) await book('spend', () => recordSpend(out.usd, env, now()));
+      await book('audit', () =>
+        appendAudit(
+          {
+            question_hash: qh,
+            persona,
+            files_read: out.stats.files_read,
+            grep_count: out.stats.grep_count,
+            list_count: out.stats.list_count,
+            turns: out.turns,
+            tokens_in: out.tokens_in,
+            tokens_out: out.tokens_out,
+            usd: out.usd,
+            ms,
+            outcome: out.outcome,
+          },
+          env
+        )
       );
       log(
         `ask ${out.outcome} persona=${persona} model=${model} q_len=${q.length} hist=${history.length} pinned=${pinned ? pinned.tile_id : '-'} ` +
@@ -239,12 +252,14 @@ export function createApp(deps = {}) {
     try {
       // The soft kill switch outranks everything, preflight included.
       if (brainOff(env)) return send(req, res, 503, { ok: false, reason: 'brain_off' });
+      if (!ALLOWED_HOSTS.has(String(req.headers.host || '').toLowerCase())) return send(req, res, 421, { reason: 'bad_host' });
       const url = new URL(req.url, 'http://127.0.0.1');
       if (req.method === 'OPTIONS') {
         res.writeHead(204, corsHeaders(req));
         return res.end();
       }
       if (req.method === 'GET' && url.pathname === '/health') return await health(req, res);
+      if (req.method === 'POST' && !isJson(req)) return send(req, res, 415, { reason: 'bad_type' });
       if (req.method === 'POST' && url.pathname === '/ask') return await ask(req, res);
       return send(req, res, 404, { reason: 'not_found' });
     } catch {

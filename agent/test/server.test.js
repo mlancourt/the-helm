@@ -6,7 +6,7 @@ import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import { makeVault, fakeSdk, assistant, success, serve } from './helpers.js';
 import { queryOptions, ALLOWED_TOOLS, TURN_NOTE } from '../brain.js';
-import { centralDay } from '../ledger.js';
+import { centralDay, questionHash } from '../ledger.js';
 import { normalizeHistory, createMutex } from '../server.js';
 
 const Q = 'what is the invented secret question about dinner';
@@ -453,4 +453,60 @@ test('by construction: no fetch, write, shell or exec anywhere in the service', 
   // ledger.js writes only its two files under the log dir.
   const ledger = fs.readFileSync(new URL('../ledger.js', import.meta.url), 'utf8');
   for (const m of ledger.matchAll(/(writeFile|appendFile|rename)\(([^,]+)/g)) assert.match(m[2], /tmp|file|path\.join\(dir/);
+});
+
+test('H2-39: a paid answer is returned when neither the counter nor the audit can be written', async () => {
+  const V = makeVault();
+  fs.writeFileSync(V.logs, 'a file where the log folder should be');
+  const logs = [];
+  const s = await serve({ env: V.env, loadSdk: async () => happySdk(), spawn: noGrep, log: (l) => logs.push(l) });
+  try {
+    const r = await s.req('POST', '/ask', { q: Q });
+    assert.equal(r.status, 200, r.text);
+    assert.equal(r.json.answer, 'Chili. [[hello]]');
+    assert.ok(logs.some((l) => /^spend not written error=Error$/.test(l)), logs.join(' | '));
+    assert.ok(!logs.join('\n').includes(V.root) && !logs.join('\n').includes(Q), 'the type only');
+  } finally {
+    await s.close();
+  }
+});
+
+test('H-42: another Host, or a POST that is not JSON, is refused before the model', async () => {
+  const V = makeVault();
+  const sdk = happySdk();
+  const s = await serve({ env: V.env, loadSdk: async () => sdk, spawn: noGrep });
+  try {
+    for (const host of ['evil.example', 'evil.example:8787', '127.0.0.1', 'localhost:9999', 'brain.lannyai.com.evil.example']) {
+      for (const [m, p] of [['GET', '/health'], ['POST', '/ask'], ['OPTIONS', '/ask']]) {
+        const r = await s.req(m, p, m === 'POST' ? { q: Q } : undefined, { host });
+        assert.deepEqual([r.status, r.json], [421, { reason: 'bad_host' }], `${m} ${p} ${host}`);
+      }
+    }
+    for (const type of ['text/plain', 'application/x-www-form-urlencoded', 'application/jsonp', undefined]) {
+      const r = await s.req('POST', '/ask', JSON.stringify({ q: Q }), { 'content-type': type });
+      assert.deepEqual([r.status, r.json], [415, { reason: 'bad_type' }], String(type));
+    }
+    assert.equal(sdk.seen.calls, 0);
+    for (const host of ['brain.lannyai.com', 'Brain.LannyAI.com', '127.0.0.1:8787', 'localhost:8787']) {
+      assert.equal((await s.req('GET', '/health', undefined, { host, 'content-type': undefined })).status, 200, host);
+    }
+    assert.equal((await s.req('POST', '/ask', { q: Q }, { 'content-type': 'application/json; charset=utf-8' })).status, 200);
+  } finally {
+    await s.close();
+  }
+});
+
+test('S4-d: the question hash is salted with a secret made once', () => {
+  const [A, B] = [makeVault(), makeVault()];
+  const h = questionHash(Q, A.env);
+  const file = path.join(A.config, 'audit-salt');
+  const salt = fs.readFileSync(file, 'utf8');
+  assert.match(h, /^[0-9a-f]{12}$/);
+  assert.match(salt, /^[0-9a-f]{64}$/);
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  assert.equal(questionHash(Q, A.env), h, 'the same question, the same hash');
+  assert.equal(fs.readFileSync(file, 'utf8'), salt, 'made once');
+  assert.notEqual(questionHash(Q, B.env), h, 'another machine, another hash');
+  fs.writeFileSync(file, '');
+  assert.equal(questionHash(Q, A.env), null, 'no salt, no hash');
 });

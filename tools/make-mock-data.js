@@ -773,7 +773,7 @@ function dinnerPayload(kind) {
   const [week, next] = kind === 'weekend' ? [plan(1), plan(8)] : [plan(-2), plan(5)];
   const nights = [...week, ...next].filter((n) => n.date >= TODAY && n.date <= addDays(TODAY, 7));
   const tonight = nights.find((n) => n.date === TODAY) || { date: TODAY, meal: null, notes: 'Weekend — off the plan.' };
-  const data = { ...tonight, verdict: null, week_of: week[0].date,
+  const data = { ...tonight, week_of: week[0].date,
     week: { label: kind === 'weekend' ? 'Next week' : 'This week', week_of: week[0].date, status: 'approved', days: week }, nights };
   if (kind === 'old') delete data.nights;
   return data;
@@ -2439,8 +2439,7 @@ function cardsShop() {
  * purpose: three first-of-run finds, all 1/N PSA as the engine now publishes
  * (C12a), one with unknown shipping, two
  * one-of-ones (a BIN and an auction closing in about forty minutes), one
- * arrival, one OBO, one with no photo — and a `counts.shown` deliberately
- * below `total_found`, so the "Showing X of Y" line has something to say.
+ * arrival, one OBO, one with no photo.
  */
 function cardsPc({ errors = [] } = {}) {
   return {
@@ -2772,7 +2771,7 @@ function weatherSnapshot(payload) {
 /** Two events shaped for POST /api/event. Pending is the Worker's business. */
 function mockEvents() {
   return [
-    { type: 'meal_verdict', payload: { date: TODAY, verdict: 'HIT' } },
+    { type: 'field_note', payload: { text: 'The invented compressor is cycling short again' } },
     { type: 'mileage', payload: { odometer: 74812, kind: 'business', note: 'Cedar Ridge service call' } },
   ];
 }

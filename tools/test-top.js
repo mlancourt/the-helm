@@ -76,7 +76,7 @@ function snapshot(cards, asOf = iso(10 * 60_000)) {
 function baseEnv({ kv = {}, env = {} } = {}) {
   return {
     HELM_KV: makeKV({
-      tokens: JSON.stringify({ [TOKEN]: { name: 'Matt', role: 'owner' } }),
+      tokens: JSON.stringify({ [TOKEN]: { name: 'Matt' } }),
       'top:sys': 'You rank stories. (test stand-in for the vault prompt)',
       ...kv,
     }),

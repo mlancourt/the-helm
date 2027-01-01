@@ -1,6 +1,7 @@
 /**
  * The brain's own $3/day rail (A7) and its audit log (A8). Both live under
- * ~/Library/Logs/the-helm/ (HELM_LOG_DIR overrides, for tests).
+ * ~/Library/Logs/the-helm/ (HELM_LOG_DIR overrides, for tests). The audit's
+ * salt is made once in ~/.config/the-helm/.
  *
  * The audit line carries counts, paths and money — NEVER the question, the
  * answer or a grep pattern (a pattern is the question in disguise).
@@ -57,8 +58,23 @@ export async function recordSpend(usd, env = process.env, now = new Date()) {
   return next;
 }
 
-export function questionHash(q) {
-  return crypto.createHash('sha256').update(String(q)).digest('hex').slice(0, 12);
+/**
+ * The audit's question hash, salted with a secret this machine makes once and
+ * keeps beside the model key, so a guessed question cannot be checked against
+ * the log (S4-d). No readable salt: null, never an unsalted hash.
+ */
+export function questionHash(q, env = process.env) {
+  const file = path.join(configDir(env), 'audit-salt');
+  try {
+    if (!fs.existsSync(file)) {
+      fs.mkdirSync(configDir(env), { recursive: true });
+      fs.writeFileSync(file, crypto.randomBytes(32).toString('hex'), { mode: 0o600, flag: 'wx' });
+    }
+    const salt = fs.readFileSync(file, 'utf8').trim();
+    return salt ? crypto.createHmac('sha256', salt).update(String(q)).digest('hex').slice(0, 12) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The audit line, built from an explicit field list so nothing else can ride along. */

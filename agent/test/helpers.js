@@ -83,12 +83,19 @@ export async function serve(deps) {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const req = async (method, p, body, headers = {}) => {
-    const res = await fetch(base + p, {
-      method,
-      headers: { 'content-type': 'application/json', ...headers },
-      body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+    // http.request, not fetch: the service checks Host (H-42), the test port is random, and fetch will not send another Host.
+    const res = await new Promise((resolve, reject) => {
+      const h = { host: '127.0.0.1:8787', 'content-type': 'application/json', ...headers };
+      for (const k of Object.keys(h)) if (h[k] === undefined) delete h[k];
+      const r = http.request(base + p, { method, headers: h }, (m) => {
+        const chunks = [];
+        m.on('data', (c) => chunks.push(c));
+        m.on('end', () => resolve({ status: m.statusCode, headers: new Headers(m.headers), text: Buffer.concat(chunks).toString('utf8') }));
+      });
+      r.on('error', reject);
+      r.end(body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body));
     });
-    const text = await res.text();
+    const text = res.text;
     let json = null;
     try {
       json = JSON.parse(text);

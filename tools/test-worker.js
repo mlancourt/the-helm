@@ -62,19 +62,19 @@ async function main() {
   const seeded = await call('POST', '/api/admin/tokens', {
     admin: ADMIN,
     body: {
-      [TOK_OWNER]: { name: 'Matt', role: 'owner' },
-      [TOK_GUEST]: { name: 'Guest', role: 'reader' },
+      [TOK_OWNER]: { name: 'Matt' },
+      [TOK_GUEST]: { name: 'Guest' },
     },
   });
   check('admin sets the token map', seeded.status === 200 && seeded.json.tokens === 2, `status ${seeded.status} ${seeded.text}`);
   check('token map response echoes no token values', !seeded.text.includes(TOK_OWNER));
 
-  const weak = await call('POST', '/api/admin/tokens', { admin: ADMIN, body: { short: { name: 'x', role: 'y' } } });
+  const weak = await call('POST', '/api/admin/tokens', { admin: ADMIN, body: { short: { name: 'x' } } });
   check('short tokens are rejected', weak.status === 400 && weak.json.reason === 'weak_token');
   // restore the good map (the weak attempt was rejected before writing)
   await call('POST', '/api/admin/tokens', {
     admin: ADMIN,
-    body: { [TOK_OWNER]: { name: 'Matt', role: 'owner' }, [TOK_GUEST]: { name: 'Guest', role: 'reader' } },
+    body: { [TOK_OWNER]: { name: 'Matt' }, [TOK_GUEST]: { name: 'Guest' } },
   });
 
   // -- token auth ---------------------------------------------------------
@@ -101,7 +101,7 @@ async function main() {
   check('mock snapshot publishes', published.status === 200 && published.json.schema === 1, published.text);
 
   const data = await call('GET', '/api/data', { token: TOK_OWNER });
-  check('GET /api/data returns me', data.json?.me?.name === 'Matt' && data.json.me.role === 'owner');
+  check('GET /api/data returns me', JSON.stringify(data.json?.me) === '{"name":"Matt"}');
   check('GET /api/data returns the snapshot', data.json?.snapshot?.schema === 1);
   const mockTileCount = Object.keys(JSON.parse(mock).tiles).length;
   check('GET /api/data carries every mock tile', Object.keys(data.json?.snapshot?.tiles || {}).length === mockTileCount, `expected ${mockTileCount}`);
@@ -112,8 +112,7 @@ async function main() {
   const bad = [
     ['unknown type', { type: 'launch_missile', payload: {} }, 'bad_type'],
     ['missing type', { payload: {} }, 'bad_type'],
-    ['meal_verdict bad date', { type: 'meal_verdict', payload: { date: '9/17/2026', verdict: 'HIT' } }, 'bad_payload'],
-    ['meal_verdict bad verdict', { type: 'meal_verdict', payload: { date: '2026-09-17', verdict: 'YUM' } }, 'bad_payload'],
+    ['the retired meal_verdict', { type: 'meal_verdict', payload: { date: '2026-09-17', verdict: 'HIT' } }, 'bad_type'],
     ['field_note empty text', { type: 'field_note', payload: { text: '   ' } }, 'bad_payload'],
     ['mileage non-integer', { type: 'mileage', payload: { odometer: 74812.5, kind: 'business' } }, 'bad_payload'],
     ['mileage bad kind', { type: 'mileage', payload: { odometer: 74812, kind: 'joyride' } }, 'bad_payload'],
@@ -136,10 +135,10 @@ async function main() {
   }
   check('rejects unparseable event body', (await call('POST', '/api/event', { token: TOK_OWNER, raw: '{' })).json?.reason === 'bad_json');
 
-  // -- happy path: all four types ----------------------------------------
+  // -- happy path: four of the types ----------------------------------------
   console.log('\nevent write');
   const good = [
-    { type: 'meal_verdict', payload: { date: '2026-09-17', verdict: 'HIT' } },
+    { type: 'wren_note', payload: { text: 'an invented note' } },
     { type: 'build_request', payload: { text: 'a tile for shop consumables' } },
     { type: 'field_note', payload: { text: 'compressor cycling short again' } },
     { type: 'mileage', payload: { odometer: 74812, kind: 'business', note: null } },

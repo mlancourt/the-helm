@@ -623,9 +623,9 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
     check('empty / blank / non-string answer refused', ['', '   ', 7, null].every((a) => typeof E('wren_answer', { ...ok, answer: a }) === 'string'));
     check('missing question refused', typeof E('wren_answer', { qid: ok.qid, answer: 'a' }) === 'string');
     check('empty note refused', typeof E('wren_note', { text: '  ' }) === 'string' && typeof E('wren_note', {}) === 'string' && typeof E('wren_note', null) === 'string');
-    check('the four old types still validate', E('field_note', { text: 'x' }) === null && E('meal_verdict', { date: '2026-10-27', verdict: 'HIT' }) === null);
+    check('field_note still validates', E('field_note', { text: 'x' }) === null);
     check('anything else is still refused', /type must be one of/.test(E('wren_send_mail', {}) || '') && /type must be one of/.test(E('__proto__', {}) || ''));
-    check('the closed list names seven types (invoice_ignore joined it, Invoices-Out IO4)', /meal_verdict, build_request, field_note, mileage, wren_answer, wren_note, invoice_ignore$/.test(E('nope', {})));
+    check('the closed list names six types (meal_verdict retired, 2027-01-01)', /: build_request, field_note, mileage, wren_answer, wren_note, invoice_ignore$/.test(E('nope', {})));
   }
 
   console.log('\nComms (Comms-Card-Spec CM1–CM3): the card is Comms, Talk is Hunter');

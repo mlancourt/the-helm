@@ -664,9 +664,6 @@ function pcRow(find, clocks) {
  */
 function pcBody(pc, data, tile) {
   const errors = arr(pc.errors).filter(Boolean).map(String);
-  const counts = obj(pc.counts);
-  const shown = num(counts.shown);
-  const found = num(pc.total_found);
 
   return (body) => {
     const clocks = [];
@@ -685,12 +682,6 @@ function pcBody(pc, data, tile) {
     }
     const warn = staleMark(tile, [['Watching', pc]]);
     if (warn) body.appendChild(warn);
-
-    // The engine publishes every find since 2026-12-27, so this speaks only
-    // for a payload that holds fewer than it found (an older cached one).
-    if (shown !== null && found !== null && found > shown) {
-      body.appendChild(el('p', { cls: 'pc-showing', text: `Showing ${shown} of ${found}` }));
-    }
 
     if (!finds.length) {
       body.appendChild(empty('nothing new — 1/N PSA only'));

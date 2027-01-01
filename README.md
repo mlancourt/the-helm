@@ -143,7 +143,8 @@ No test calls a real model, so nothing here can spend money.
 - **`test-doc`** and **`test-nutrition`**: Health and its food blocks.
 - **`test-weather`**: Weather. **`test-downlink`**: Downlink.
 - **`test-wagering`**, **`test-parlay`**, **`test-game-sheet`**: Central Wagering,
-  its parlay cards and its game sheet.
+  its parlay cards and its game sheet. **`test-suspended`**: a suspended game
+  (not dead, not graded) and ticket ids.
 - **`test-purser-notes`**: Money. **`test-hull`**: Ship Status.
 - **`test-wss-gm`**, **`test-wss-invoices`**, **`test-wss-ap`**,
   **`test-wss-traffic`**: WSS and its sections.
@@ -260,7 +261,7 @@ to keep):
 ```bash
 curl -X POST "$HELM/api/admin/tokens" \
   -H "X-Admin-Secret: $ADMIN_SECRET" \
-  -d '{"<token>":{"name":"Matt","role":"owner"}}'
+  -d '{"<token>":{"name":"Matt"}}'
 ```
 
 Rotating = POSTing a new map without the old token. It stops working on the next
@@ -315,7 +316,7 @@ CORS allows `https://helm.lannyai.com`, `https://mlancourt.github.io` and `http:
 | Endpoint | Auth | Behavior |
 |---|---|---|
 | `GET /api/data` | token | `{me, snapshot, pending}` |
-| `POST /api/event` | token | validate, stamp `{id, ts, actor}`, store; returns 201 + the stored event |
+| `POST /api/event` | token | validate, keep the type's own fields, stamp `{id, ts, actor}`, store; returns 201 + the stored event. 200 already pending → `429 {reason:"too_many_pending"}` |
 | `DELETE /api/event/:id` | token | withdraw ONE still-pending event, only if `actor` matches. 404 once drained |
 | `GET /api/health` | token | `{published_at, pending_count, ask_today_usd, ask_cap_usd, draft_sys_bytes, top_today_usd, top_cap_usd}` |
 | `POST /api/ask` | token | `{q, tile_id?, tile_data?, history?}` → `{answer, mode:"snapshot", usd}`. See [Ask](#ask) |
@@ -338,7 +339,6 @@ Error bodies are always `{error:true, reason, detail?}`. Reasons in use:
 ### Events — exactly these four
 
 ```json
-{"type":"meal_verdict",  "payload":{"date":"YYYY-MM-DD","verdict":"HIT|MISS|MEH"}}
 {"type":"build_request", "payload":{"text":"…"}}
 {"type":"field_note",    "payload":{"text":"…"}}
 {"type":"mileage",       "payload":{"odometer":74812,"kind":"business|personal","note":null}}
@@ -355,7 +355,7 @@ pending and never renders a submitted write as applied.
 | Key | Value |
 |---|---|
 | `snapshot` | the full `helm-data.json` string, replaced atomically on publish |
-| `tokens` | `{"<token>": {"name":…,"role":…}}` |
+| `tokens` | `{"<token>": {"name":…}}` |
 | `evt:<utc-iso>:<rand6>` | one event JSON |
 | `ask:cap:<YYYY-MM-DD>` | `{usd, calls}` — UTC day, expires after 14 days; `/ask` AND `/draft` spend |
 | `ask:sys` | the `/ask` system prompt text |

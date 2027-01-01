@@ -67,7 +67,7 @@ const SNAPSHOT = {
 function baseEnv(extra = {}) {
   return {
     HELM_KV: makeKV({
-      tokens: JSON.stringify({ [TOKEN]: { name: 'Matt', role: 'owner' } }),
+      tokens: JSON.stringify({ [TOKEN]: { name: 'Matt' } }),
       snapshot: JSON.stringify(SNAPSHOT),
       'ask:sys': 'You are the Helm steward. (test stand-in for the vault prompt)',
       ...(extra.kv || {}),
