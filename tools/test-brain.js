@@ -111,7 +111,7 @@ const tap = (n) => n.listeners.click.forEach((f) => f());
     ['403', resp(403, 'not json')],
     ['opaqueredirect', resp(0, null, { type: 'opaqueredirect', url: '' })],
     ['302', resp(302, null)],
-    ['landed on the Access login host', resp(200, '<html>', { url: 'https://rough-waterfall-df27.cloudflareaccess.com/cdn-cgi/access/login/brain.lannyai.com' })],
+    ['landed on the Access login host', resp(200, '<html>', { url: 'https://invented-team.cloudflareaccess.com/cdn-cgi/access/login/brain.lannyai.com' })],
   ]) {
     const { deps, seen } = rig(() => r);
     const e = await rejects(askBrainFirst(Q, deps));

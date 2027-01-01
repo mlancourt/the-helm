@@ -1,6 +1,6 @@
 {
-  "ranked_at": "2027-01-01T12:54:51.718Z",
-  "as_of": "2027-01-01T15:34:51.718Z",
+  "ranked_at": "2027-01-01T14:31:30.103Z",
+  "as_of": "2027-01-01T17:11:30.103Z",
   "model": "claude-sonnet-5-5",
   "usd": 0.0712,
   "fresh": true,
@@ -17,7 +17,7 @@
       "lens": null,
       "category": "Local News",
       "emoji": "🏙️",
-      "published_at": "2027-01-01T15:49:51.718Z"
+      "published_at": "2027-01-01T17:26:30.103Z"
     },
     {
       "rank": 2,
@@ -29,7 +29,7 @@
       "lens": null,
       "category": "Local Sports",
       "emoji": "🏟️",
-      "published_at": "2027-01-01T15:48:51.718Z"
+      "published_at": "2027-01-01T17:25:30.103Z"
     },
     {
       "rank": 3,
@@ -41,7 +41,7 @@
       "lens": null,
       "category": "National Politics",
       "emoji": "🏛️",
-      "published_at": "2027-01-01T15:45:51.718Z"
+      "published_at": "2027-01-01T17:22:30.103Z"
     },
     {
       "rank": 4,
@@ -53,7 +53,7 @@
       "lens": null,
       "category": "Tech",
       "emoji": "💻",
-      "published_at": "2027-01-01T15:41:51.718Z"
+      "published_at": "2027-01-01T17:18:30.103Z"
     },
     {
       "rank": 5,
@@ -65,7 +65,7 @@
       "lens": null,
       "category": "Business",
       "emoji": "💼",
-      "published_at": "2027-01-01T15:35:51.718Z"
+      "published_at": "2027-01-01T17:12:30.103Z"
     },
     {
       "rank": 6,
@@ -77,7 +77,7 @@
       "lens": null,
       "category": "Markets",
       "emoji": "📈",
-      "published_at": "2027-01-01T15:28:51.718Z"
+      "published_at": "2027-01-01T17:05:30.103Z"
     },
     {
       "rank": 7,
@@ -89,7 +89,7 @@
       "lens": null,
       "category": "Soccer",
       "emoji": "⚽",
-      "published_at": "2027-01-01T15:19:51.718Z"
+      "published_at": "2027-01-01T16:56:30.103Z"
     },
     {
       "rank": 8,
@@ -101,7 +101,7 @@
       "lens": null,
       "category": "Science",
       "emoji": "🔬",
-      "published_at": "2027-01-01T15:09:51.718Z"
+      "published_at": "2027-01-01T16:46:30.103Z"
     },
     {
       "rank": 9,
@@ -113,7 +113,7 @@
       "lens": null,
       "category": "Space",
       "emoji": "🚀",
-      "published_at": "2027-01-01T14:57:51.718Z"
+      "published_at": "2027-01-01T16:34:30.103Z"
     },
     {
       "rank": 10,
@@ -125,7 +125,7 @@
       "lens": null,
       "category": "Gaming",
       "emoji": "🎮",
-      "published_at": "2027-01-01T14:44:51.718Z"
+      "published_at": "2027-01-01T16:21:30.103Z"
     }
   ]
 }

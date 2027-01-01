@@ -21,6 +21,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 let pass = 0;
 const failures = [];
@@ -106,6 +107,9 @@ function withTimers(fn) {
     globalThis.clearInterval = realClear;
   }
 }
+
+/** One of the mock's other faces, built here: only the default snapshot is in git. */
+const built = (flag) => JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'make-mock-data.js'), flag], { encoding: 'utf8', maxBuffer: 1 << 26 }));
 
 /** Every node's text, flattened — used only to assert that data ARRIVED. */
 const textOf = (node) => node.textContent;
@@ -814,7 +818,7 @@ async function main() {
     // The pre-v1.4 sections below run on the four pro leagues exactly as
     // they always have (C11: those rows must render byte-identical); the two
     // filtered college leagues get their own section further down.
-    const FULL_PAYLOAD = todayGamesPayload(DATE_CT, NEXT_CT);
+    const FULL_PAYLOAD = todayGamesPayload(DATE_CT);
     const payload = { ...FULL_PAYLOAD, leagues: FULL_PAYLOAD.leagues.filter((l) => !l.filter) };
 
     const liveFor = (slugs, { ok = true, error = null } = {}) => ({
@@ -2718,12 +2722,12 @@ async function main() {
 
   const shopItem = (over = {}) => ({
     item_id: 's1',
-    title: '2024 Cosmic Chrome Jackson Chourio Planetary Pursuit',
-    price: 179,
+    title: '2031 Tidewater Chrome Barnaby Quill Lantern Series',
+    price: 128,
     type: 'BIN',
     offers: false,
-    listed: '2026-08-06',
-    days_listed: 45,
+    listed: '2026-07-14',
+    days_listed: 68,
     url: 'https://example.com/mock/shop/1',
     image: 'https://example.com/mock/shop/1.jpg',
     ...over,
@@ -3751,7 +3755,7 @@ async function main() {
       const shopTitles = shopSheet.querySelectorAll('.shop-row').map((r) => r.querySelector('.cards-title').textContent);
       check('every listing is a row, in the order delivered', shopTitles.join('|') === 'OFFERS-ONE|LOT-AUCTION|NO-DAYS|PLAIN-ONE', shopTitles.join('|'));
       const shopLines = shopSheet.querySelectorAll('.shop-line').map((n) => n.textContent);
-      check('a row leads with its asking price', /\$179\.00/.test(shopLines[0]), shopLines[0]);
+      check('a row leads with its asking price', /\$128\.00/.test(shopLines[0]), shopLines[0]);
 
       // -- the chips ---------------------------------------------------------
       check('a listing that takes offers says OBO', countOf(shopSheet, 'cards-chip-obo') === 2, String(countOf(shopSheet, 'cards-chip-obo')));
@@ -3767,7 +3771,7 @@ async function main() {
       auctionOffers.panel.close();
 
       // -- the age: a number, never a verdict --------------------------------
-      check('a listing says how long it has been up', /45 days/.test(shopLines[0]), shopLines[0]);
+      check('a listing says how long it has been up', /68 days/.test(shopLines[0]), shopLines[0]);
       const oneDay = openShop({ listings: [shopItem({ days_listed: 1 })] });
       check('and one day up is not "1 days"', /\b1 day(?!s)/.test(oneDay.sheet.querySelector('.shop-line').textContent), oneDay.sheet.querySelector('.shop-line').textContent);
       oneDay.panel.close();
@@ -4104,9 +4108,7 @@ async function main() {
       .replace(/^\s*\/\/.*$/gm, '');
     const CSS_ALL = fs.readFileSync(path.join(__dirname, '..', 'docs', 'style.css'), 'utf8');
 
-    const thinSnap = JSON.parse(
-      fs.readFileSync(path.join(__dirname, '..', 'docs', 'mock', 'ledger-thin.json'), 'utf8')
-    );
+    const thinSnap = built('--ledger-thin');
     const FULL = fixture.tiles?.bets_ledger?.data;   // A46: mock-value assertions read the fixture in both modes
     const THIN = thinSnap.tiles?.bets_ledger?.data;
 
@@ -5106,7 +5108,7 @@ async function main() {
     // THE RULING: the tile must never display an option the brief withheld.
     // A morning offering 'act / drop' and, on the note, only 'act' — and the
     // word "defer" is not in that payload at all.
-    const menuSnap = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'mock', 'clog-menus.json'), 'utf8'));
+    const menuSnap = built('--clog-menus');
     const menuData = menuSnap.tiles.captains_log.data;
     check('the fixture withholds an option', !JSON.stringify(menuData).includes('defer'));
     const menus = openClog(menuData);
@@ -5160,18 +5162,23 @@ async function main() {
       /06:11 CDT · v2\.9 · scheduled · 7 items/.test(textOf(full.sheet)),
       clogTexts(full.sheet, 'clog-meta').join('')
     );
-    check('every item is in it, resolved ones included', countOf(full.sheet, 'clog-entry') === 8, String(countOf(full.sheet, 'clog-entry')));
-    check('bodies and all', countOf(full.sheet, 'clog-entry-body') === 7, String(countOf(full.sheet, 'clog-entry-body')));
+    // Counted off the payload, so an item added to the mock is not a failure here.
+    const fullItems = ((FULL && FULL.sections) || []).filter((x) => x.kind !== 'state').flatMap((x) => x.items || []);
+    const fullTags = fullItems.filter((i) => i.tag).map((i) => i.tag);
+    check('every item is in it, resolved ones included', fullItems.length > 0 && countOf(full.sheet, 'clog-entry') === fullItems.length, String(countOf(full.sheet, 'clog-entry')));
+    check('bodies and all', countOf(full.sheet, 'clog-entry-body') === fullItems.filter((i) => i.body).length, String(countOf(full.sheet, 'clog-entry-body')));
     check('an empty body draws no element', /Two calendar items overlap/.test(textOf(full.sheet)));
-    check('the tags ride as chips', countOf(full.sheet, 'clog-tag') === 4, String(countOf(full.sheet, 'clog-tag')));
+    check('the tags ride as chips', fullTags.length > 0 && countOf(full.sheet, 'clog-tag') === fullTags.length, String(countOf(full.sheet, 'clog-tag')));
     check(
       'and they are the menus themselves, not a verdict on them',
-      clogTexts(full.sheet, 'clog-tag').join(' | ') ===
-        'act / defer / drop | act / defer / drop | act / defer / drop | act / drop',
+      clogTexts(full.sheet, 'clog-tag').join(' | ') === fullTags.join(' | '),
       clogTexts(full.sheet, 'clog-tag').join(' | ')
     );
     check('the ordinals are printed where the engine set them', clogTexts(full.sheet, 'clog-ord').join(' ') === 'One Two', clogTexts(full.sheet, 'clog-ord').join(' '));
-    check('the resolved row is struck', countOf(full.sheet, 'clog-entry-resolved') === 1);
+    check(
+      'the resolved row is struck',
+      fullItems.some((i) => i.settled) && countOf(full.sheet, 'clog-entry-resolved') === fullItems.filter((i) => i.resolved).length
+    );
     check(
       'and it is LAST, exactly where the payload put it',
       full.sheet.querySelectorAll('.clog-entry').slice(-1)[0].classList.contains('clog-entry-resolved')
@@ -5223,7 +5230,7 @@ async function main() {
     // Its items are written in today-tense. Passing yesterday's off as this
     // morning's is worse than an empty tile, so the face owes its date and a
     // tone — and each of the engine's two signals is enough on its own.
-    const staleSnap = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'mock', 'clog-stale.json'), 'utf8'));
+    const staleSnap = built('--clog-stale');
     const staleTile = staleSnap.tiles.captains_log;
     const staleRoot = new El('div');
     clog.render(staleRoot, staleTile, { id: 'captains_log', actions: {} });
@@ -5297,7 +5304,7 @@ async function main() {
     check('hostile ship_state shapes do not throw', !shipThrew, String(shipThrew));
 
     // Quiet day.
-    const quietSnap = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'mock', 'clog-quiet.json'), 'utf8'));
+    const quietSnap = built('--clog-quiet');
     const quiet = openClog(quietSnap.tiles.captains_log.data);
     check('quiet day: no row, no section, no omitted line', ['clog-ship-row', 'clog-sec', 'clog-omitted'].every((c) => countOf(quiet.root, c) === 0));
     check('the quiet sheet still lists all eight rows and both omitted sections', countOf(quiet.sheet, 'clog-ship-entry') === 8 && countOf(quiet.sheet, 'clog-omitted') === 2);
@@ -5321,7 +5328,7 @@ async function main() {
 
     // C7: the four freshness faces, each off the engine's label.
     check('today: no amber, no waiting line', countOf(shipBoard, 'clog-not-today') === 0 && countOf(shipBoard, 'clog-waiting') === 0 && countOf(shipBoard, 'clog-face-stale') === 0);
-    const waitSnap = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'mock', 'clog-waiting.json'), 'utf8'));
+    const waitSnap = built('--clog-waiting');
     const waitRoot = new El('div');
     clog.render(waitRoot, waitSnap.tiles.captains_log, { id: 'captains_log', actions: {} });
     const wd = waitSnap.tiles.captains_log.data;
@@ -5331,7 +5338,7 @@ async function main() {
       clogTexts(waitRoot, 'clog-waiting').join(''));
     check('  the waiting line carries no warn tone', !/\.clog-waiting\b[^{]*\{[^}]*var\(--warn\)/.test(CLOG_CSS));
     check('  yesterday\'s flagged rows still show', countOf(waitRoot, 'clog-ship-row') === 2);
-    const firedSnap = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'mock', 'clog-fired.json'), 'utf8'));
+    const firedSnap = built('--clog-fired');
     const firedRoot = new El('div');
     clog.render(firedRoot, firedSnap.tiles.captains_log, { id: 'captains_log', actions: {} });
     const fd = firedSnap.tiles.captains_log.data;
@@ -5347,7 +5354,7 @@ async function main() {
     check('the module never decides freshness itself (no 06:30, no hour)', !/06:30|6:30|getHours|\bhour\b/.test(CLOG_SRC));
 
     // -- omitted, and error ---------------------------------------------------
-    const omitSnap = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'mock', 'clog-omitted.json'), 'utf8'));
+    const omitSnap = built('--clog-omitted');
     const omitOpen = openClog(omitSnap.tiles.captains_log.data);
     check(
       'an omitted section is one dim line',
@@ -5358,7 +5365,7 @@ async function main() {
     check('it is named in the sheet too', /omitted today/.test(textOf(omitOpen.sheet)));
     omitOpen.panel.close();
 
-    const errSnap = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'mock', 'clog-error.json'), 'utf8'));
+    const errSnap = built('--clog-error');
     const errRoot = new El('div');
     let errThrew = null;
     try { clog.render(errRoot, errSnap.tiles.captains_log, { id: 'captains_log', actions: {}, snapshot: errSnap }); } catch (e) { errThrew = e; }
@@ -5371,7 +5378,7 @@ async function main() {
     // It self-tunes weekly and WILL. An id and a kind this module has never
     // heard of must render under its own title, with generic rows, on a board
     // that gets no deploy that morning.
-    const unkSnap = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'mock', 'clog-unknown.json'), 'utf8'));
+    const unkSnap = built('--clog-unknown');
     const unk = openClog(unkSnap.tiles.captains_log.data);
     check('an unknown section renders', countOf(unk.root, 'clog-sec') === 3, String(countOf(unk.root, 'clog-sec')));
     check('under its own title', clogTexts(unk.root, 'clog-sec-title').includes('Weather Eye'));

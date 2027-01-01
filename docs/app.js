@@ -30,9 +30,10 @@ const MOCK_PARAM = params.get('mock');
 const MOCK = !!MOCK_PARAM;
 /**
  * `?mock=1` loads the standard fake snapshot; `?mock=<name>` loads
- * mock/<name>.json, which is how the schema-drift fixture gets exercised.
- * The name is restricted to a plain slug so it can only ever name a file that
- * is already committed under docs/mock/.
+ * mock/<name>.json, one of the faces `npm run mock` writes for a local server.
+ * They are not in git, so the served site has none and says so in one line.
+ * The name is restricted to a plain slug so it can only ever name a file
+ * under docs/mock/.
  */
 const MOCK_FILE =
   MOCK_PARAM &&
@@ -435,6 +436,7 @@ async function loadData() {
       fetch(MOCK_FILE, { cache: 'no-store' }),
       fetch('./mock/pending.json', { cache: 'no-store' }).catch(() => null),
     ]);
+    if (!snapRes.ok) throw new Error(`There is no mock named ${MOCK_PARAM} on this server.`);
     state.snapshot = await snapRes.json();
     state.pending = pendRes && pendRes.ok ? await pendRes.json() : [];
     state.me = { name: 'Matt (mock)', role: 'owner' };
@@ -1086,6 +1088,10 @@ async function refresh() {
       showGate('Token rejected', [
         'The Worker did not recognise this token. Paste the current one below.',
       ], { tokenForm: true });
+      return;
+    }
+    if (MOCK) {
+      showGate('Mock not found', [e.message]);
       return;
     }
     showGate('Cannot reach the Worker', [

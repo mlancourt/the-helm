@@ -787,8 +787,8 @@ function planGone(raw) {
 /**
  * One live listing.
  *
- *     [thumb]  2024 Cosmic Chrome Jackson Chourio Planetary Pursuit
- *              $179.00 · OBO · 45 days
+ *     [thumb]  2031 Tidewater Chrome Barnaby Quill Lantern Series
+ *              $128.00 · OBO · 68 days
  *
  * The chip says what kind of listing it is and nothing else. An auction says
  * AUCTION; a fixed price that takes offers says OBO; a plain Buy It Now says

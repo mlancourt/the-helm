@@ -14,6 +14,10 @@
  * system prompt beyond its plumbing: that text comes from the vault owner.
  */
 
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
 let pass = 0;
 const failures = [];
 function check(name, cond, detail) {
@@ -255,6 +259,29 @@ async function main() {
   const fatBoard = W.buildAskSystemBlocks({ sysText: 'x', snapshot: fat, pinned: { tile_id: 'newsstand', tile_data: fat.tiles.newsstand.data } });
   check('H2-40: the board copy of the pinned tile keeps the 8 KB limit, so the cached block does not move', fatBoard[0].text.includes('exceeds the 8192-byte') &&
     fatBoard[0].text === W.buildAskSystemBlocks({ sysText: 'x', snapshot: fat, pinned: null })[0].text && !fatBoard[1].text.includes('omitted'));
+
+  // -- two copies, one board -----------------------------------------------
+  console.log('\nthe Worker and the brain build the same board view (H2-74)');
+  {
+    const P = await import('../agent/prompt.js');
+    const mock = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'mock', 'helm-data.json'), 'utf8'));
+    const vault = fs.mkdtempSync(path.join(os.tmpdir(), 'helm-ask-'));
+    const put = (rel, text) => { fs.mkdirSync(path.dirname(path.join(vault, rel)), { recursive: true }); fs.writeFileSync(path.join(vault, rel), text); };
+    put(P.ASK_PROMPT_REL, 'PROMPT');
+    // One pin sent whole, one past the pinned limit.
+    const pins = [{ tile_id: 'cards', tile_data: mock.tiles.cards.data }, { tile_id: 'newsstand', tile_data: { cards: 'y'.repeat(70000) } }];
+    for (const [name, snap] of [['the mock', mock], ['an empty snapshot', {}], ['null', null]]) {
+      put(P.SNAPSHOT_REL, JSON.stringify(snap));
+      const same = [];
+      for (const pinned of pins) {
+        const [board, pin] = W.buildAskSystemBlocks({ sysText: 'PROMPT', snapshot: snap, pinned }).map((b) => b.text);
+        const { system } = await P.buildSystemPrompt(vault, { pinned });
+        same.push(system.includes(`${board.slice('PROMPT'.length)}\n\n${pin}\n\n`));
+      }
+      check(`${name}: board and pinned tile are the same text on both`, same.join() === 'true,true', same.join());
+    }
+    fs.rmSync(vault, { recursive: true });
+  }
 
   // -- the route: the cap --------------------------------------------------
   console.log('\nroute — the daily cap');

@@ -11,6 +11,10 @@
  *   node tools/make-mock-data.js --top > docs/mock/top.json
  *   node tools/make-mock-data.js --events   > two POST /api/event bodies
  *
+ * Git tracks helm-data, pending, espn-today and top; every other face is built
+ * by `npm run mock` for a local server and ignored, and a test that needs one
+ * runs this file with its flag.
+ *
  * The `--espn` slate is the other half of `today_games`: that tile's games all
  * come from ESPN in the browser, so a snapshot alone cannot show it working.
  * See tools/mock-espn.js.
@@ -33,11 +37,14 @@ const CT_YMD = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
+/** The one clock: read once, so a pinned `Date.now` makes the same file byte for byte (tools/test-mock.js). */
+const NOW = Date.now();
+
 const pad = (n) => String(n).padStart(2, '0');
 
 /** Today's Central business date as 'YYYY-MM-DD'. */
 function ctToday() {
-  return CT_YMD.format(new Date());
+  return CT_YMD.format(new Date(NOW));
 }
 
 /** Calendar arithmetic on a 'YYYY-MM-DD' string. Returns a string. */
@@ -91,7 +98,7 @@ const CT_STAMP = new Intl.DateTimeFormat('en-CA', {
 
 function ctStampIn(minutes) {
   const p = {};
-  for (const part of CT_STAMP.formatToParts(new Date(Date.now() + minutes * 60000))) p[part.type] = part.value;
+  for (const part of CT_STAMP.formatToParts(new Date(NOW + minutes * 60000))) p[part.type] = part.value;
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 
@@ -100,18 +107,18 @@ function ctStampIn(minutes) {
  *
  * The countdown is counted from this and the wall stamp above is printed, so
  * the two MUST describe the same moment or the mock would teach the tile a
- * lie. Both are minted from one `Date.now() + minutes`, and the seconds are
+ * lie. Both are minted from one `NOW + minutes`, and the seconds are
  * flattened to :00 so the instant lands on the same minute the wall stamp
  * names rather than up to 59 seconds past it.
  */
 function utcStampIn(minutes) {
-  const t = Date.now() + minutes * 60000;
+  const t = NOW + minutes * 60000;
   return new Date(t - (t % 60000)).toISOString();
 }
 
-const nowIso = () => new Date().toISOString();
-const agoIso = (mins) => new Date(Date.now() - mins * 60000).toISOString();
-const aheadIso = (mins) => new Date(Date.now() + mins * 60000).toISOString();
+const nowIso = () => new Date(NOW).toISOString();
+const agoIso = (mins) => new Date(NOW - mins * 60000).toISOString();
+const aheadIso = (mins) => new Date(NOW + mins * 60000).toISOString();
 
 /**
  * 'YYYY-MM-DD' -> {date, weekday, label} the way the engine writes them
@@ -149,7 +156,7 @@ function tile(band, data, status = 'ok', updatedAt = nowIso()) {
 /** The engine's `_wren_label()` (WT17): `Sun 4:39 AM` inside six days, else `Oct 30, 4:39 AM`, Central. */
 function wrenLabel(t) {
   const hm = t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' });
-  const head = Date.now() - t.getTime() <= 6 * 86400e3
+  const head = NOW - t.getTime() <= 6 * 86400e3
     ? t.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'America/Chicago' })
     : `${t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' })},`;
   return `${head} ${hm}`;
@@ -162,8 +169,8 @@ function wrenLabel(t) {
  */
 function wrenTile() {
   const face = process.argv.includes('--wren-silent') ? 'silent' : process.argv.includes('--wren-current') ? 'current' : 'carried';
-  const born = new Date(Date.now() - (face === 'current' ? 1 : 14) * 3600e3);
-  const last = new Date(Date.now() - (face === 'silent' ? 20 : 1) * 3600e3);
+  const born = new Date(NOW - (face === 'current' ? 1 : 14) * 3600e3);
+  const last = new Date(NOW - (face === 'silent' ? 20 : 1) * 3600e3);
   return tile('DAILY', {
     pass: { last_at: last.toISOString().replace(/\.\d{3}Z$/, 'Z'), last_label: wrenLabel(last), silent: face === 'silent' },
     brief: {
@@ -689,6 +696,12 @@ function ctUtc(ymd, hhmm) {
   return at.toISOString().replace('.000Z', 'Z');
 }
 
+/** A show's last episode: its air date, and that day's start in Central as an instant. */
+function aired(season, episode, name, days) {
+  const air_date = addDays(TODAY, days);
+  return { season, episode, name, air_date, aired_at: ctUtc(air_date, '00:00') };
+}
+
 /**
  * calendar (Calendar-Agenda-Spec, Contract delta): eight days, UTC stamps on
  * the timed events, the countdowns and the moon. Every event, place and count
@@ -700,6 +713,9 @@ function calendarPayload(kind) {
     return { date, time_ct, end_ct, start_utc: ctUtc(date, time_ct), end_utc: ctUtc(date, end_ct), all_day: false, title, location, cal, source: 'Invented' };
   };
   const allDay = (i, title, cal) => ({ date: addDays(TODAY, i), time_ct: null, end_ct: null, all_day: true, title, location: null, cal, source: 'Invented' });
+  // A school row sits on weekdays only: the first two from three days out.
+  const school = [3, 4, 5, 6].filter((i) => weekdayIndex(addDays(TODAY, i)) % 6 !== 0).slice(0, 2)
+    .map((i) => ({ ...allDay(i, 'No school (invented)', 'family'), source: 'Mock Schools' }));
   const count = (kind_, name, emoji, days_out) => ({ kind: kind_, name, emoji, date: addDays(TODAY, days_out), days_out });
   const away = kind === 'trip-now';
   const events = kind === 'empty' ? [] : [
@@ -711,7 +727,7 @@ function calendarPayload(kind) {
     timed(1, '09:00', '11:00', 'Deep work block', 'wss'),
     timed(1, '14:00', '15:30', 'Service call — Cedar Ridge', 'wss', '12 Nonexistent Rd'),
     timed(1, '19:00', '21:00', 'Family movie night', 'family'),
-    allDay(3, 'No school (invented)', 'family'),
+    ...school,
     timed(4, '10:15', '11:00', 'Dentist who does not exist', 'family'),
     timed(7, '18:00', '20:00', 'Made-up league banquet', 'family', 'Mock Village Hall'),
   ];
@@ -888,7 +904,7 @@ function wssInvoicesSnapshot(kind) {
  * page dims it and offers Undo until the engine moves it.
  */
 function invoicesPending() {
-  const ts = new Date(Date.now() - 4 * 60000).toISOString();
+  const ts = new Date(NOW - 4 * 60000).toISOString();
   return [
     ...mockPending(),
     { id: `${ts}:mockiv`, ts, actor: 'Matt', type: 'invoice_ignore', payload: { txn_id: '90003', doc: 'P0103' } },
@@ -1193,7 +1209,7 @@ function snapshot() {
   return {
     schema: 1,
     generated_at: nowIso(),
-    run_id: `run-mock-${Date.now().toString(36)}`,
+    run_id: `run-mock-${NOW.toString(36)}`,
     tz: 'America/Chicago',
     tiles: {
       yeoman: wrenTile(),
@@ -1599,7 +1615,7 @@ function snapshot() {
       // map and the Central date. Every game comes from ESPN in the browser —
       // from docs/mock/espn-today.json under `?mock=1`. The two are generated
       // from the same file so the broadcast names hit this watch map.
-      today_games: tile('LIVE', todayGamesPayload(TODAY, TOMORROW)),
+      today_games: tile('LIVE', todayGamesPayload(TODAY)),
 
       // Weather: configuration plus ONE offline copy, exactly as the engine
       // publishes it (W2/W11). Every live number on the face comes from
@@ -1901,7 +1917,7 @@ function snapshot() {
               link: 'https://example.com/mock/quiet-ledger',
               tmdb_id: 900111,
               next: { season: 3, episode: 4, name: 'A Clerical Error', air_date: addDays(TODAY, 2) },
-              last: { season: 3, episode: 3, air_date: addDays(TODAY, -5) },
+              last: aired(3, 3, 'The Missing Column', -5),
               days: 2,
               status_note: 'airing weekly',
             },
@@ -1911,7 +1927,7 @@ function snapshot() {
               link: 'https://example.com/mock/harbour-lights',
               tmdb_id: 900222,
               next: { season: 2, episode: 7, name: 'Slack Water', air_date: TODAY },
-              last: { season: 2, episode: 6, air_date: addDays(TODAY, -7) },
+              last: aired(2, 6, 'Fog Signal', -7),
               days: 0,
               status_note: null,
             },
@@ -1922,7 +1938,7 @@ function snapshot() {
               link: 'https://example.com/mock/bell-foundry',
               tmdb_id: 900333,
               next: null,
-              last: { season: 1, episode: 8, air_date: addDays(TODAY, -1) },
+              last: aired(1, 8, 'The Last Casting', -1),
               days: null,
               status_note: 'schedule not published',
             },
@@ -1932,7 +1948,7 @@ function snapshot() {
               link: 'javascript:alert(1)',
               tmdb_id: 900444,
               next: { season: 4, episode: 1, name: 'Season premiere', air_date: addDays(TODAY, 74) },
-              last: { season: 3, episode: 10, air_date: addDays(TODAY, -190) },
+              last: aired(3, 10, 'Season finale', -190),
               days: 74,
               status_note: null,
             },
@@ -2547,6 +2563,9 @@ function cardsPc({ errors = [] } = {}) {
         // sheet is, and the one-of-one gold is the only accent it wears.
         ends_ct: ctStampIn(40),
         ends_utc: utcStampIn(40),
+        // The engine's live read of the bid, and when it made it.
+        bids: 7,
+        bid_at: agoIso(6),
         seller: 'bayfield_auctions',
         seller_fb: 5310,
         listed: addDays(TODAY, -6),
@@ -2625,13 +2644,6 @@ function weatherPayload({ alerts = [watchAlert()], fallback = true } = {}) {
       behind_min: 4,
     },
     sun: { date: TODAY, sunrise_ct: '06:38', sunset_ct: '18:57' },
-    glyphs: {
-      skc: '☀️', few: '🌤️', sct: '⛅', bkn: '🌥️',
-      ovc: '☁️', rain: '🌧️', rain_showers: '🌦️',
-      tsra: '⛈️', tsra_sct: '⛈️', tsra_hi: '⛈️',
-      snow: '🌨️', fzra: '🧊', fog: '🌫️',
-      wind_bkn: '💨', hot: '🥵', cold: '🥶',
-    },
     warn_events: [
       'Tornado Warning',
       'Severe Thunderstorm Warning',
@@ -2705,7 +2717,7 @@ function watchAlert() {
     instruction: 'You should monitor later forecasts and be alert for possible Flood Warnings.',
     areaDesc: 'Invented County, XX',
     onset: agoIso(300),
-    ends: new Date(Date.now() + 5 * 3600 * 1000).toISOString(),
+    ends: new Date(NOW + 5 * 3600 * 1000).toISOString(),
     url: 'https://api.weather.gov/alerts/urn:oid:0.0.0.0.mock.watch',
   };
 }
@@ -2725,7 +2737,7 @@ function warnAlert() {
     instruction: 'TAKE COVER NOW! Move to a basement or an interior room on the lowest floor of a sturdy building.',
     areaDesc: 'Invented County, XX',
     onset: agoIso(12),
-    ends: new Date(Date.now() + 40 * 60000).toISOString(),
+    ends: new Date(NOW + 40 * 60000).toISOString(),
     url: 'https://api.weather.gov/alerts/urn:oid:0.0.0.0.mock.warn',
   };
 }
@@ -2742,7 +2754,7 @@ function advisoryAlert() {
     instruction: 'If driving, slow down, use your low beams and leave plenty of distance ahead of you.',
     areaDesc: 'Invented County, XX',
     onset: agoIso(90),
-    ends: new Date(Date.now() + 2 * 3600 * 1000).toISOString(),
+    ends: new Date(NOW + 2 * 3600 * 1000).toISOString(),
     url: 'https://api.weather.gov/alerts/urn:oid:0.0.0.0.mock.advisory',
   };
 }
@@ -2774,7 +2786,7 @@ function mockEvents() {
  */
 function mockPending() {
   return mockEvents().map((e, i) => {
-    const ts = new Date(Date.now() - (i + 1) * 9 * 60000).toISOString();
+    const ts = new Date(NOW - (i + 1) * 9 * 60000).toISOString();
     return { id: `${ts}:mock0${i + 1}`, ts, actor: 'Matt', ...e };
   });
 }
@@ -3358,6 +3370,17 @@ const CLOG_RADAR = [
     resolved: true,
     headline_exact: true,
   },
+  // Live when the brief was written; the engine has since checked it and settled it.
+  {
+    ordinal: null,
+    emoji: '🔌',
+    headline: 'The label printer needs its new cable before the afternoon run',
+    body: 'The cable was on the counter when this was written.',
+    tag: 'act / drop',
+    resolved: true,
+    settled: true,
+    headline_exact: true,
+  },
 ];
 
 /**
@@ -3386,7 +3409,11 @@ const CLOG_TWO = {
   'Crew mail': { emoji: '⚠️', value: '3 waiting, 1 unread 2+ business days, oldest unread 3 · 3 open (oldest mock-lane "an invented subject line", 3 bd) · 0 read-not-closed' },
   'Field notes': { emoji: '⚠️', value: '2 waiting since Mon 1/5 · 2 in the mock queue · oldest Mon 1/5 (3 bd)' },
 };
-const CLOG_SHIP = clogShip(CLOG_TWO);
+// The third was not ✅ in the brief and has been settled by the engine since.
+const CLOG_SHIP = clogShip({
+  ...CLOG_TWO,
+  'Architect to-dos': { value: 'settled since the brief · 1 stuck since Fri · proposals 1 open', settled: true },
+});
 
 function captainsLogPayload({
   notes = CLOG_NOTES,
@@ -3453,6 +3480,7 @@ function captainsLogPayload({
     run_mode: 'scheduled',
     weekday,
     live_count: live,
+    settled_count: sections.reduce((n, s) => n + s.items.filter((i) => i.settled === true).length, 0),
     sections,
     ...(ship ? { ship_state: { rows: ship, quiet_day: quietDay } } : {}),
     ...(freshness ? { freshness } : {}),

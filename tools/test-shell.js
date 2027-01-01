@@ -937,6 +937,16 @@ console.log('\nsubhead never contains me.name');
       check('a rotated token reaches the gate even after the saved board painted', log.gates[0] === 'Token rejected', JSON.stringify(log.gates));
     }
     {
+      // H2-75: a face the served site no longer carries is one plain line, not a JSON error under a Worker title.
+      const gates = [];
+      const page = new Function(
+        'state', 'fetch', 'showGate',
+        `const MOCK = true; const MOCK_PARAM = 'hunter-none'; const MOCK_FILE = './mock/hunter-none.json'; let token = '';\n${fnSrc('loadData')}\n${fnSrc('refresh')}\nreturn refresh;`
+      )({}, async () => ({ ok: false, json: async () => JSON.parse('<html>') }), (title, lines) => gates.push([title, ...lines]));
+      await page();
+      check('H2-75: ?mock=<a face that is not there> is a plain one-line message', JSON.stringify(gates) === '[["Mock not found","There is no mock named hunter-none on this server."]]', JSON.stringify(gates));
+    }
+    {
       // H2-50: a 401 that answers a token since replaced is not about the new one.
       const wiped = [];
       const gates = [];

@@ -10,3 +10,10 @@ node_modules/
 anthropic-key
 brain-off
 top-system*.txt
+# The mock's faces are built by `npm run mock`; only these five are kept.
+docs/mock/*
+!docs/mock/helm-data.json
+!docs/mock/pending.json
+!docs/mock/espn-today.json
+!docs/mock/top.json
+!docs/mock/radar-placeholder.svg

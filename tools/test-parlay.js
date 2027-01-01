@@ -317,8 +317,8 @@ const game = (id, state, over = {}) => ({
     { label: 'Mahomes O249.5 pass yds', market: 'player_pass_yds', player: 'Patrick Mahomes', side: 'over', line: 249.5 },
   ];
   const parlay = (over = {}) => ({
-    id: 'pl-1', market: 'parlay', game: '3-leg parlay · 3.18x', label: 'Gibbs ATD + Williams O69.5 + Mahomes O249.5',
-    stake_u: 0.25, price: '3.18x', payout_x: 3.18, to_win_u: 0.55, sport: '🏈', class: 'flier', kick_ct: `${PTODAY} 3:05 PM`,
+    id: 'pl-1', market: 'parlay', game: '3-leg parlay · 4.24x', label: 'Gibbs ATD + Williams O69.5 + Mahomes O249.5',
+    stake_u: 0.75, price: '4.24x', payout_x: 4.24, to_win_u: 2.43, sport: '🏈', class: 'flier', kick_ct: `${PTODAY} 3:05 PM`,
     league: 'football/nfl', espn_event_id: 'pg1', home: 'CAR', away: 'DET', legs: LEGS, games: PG, ...over,
   });
   const LEG_GRADES = [
@@ -344,8 +344,8 @@ const game = (id, state, over = {}) => ({
   check('a parlay is its own card, never merged into the game card it shares an id with', cards.length === 2 && countOf(pRoot, 'game-parlay') === 1);
   const pc = pRoot.querySelector('.game-parlay');
   check('in-play parlay sorts above a decided single', cards[0] === pc);
-  check('header: 🎟️ + the engine\'s label', pc.querySelector('.game-title').textContent === '🎟️3-leg parlay · 3.18x');
-  check('right: `{stake_u}u @ {price}`', pc.querySelector('.parlay-stake').textContent === '0.25u @ 3.18x', pc.querySelector('.parlay-stake').textContent);
+  check('header: 🎟️ + the engine\'s label', pc.querySelector('.game-title').textContent === '🎟️3-leg parlay · 4.24x');
+  check('right: `{stake_u}u @ {price}`', pc.querySelector('.parlay-stake').textContent === '0.75u @ 4.24x', pc.querySelector('.parlay-stake').textContent);
   check('chip: `{won}/{n} legs ✓`', pc.querySelector('.parlay-legs-chip').textContent === '1/3 legs ✓');
   const chips = pc.querySelectorAll('.parlay-game');
   check('one chip per game, AWAY@HOME, in payload order', chips.map((c) => c.childNodes[1].textContent).join(' ') === 'DET@CAR DEN@SF KC@LV');
@@ -365,7 +365,7 @@ const game = (id, state, over = {}) => ({
   const foot = pc.querySelector('.parlay-foot');
   check('the footer row carries the ticket pill', foot.querySelector('.pill').textContent === 'TRAILING');
   check('…and the ticket\'s units figure (trail = 0.00u grey)', foot.querySelector('.ticket-units').textContent === '0.00u' && foot.querySelector('.ticket-units').className.includes('ticket-units-flat'));
-  check('payout_x printed as the engine sent it', foot.querySelector('.ticket-why').textContent === 'pays 3.18x');
+  check('payout_x printed as the engine sent it', foot.querySelector('.ticket-why').textContent === 'pays 4.24x');
   check('the card has exactly one units figure', countOf(pc, 'ticket-units') === 1);
 
   const coverBar = bets.coverBar;
@@ -379,12 +379,12 @@ const game = (id, state, over = {}) => ({
   // ------------------------------------------------------------ six states, one sum
   console.log('\nB19/B5 — lean-now reconciles across singles + parlays in all six states');
   const six = [
-    ['pre', '0.25u', 0],
+    ['pre', '0.75u', 0],
     ['alive', '0.00u', 0],
-    ['lead', '+0.55u', 0.55],
+    ['lead', '+2.43u', 2.43],
     ['trail', '0.00u', 0],
-    ['win', '+0.55u', 0.55],
-    ['dead', '−0.25u', -0.25],
+    ['win', '+2.43u', 2.43],
+    ['dead', '−0.75u', -0.75],
   ];
   const mixTickets = [
     single({ id: 'x-lead', espn_event_id: 'xs1' }),
@@ -412,7 +412,7 @@ const game = (id, state, over = {}) => ({
   const leanNow = mixRoot.querySelectorAll('.stat').find((s) => s.querySelector('.stat-label').textContent === 'lean now').querySelector('.stat-value').textContent;
   check('eight rows print a figure (2 singles + 6 parlays)', printed.length === 8, printed.join(' '));
   check(`lean-now (${leanNow}) is the signed sum of the printed rows (${sum.toFixed(2)})`, contribution(leanNow).toFixed(2) === sum.toFixed(2));
-  check('…and that sum is +0.67 +(−0.50) +0.55 +0.55 −0.25 = +1.02', leanNow === '+1.02u', leanNow);
+  check('…and that sum is +0.67 +(−0.50) +2.43 +2.43 −0.75 = +4.28', leanNow === '+4.28u', leanNow);
   check('ticketUnits: parlay alive is 0.00u flat', bets.ticketUnits(parlay(), { state: 'alive' }).text === '0.00u' && bets.ticketUnits(parlay(), { state: 'alive' }).value === 0);
   check('ticketUnits: a SINGLE trailing still leans −stake (unchanged)', bets.ticketUnits(single(), { state: 'trail' }).text === '−1.00u');
   check('ALIVE wears its own pill class', mixRoot.querySelectorAll('.pill').some((p) => p.textContent === 'ALIVE' && p.className.includes('pill-alive')));
@@ -428,7 +428,7 @@ const game = (id, state, over = {}) => ({
   const allPost = PG.map((m) => [m.espn_event_id, game(m.espn_event_id, 'post')]);
   const cRoot2 = new El('div');
   bets.render(cRoot2, tile([parlay({ id: 'c2' })]), liveCtx([['c2', { state: 'dead', label: 'DEAD', why: '', legs: [] }]], allPost));
-  check('…and is once every game is final', closedOf(cRoot2) === '−0.25u', closedOf(cRoot2));
+  check('…and is once every game is final', closedOf(cRoot2) === '−0.75u', closedOf(cRoot2));
 
   // ------------------------------------------------------------ the pulse
   console.log('\nB8 — ALIVE is neutral in the pulse table');
@@ -503,11 +503,11 @@ const game = (id, state, over = {}) => ({
     ['bw', 'win', ['push', 'win', 'win'], ['post', 'post', 'post'], '—', '1 leg pushed — payout reprices'],
     ['bl', 'lead', ['push', 'win', 'lead'], ['post', 'post', 'in'], '—', '1 leg pushed — payout reprices'],
     ['b2', 'win', ['push', 'push', 'win'], ['post', 'post', 'post'], '—', '2 legs pushed — payout reprices'],
-    ['bd', 'dead', ['push', 'lose', 'win'], ['post', 'post', 'post'], '−0.25u', null],
+    ['bd', 'dead', ['push', 'lose', 'win'], ['post', 'post', 'post'], '−0.75u', null],
     ['bp', 'push', ['push', 'push', 'push'], ['post', 'post', 'post'], '0.00u', null],
     ['bt', 'trail', ['push', 'trail', 'win'], ['post', 'in', 'post'], '0.00u', null],
     ['ba', 'alive', ['push', 'win', 'pre'], ['post', 'post', 'pre'], '0.00u', null],
-    ['bu', 'pre', ['push', 'win', 'pre'], ['post', 'post', 'post'], '0.25u', null],
+    ['bu', 'pre', ['push', 'win', 'pre'], ['post', 'post', 'post'], '0.75u', null],
   ];
   const b35Tickets = [single({ id: 'b35-s', espn_event_id: 'b35s' }), ...B35.map(([tag]) => parlay({ id: `b35-${tag}`, games: caseGames(tag) }))];
   const b35Grades = [
@@ -554,12 +554,12 @@ const game = (id, state, over = {}) => ({
   const b35Sum = b35Printed.reduce((a, t) => a + contribution(t), 0);
   const b35Lean = bRoot.querySelectorAll('.stat').find((s) => s.querySelector('.stat-label').textContent === 'lean now').querySelector('.stat-value').textContent;
   check(`B35 board: lean-now (${b35Lean}) is the sum of the printed rows (${b35Sum.toFixed(2)})`, contribution(b35Lean).toFixed(2) === b35Sum.toFixed(2));
-  check('…which is +0.67 (single) −0.25 (dead) and nothing from a withheld row', b35Lean === '+0.42u', b35Lean);
+  check('…which is +0.67 (single) −0.75 (dead) and nothing from a withheld row', b35Lean === '−0.08u', b35Lean);
   const finals = bRoot.querySelectorAll('.game-parlay').filter((c) => c.querySelectorAll('.parlay-dot-post').length === 3);
   const finalSum = finals.reduce((a, c) => a + contribution(c.querySelector('.parlay-foot').querySelector('.ticket-units').textContent), 0);
-  check(`B35 board: closed (${closedOf(bRoot)}) is the sum of the final rows (${finalSum.toFixed(2)})`, contribution(closedOf(bRoot)).toFixed(2) === finalSum.toFixed(2) && closedOf(bRoot) === '−0.25u', closedOf(bRoot));
+  check(`B35 board: closed (${closedOf(bRoot)}) is the sum of the final rows (${finalSum.toFixed(2)})`, contribution(closedOf(bRoot)).toFixed(2) === finalSum.toFixed(2) && closedOf(bRoot) === '−0.75u', closedOf(bRoot));
   check('ticketUnits: WIN around a push is withheld and counts 0', (() => { const u = bets.ticketUnits(parlay(), { state: 'win', legs: [{ state: 'push' }, { state: 'win' }] }); return u.text === '—' && u.value === 0 && u.tone === 'flat'; })());
-  check('ticketUnits: WIN with no push still prints +to_win_u', bets.ticketUnits(parlay(), { state: 'win', legs: [{ state: 'win' }] }).text === '+0.55u');
+  check('ticketUnits: WIN with no push still prints +to_win_u', bets.ticketUnits(parlay(), { state: 'win', legs: [{ state: 'win' }] }).text === '+2.43u');
   check('ticketUnits: a single PUSH is untouched (0.00u)', bets.ticketUnits(single(), { state: 'push' }).text === '0.00u');
 
   // The line says why the figure is missing and nothing else: no price, no estimate.
@@ -593,7 +593,7 @@ const game = (id, state, over = {}) => ({
   check('hostile legs/games shapes render too', countOf(old2, 'game-parlay') === 1 && countOf(old2, 'parlay-game') === 0);
   const unbanded = new El('div');
   bets.render(unbanded, tile([parlay({ id: 'nb' })]), { id: 'bets_live', actions: {} });
-  check('no band: leg rows say "not graded yet", footer shows the plain stake', unbanded.querySelectorAll('.parlay-leg').every((r) => r.querySelector('.ticket-why').textContent === 'not graded yet') && unbanded.querySelector('.parlay-foot').querySelector('.ticket-units').textContent === '0.25u');
+  check('no band: leg rows say "not graded yet", footer shows the plain stake', unbanded.querySelectorAll('.parlay-leg').every((r) => r.querySelector('.ticket-why').textContent === 'not graded yet') && unbanded.querySelector('.parlay-foot').querySelector('.ticket-units').textContent === '0.75u');
 
   // ------------------------------------------------------------ source scans
   console.log('\nrules 6, 7, 10 — source scans');

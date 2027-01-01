@@ -18,6 +18,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const { El, all } = require('./dom-shim.js');
 
@@ -1052,6 +1053,7 @@ const liveState = (over = {}) => ({
   console.log('\nthe mock (no external fetch on the mock path)');
   {
     const mock = JSON.parse(read('docs', 'mock', 'helm-data.json'));
+    const built = (flag) => JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'make-mock-data.js'), flag], { encoding: 'utf8', maxBuffer: 1 << 26 }));
     const data = mock.tiles.weather.data;
     check('the default mock carries a weather tile', !!data);
     check('and no radar tile survives in it', !mock.tiles.radar);
@@ -1059,9 +1061,9 @@ const liveState = (over = {}) => ({
     check('never the live NWS url', !/radar\.weather\.gov/.test(JSON.stringify(mock)));
     check('the placeholder asset exists', fs.existsSync(path.join(__dirname, '..', 'docs', 'mock', 'radar-placeholder.svg')));
     check('the default fixture shows the Watch', data.fallback.alerts[0].tier === 'watch');
-    check('the warn fixture shows a Warning', JSON.parse(read('docs', 'mock', 'weather-warn.json')).tiles.weather.data.fallback.alerts[0].tier === 'warn');
-    check('the clear fixture shows nothing', JSON.parse(read('docs', 'mock', 'weather-clear.json')).tiles.weather.data.fallback.alerts.length === 0);
-    check('the down fixture has no offline copy at all', JSON.parse(read('docs', 'mock', 'weather-down.json')).tiles.weather.data.fallback === null);
+    check('the warn fixture shows a Warning', built('--weather-warn').tiles.weather.data.fallback.alerts[0].tier === 'warn');
+    check('the clear fixture shows nothing', built('--weather-clear').tiles.weather.data.fallback.alerts.length === 0);
+    check('the down fixture has no offline copy at all', built('--weather-down').tiles.weather.data.fallback === null);
     check('app.js hands the mock path a refusing NWS client', /mockNws/.test(read('docs', 'app.js')));
   }
 

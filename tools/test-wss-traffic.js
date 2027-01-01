@@ -34,6 +34,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { El } = require('./dom-shim.js');
 
 let pass = 0;
@@ -49,7 +50,7 @@ function check(name, cond, detail) {
 }
 
 const read = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8');
-const mockFile = (name) => JSON.parse(read('docs', 'mock', name));
+const mock = (flag) => JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'make-mock-data.js'), ...(flag ? [flag] : [])], { encoding: 'utf8', maxBuffer: 1 << 26 }));
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const cls = (node) => node.className;
 
@@ -79,7 +80,7 @@ const cls = (node) => node.className;
   }
   const tileOf = (data, status = 'ok') => ({ band: 'DAILY', status, error: null, data });
 
-  const clean = mockFile('helm-data.json').tiles.wss_traffic;
+  const clean = mock().tiles.wss_traffic;
   const D = clean.data;
   const WK = D.weekly;
   const FACE_KEYS = ['clicks', 'clicks_net', 'mobile_clicks', 'mobile_impressions', 'organic_sessions', 'leads'];
@@ -124,9 +125,9 @@ const cls = (node) => node.className;
     check('no impressions_week, or null → two cells', [none, nul].every((t) => cellsOf(t).map((c) => c.label).join('|') === 'Clicks|Leads'));
     const nw = clone(clean); nw.data.impressions_week.w = null; nw.data.weekly.rows = nw.data.weekly.rows.filter((x) => x.key !== 'leads');
     check('a null w and a missing row print the dash', cellsOf(nw).map((c) => c.value).join('|') === '—|' + fmt(rowOf(WK, 'clicks').w) + '|—');
-    const down = mod.pulseFace(mockFile('pulse-gsc-down.json').tiles.wss_traffic);
+    const down = mod.pulseFace(mock('--pulse-gsc-down').tiles.wss_traffic);
     check('Search Console down → its two cells are untoned dashes, and a line says why', down.cells.map((c) => c.value).join('|').startsWith('—|—|') && down.cells[0].tone === 'none' && down.lines.length === 1 && /^GSC · last good/.test(down.lines[0].textContent));
-    const na = mod.pulseFace(mockFile('pulse-no-weekly.json').tiles.wss_traffic);
+    const na = mod.pulseFace(mock('--pulse-no-weekly').tiles.wss_traffic);
     check('no scoreboard → no cells, no week, its line, and the sheet still opens', na.cells.length === 0 && na.week === '' && na.lines[0].textContent === 'Weekly scoreboard not available · last never' && !!na.sheet);
   }
 
@@ -216,7 +217,7 @@ const cls = (node) => node.className;
   // -- SB7: a null baseline -------------------------------------------------------
   console.log('\nSB7 — a null-baseline row');
   {
-    const t = mockFile('pulse-null-row.json').tiles.wss_traffic;
+    const t = mock('--pulse-null-row').tiles.wss_traffic;
     const r = render(t).root;
     check('leads: hollow dot, untoned value, "avg —"', dotIn(lineOf(r, 'leads')).join() === 'pulse-dot pulse-dot-none' && toneIn(lineOf(r, 'leads')) === 'none'
       && subOf(r, 'leads').textContent === 'prev ' + fmt(rowOf(t.data.weekly, 'leads').p) + ' · avg —', subOf(r, 'leads').textContent);
@@ -229,7 +230,7 @@ const cls = (node) => node.className;
   // -- SB8: a GA4 gap -----------------------------------------------------------
   console.log('\nSB8 — GA4 missing a day');
   {
-    const t = mockFile('pulse-ga4-gap.json').tiles.wss_traffic;
+    const t = mock('--pulse-ga4-gap').tiles.wss_traffic;
     const r = render(t).root;
     const gap = r.querySelector('.pulse-gap');
     check('one faint line under the rows: "GA4 missing 1 day in this window"', gap && gap.textContent === 'GA4 missing 1 day in this window', gap && gap.textContent);
@@ -282,7 +283,7 @@ const cls = (node) => node.className;
   // -- SB11: not available ------------------------------------------------------------
   console.log('\nSB11 — no scoreboard, an old one, a missing row');
   {
-    const nw = mockFile('pulse-no-weekly.json').tiles.wss_traffic;
+    const nw = mock('--pulse-no-weekly').tiles.wss_traffic;
     check('the fixture carries weekly: null (the engine’s absent shape)', nw.data.weekly === null);
     const r = render(nw).root;
     const na = r.querySelector('.pulse-weekly-na');
@@ -323,7 +324,7 @@ const cls = (node) => node.className;
   // -- S6: a greyed source ------------------------------------------------------------
   console.log('\nS6 — a failed source, held by SB11');
   {
-    const down = mockFile('pulse-gsc-down.json').tiles.wss_traffic;
+    const down = mock('--pulse-gsc-down').tiles.wss_traffic;
     const r = render(down).root;
     const gscKeys = FACE_KEYS.slice(0, 4);
     check('the four Search Console rows grey in place, "—", no prev/avg, no arrow', gscKeys.every((k) => valueOf(r, k).textContent === '—'
@@ -360,7 +361,7 @@ const cls = (node) => node.className;
   // -- stale and empty ------------------------------------------------------------
   console.log('\nstale and empty');
   {
-    const stale = mockFile('pulse-stale.json').tiles.wss_traffic;
+    const stale = mock('--pulse-stale').tiles.wss_traffic;
     const r = render(stale).root;
     const chip = render(stale).sheet().querySelector('.pulse-stale');
     check('stale → a chip "stale since {day}"', chip && chip.textContent === 'stale since ' + shortDay(stale.data.stale_since), chip && chip.textContent);
@@ -370,7 +371,7 @@ const cls = (node) => node.className;
     check('no stale_since → falls back to generated_at’s date', render(noSince).sheet().querySelector('.pulse-stale').textContent === 'stale since ' + shortDay(noSince.data.generated_at.slice(0, 10)));
     check('a fresh tile has no stale chip', render(clean).sheet().querySelectorAll('.pulse-stale').length === 0);
 
-    const emptyTile = mockFile('pulse-empty.json').tiles.wss_traffic;
+    const emptyTile = mock('--pulse-empty').tiles.wss_traffic;
     const e = render(emptyTile);
     check('empty → "No pulse yet — first run 6:15 AM."', e.root.textContent === 'No pulse yet — first run 6:15 AM.', e.root.textContent);
     check('empty → no cells and nothing to tap', e.face.cells.length === 0 && e.face.sheet === null);
@@ -415,7 +416,7 @@ const cls = (node) => node.className;
     nul.data.weekly.flagged = null;
     check('flagged null (its pull failed) → "not available", and no count in the footer', render(nul).sheet().querySelector('.pulse-sec-flagged').textContent.includes('not available')
       && render(nul).root.querySelector('.pulse-footline').textContent.startsWith('Yesterday '));
-    const naBody = render(mockFile('pulse-no-weekly.json').tiles.wss_traffic).sheet();
+    const naBody = render(mock('--pulse-no-weekly').tiles.wss_traffic).sheet();
     check('SB11 in the sheet: the scoreboard section says not available, no flagged section, the rest stays',
       naBody.querySelector('.pulse-sec-scoreboard').querySelector('.pulse-weekly-na') && !naBody.querySelector('.pulse-sec-flagged') && naBody.querySelector('.pulse-sec-sparks'));
 
@@ -548,7 +549,7 @@ const cls = (node) => node.className;
     };
     try {
       render(clean).sheet();
-      for (const f of ['pulse-gsc-down.json', 'pulse-stale.json', 'pulse-null-row.json', 'pulse-ga4-gap.json', 'pulse-no-weekly.json']) render(mockFile(f).tiles.wss_traffic).sheet();
+      for (const f of ['--pulse-gsc-down', '--pulse-stale', '--pulse-null-row', '--pulse-ga4-gap', '--pulse-no-weekly']) render(mock(f).tiles.wss_traffic).sheet();
     } finally {
       global.Date = Real;
     }

@@ -11,6 +11,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 const { El } = require('./dom-shim.js');
 
 let passed = 0;
@@ -28,8 +29,10 @@ async function main() {
   const { createLiveBand } = await import('../docs/live/band.js');
   const { normalizeEvent, normalizeSummary } = await import('../docs/live/espn.js');
   const { ctTime } = await import('../docs/lib/fmt.js');
-  const MOCK = JSON.parse(read('mock', 'helm-data.json'));
-  const SLATE = JSON.parse(read('mock', 'espn-today.json'));
+  // Built here, the board, its faces and the slate alike: they must share a day.
+  const built = (flag) => JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'make-mock-data.js'), ...(flag ? [flag] : [])], { encoding: 'utf8', maxBuffer: 1 << 26 }));
+  const MOCK = built();
+  const SLATE = built('--espn');
 
   const band = async (snap, fail = []) => {
     let live = null;
@@ -136,7 +139,7 @@ async function main() {
   {
     const { ctToday, units } = await import('../docs/lib/fmt.js');
     const today = ctToday();
-    const face = (f) => JSON.parse(read('mock', `wager-${f}.json`));
+    const face = (f) => built(`--wager-${f}`);
     const copy = (x) => JSON.parse(JSON.stringify(x));
     // A module of its own per case: the open day is module state (WD5), and one case must not choose for the next.
     let copies = 0;
@@ -151,14 +154,6 @@ async function main() {
         return { root, readout };
       };
     };
-    // The fixtures were written on some earlier day: move the first entry's date to today's, with its tickets.
-    const onToday = (snap) => {
-      const d = snap.tiles.bets_live.data;
-      const was = d.days[0].date;
-      d.days[0].date = today;
-      for (const t of d.tickets) if (t.day === was) t.day = today;
-      return snap;
-    };
     const rowsOf = (r) => r.root.querySelectorAll('.bets-day');
     const openOf = (r) => rowsOf(r).map((b) => b.getAttribute('aria-expanded')).join();
     const labelOf = (b) => b.querySelector('.bets-day-label').textContent;
@@ -171,7 +166,7 @@ async function main() {
     });
     const flips = (r) => r.root.querySelectorAll('.flip-up,.flip-down').length;
 
-    const BOOK = onToday(face('book-days'));
+    const BOOK = face('book-days');
     const live = await band(BOOK);
     const D = BOOK.tiles.bets_live.data;
     const show = await fresh();

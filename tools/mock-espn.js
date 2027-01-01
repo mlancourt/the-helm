@@ -123,17 +123,10 @@ function daysAhead(todayCt) {
   });
 }
 
-/**
- * `nextCt` is the engine's `date_next_ct` (published as of 2026-09-21) — the
- * Central day after `todayCt`. The ENGINE computes it, in Central; this file
- * is handed both and does no arithmetic of its own, which is also why the
- * page can do none.
- */
-function todayGamesPayload(todayCt, nextCt) {
+function todayGamesPayload(todayCt) {
   return {
     title: "Today's Games",
     date_ct: todayCt,
-    date_next_ct: nextCt,
     days_ahead: daysAhead(todayCt),
     leagues: LEAGUES,
     services: SERVICES,
@@ -623,7 +616,6 @@ function slate(todayCt, nextCt, afterCt) {
     _comment:
       'INVENTED ESPN SLATE for ?mock=1. Real league slugs and response shapes; every team, score, channel and event id is fake. Regenerate with: node tools/make-mock-data.js --espn > docs/mock/espn-today.json',
     date_ct: todayCt,
-    date_next_ct: nextCt,
     leagues: {
       'baseball/mlb': [
         // in progress, and his: a national channel he has plus the regional

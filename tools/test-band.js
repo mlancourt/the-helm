@@ -651,7 +651,7 @@ const snapshotWith = (tickets, leagues = null, dateCt = null) => {
     const { normalizeEvent } = await import('../docs/live/espn.js');
     const DAY = '2026-11-07';
     const RAW = slate(DAY, '2026-11-08', '2026-11-09');
-    const LEAGUES = todayGamesPayload(DAY, '2026-11-08').leagues;
+    const LEAGUES = todayGamesPayload(DAY).leagues;
     const CFB = LEAGUES.find((l) => l.slug === 'football/college-football');
     const CBB = LEAGUES.find((l) => l.slug === 'basketball/mens-college-basketball');
     const norm = (slug) => RAW.leagues[slug].map((e) => normalizeEvent(e, slug));

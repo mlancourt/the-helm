@@ -443,7 +443,7 @@ const near = (a, b, tol = 0.01) => typeof a === 'number' && Math.abs(a - b) <= t
   // -- parlays untouched -----------------------------------------------------
   console.log('\nbets_live — a parlay card is exactly what it was');
   const PG = [{ game: 'Kestrels at Ironsides', league: 'football/nfl', espn_event_id: 'ev-live', home: 'FIS', away: 'HKS', kick_ct: `${PTODAY} 3:25 PM` }];
-  const parlay = { id: 'pl-1', market: 'parlay', game: '2-leg parlay · 3.18x', label: 'A + B', stake_u: 0.25, price: '3.18x', payout_x: 3.18, to_win_u: 0.55, sport: '🏈', class: 'flier', kick_ct: `${PTODAY} 3:25 PM`, league: 'football/nfl', espn_event_id: 'ev-live', legs: [{ label: 'A ATD', market: 'anytime_td', player: 'A Person', side: null, line: null }, { label: 'B O60.5', market: 'player_rush_yds', player: 'B Person', side: 'over', line: 60.5 }], games: PG };
+  const parlay = { id: 'pl-1', market: 'parlay', game: '2-leg parlay · 4.24x', label: 'A + B', stake_u: 0.75, price: '4.24x', payout_x: 4.24, to_win_u: 2.43, sport: '🏈', class: 'flier', kick_ct: `${PTODAY} 3:25 PM`, league: 'football/nfl', espn_event_id: 'ev-live', legs: [{ label: 'A ATD', market: 'anytime_td', player: 'A Person', side: null, line: null }, { label: 'B O60.5', market: 'player_rush_yds', player: 'B Person', side: 'over', line: 60.5 }], games: PG };
   const parlayCard = (r) => r.querySelector('.game-parlay');
   const pAlone = new El('div');
   bets.render(pAlone, betsTile([parlay]), ctxFor([parlay], '2026-11-11T20:30:00.000Z'));

@@ -1,7 +1,6 @@
 {
   "_comment": "INVENTED ESPN SLATE for ?mock=1. Real league slugs and response shapes; every team, score, channel and event id is fake. Regenerate with: node tools/make-mock-data.js --espn > docs/mock/espn-today.json",
   "date_ct": "2027-01-01",
-  "date_next_ct": "2027-01-02",
   "leagues": {
     "baseball/mlb": [
       {

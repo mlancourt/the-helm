@@ -33,7 +33,7 @@ docs/                   GitHub Pages root — serve this directory, nothing else
   live/nws.js           NWS fetch + normalize (alerts, forecast, now-line, radar)
   live/band.js          the polling loops and their cadences (ESPN, NWS)
   manifest.webmanifest sw.js icons/
-  mock/                 generated fake data, fake by construction
+  mock/                 generated fake data; git keeps five files, `npm run mock` builds the rest
 
 tools/make-mock-data.js fake snapshot generator
 tools/mock-espn.js      the invented ESPN slate behind ?mock=1, + its watch map
@@ -76,13 +76,17 @@ Then open one of:
 | URL | What it does |
 |---|---|
 | `http://127.0.0.1:8080/?mock=1` | renders the fake snapshot, no Worker at all |
-| `http://127.0.0.1:8080/?mock=drift` | the schema-drift fixture (see rule 9 below) |
 | `http://127.0.0.1:8080/?mock=cards-stale` | the card desk half rate-limited (rule 8's grey treatment) |
 | `http://127.0.0.1:8080/?mock=weather-warn` | a Tornado Warning — red row **and** the board banner |
 | `http://127.0.0.1:8080/?mock=weather-clear` | the weather tile with nothing to shout about |
 | `http://127.0.0.1:8080/?mock=weather-down` | no live feed **and** no offline copy: "feed unavailable" |
 | `http://127.0.0.1:8080/?mock=live.local` | real event ids — watch the graders work |
 | `http://127.0.0.1:8080/?api=http://127.0.0.1:8787&t=<token>` | the real local Worker |
+
+Every `?mock=` name but `1` needs `npm run mock` first (`live.local` needs
+`npm run mock:live`): those files are built on your machine and are not in git.
+On the served site only `?mock=1` has data; any other face reads **Mock not
+found**, `There is no mock named <name> on this server.`
 
 `?api=` is honoured **only when the page itself is on localhost**. On the real
 origin it is ignored, because otherwise a crafted `?api=https://evil.example`
@@ -144,6 +148,13 @@ npm run mock
 npm run icons
 npm run mock:live   # rebuilds the real-slate fixture (gitignored)
 ```
+
+`npm run mock` writes every face into `docs/mock/`. Git tracks five files there:
+`helm-data.json`, `espn-today.json`, `pending.json`, `top.json` and
+`radar-placeholder.svg`. Commit the four JSON files together when the generator
+changes: `tools/test-mock.js` rebuilds each with the clock pinned to its own
+stamp and fails when a tracked file differs. Tests build any other face they
+need from the generator and never read it from the folder.
 
 `?mock=1` also gets a **fake ESPN slate** (`docs/mock/espn-today.json`, from
 `tools/mock-espn.js`): four leagues with invented teams covering pre, in
@@ -731,8 +742,8 @@ A row carries the photo, the title, the asking price, what kind of listing it
 is, and how long it has been up, and nothing else:
 
 ```
-[thumb]  2024 Cosmic Chrome Jackson Chourio Planetary Pursuit
-         $179.00 · OBO · 45 days
+[thumb]  2031 Tidewater Chrome Barnaby Quill Lantern Series
+         $128.00 · OBO · 68 days
 ```
 
 The chip says the format and only the format: `AUCTION` for an auction, `OBO`
@@ -786,8 +797,8 @@ drift as normal, not as an error:
 - a tile whose module **throws** -> that one card greys with the message; the
   rest of the board renders
 
-`?mock=drift` loads a fixture that does all of these at once. Use it after
-touching the render path.
+The hostile-payload tests in `tools/test-tiles.js` and the board tests in
+`tools/test-shell.js` cover these. Run them after touching the render path.
 
 ### Rule 8 — graceful degradation
 
