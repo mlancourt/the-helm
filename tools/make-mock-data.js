@@ -3117,10 +3117,10 @@ function cardsPcErrorsSnapshot() {
  * A settled-history payload, invented end to end (hard rule 1).
  *
  * LEDGER_CURVE crosses 100 twice on purpose: the sparkline's stroke colour is
- * the sign of net-since-slate, and a curve that only ever sat above the line
+ * the sign of the season's net, and a curve that only ever sat above the line
  * would never exercise the other half of that decision.
  */
-// Net units from even (L11, 2026-10-05) — the slate starts at 0, not 100u.
+// Net units from even (L11, 2026-10-05) — the season starts at 0, not 100u.
 const LEDGER_CURVE = [
   1.72, 2.21, 0.64, -0.82, -1.95, -0.58, 1.1, 3.36,
   2.48, 4.9, 6.11, 7.35, 5.02, 3.77, 4.58, 4.34,
@@ -3203,7 +3203,6 @@ function betsLedger() {
       longest_l: { n: 5, from: addDays(TODAY, -3), to: addDays(TODAY, -3) },
       biggest_stake: { d: addDays(TODAY, -9), s: '🏀', label: 'Foremen ML', game: 'Lakeshore Current at Granite City Foremen', u: 1.03 },
     },
-    passes: { '7d': 14, '30d': 20, slate: 23 },
     reconcile: {
       rows_net_u: 4.34,
       rows_record: '33-33',
@@ -3255,7 +3254,6 @@ function betsLedgerThin() {
       longest_w: null,
       longest_l: null,
     },
-    passes: { '7d': 0, '30d': 0, slate: 0 },
     reconcile: { rows_net_u: 0.4, rows_record: '1-1', ledger_net_u: 0.4, ledger_record: '1-1', gap_u: 0 },
     voids: 0,
     rows: 2,

@@ -27,9 +27,6 @@
  * far down it is. Scoreboard, not a leash — the Bookie's hard rule 3, and the
  * test suite holds it with a class scan, a source scan and a stylesheet scan.
  *
- * PASSES ARE A COUNT (L8). `🤚 14 passes this week` and not one word more. No
- * units, no "would have won", nowhere, ever.
- *
  * RULE 7: every date in this payload — `as_of`, `slate_day`, `since`, `d`,
  * `from`, `to` — is a Central 'YYYY-MM-DD' string, and every one of them is
  * printed verbatim as text. There is no `new Date` and no `Date.parse` in this
@@ -44,8 +41,8 @@ import { signedUnits, signedOne, netUnits } from '../lib/fmt.js';
 import { streakChip } from '../lib/bets.js';
 
 /**
- * The slate's starting score — the curve's own zero line (L2). Even: since
- * Bookie SKILL v1.3.4 (2026-10-05) the score is net units from the slate, and
+ * The season's starting score — the curve's own zero line (L2). Even: since
+ * Bookie SKILL v1.3.4 (2026-10-05) the score is net units this season, and
  * the 100u starting stack it used to sit on is gone (L11). The baseline stays
  * a named constant so the geometry below reads as "the even line", not "0".
  */
@@ -117,7 +114,7 @@ function point(raw) {
 /**
  * The header's right-hand side: the Bookie's score and the streak chip.
  *
- * The score is net units since the slate, signed — '+13.6u', '−2.1u', 'even'
+ * The score is net units this season, signed — '+13.6u', '−2.1u', 'even'
  * (L11). B9 carried over from `bets_live`: it is a plain number. No colour on
  * it, ever — the sign says which way; colour would make it a verdict.
  */
@@ -246,7 +243,7 @@ function sparkline(data, curve) {
   return svgEl(
     'svg',
     {
-      // The sign of net-since-slate, by way of the one colour function in
+      // The sign of the season's net, by way of the one colour function in
       // the file. Not a threshold: the baseline is even (L11).
       cls: `ledger-spark ledger-spark-${tone(last.u - BASELINE)}`,
       attrs: {
@@ -274,32 +271,17 @@ function windowCell(label, rec) {
   ]);
 }
 
-/** 7d · 30d · slate, in that order, skipping any the engine did not send. */
+/** 7d · 30d · season, in that order, skipping any the engine did not send. */
 function windowsStrip(windows) {
   const w = obj(windows);
   if (!w) return null;
   const cells = [
     windowCell('7d', w['7d']),
     windowCell('30d', w['30d']),
-    windowCell('slate', w.slate),
+    windowCell('season', w.slate),
   ].filter(Boolean);
   if (!cells.length) return null;
   return el('div', { cls: 'ledger-windows' }, cells);
-}
-
-/**
- * `🤚 14 passes this week` (L8).
- *
- * A COUNT, AND NOTHING ELSE. No units, no "would have won 3.2u", no verdict
- * on whether passing was right. That is a Bookie hard rule and the tile
- * inherits it verbatim — the source scan in the test suite is what keeps a
- * well-meaning future edit from adding the interesting half.
- */
-function passesChip(passes) {
-  const p = obj(passes);
-  const n = p ? num(p['7d']) : null;
-  if (n === null) return null;
-  return el('span', { cls: 'ledger-chip', text: `🤚 ${n} ${n === 1 ? 'pass' : 'passes'} this week` });
 }
 
 /** `66 tickets since 2026-08-20` — the date printed verbatim (rule 7). */
@@ -405,7 +387,7 @@ function classSection(data) {
   const last = rows.length - 1;
   // One row is both the best and the worst angle, which is not a ranking.
   const marks = rows.length > 1;
-  return section('Angles', [
+  return section('Tags', [
     ...rows.map((r, i) => classRow(r, marks ? (i === 0 ? '🏆' : i === last ? '💀' : '') : '')),
     otherRow(data.class_other),
   ]);
@@ -543,14 +525,14 @@ function sheetFoot(data) {
 /** What the card's face drew. */
 function faceBody(data) {
   const face = el('div', { cls: 'ledger-face' }, [headLine(data)]);
-  const chips = [passesChip(data.passes), rowsChip(data)].filter(Boolean);
+  const chips = [rowsChip(data)].filter(Boolean);
   const kids = [
     sparkline(data, arr(data.curve)),
     windowsStrip(data.windows),
     chips.length ? el('div', { cls: 'ledger-chips' }, chips) : null,
   ].filter(Boolean);
   // A thin log, or a payload from a schema this module has not met.
-  if (!kids.length) kids.push(empty('Nothing settled since the slate.'));
+  if (!kids.length) kids.push(empty('Nothing settled this season.'));
   for (const k of kids) face.appendChild(k);
   return face;
 }

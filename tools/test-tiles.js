@@ -4098,7 +4098,7 @@ async function main() {
   //       drawdown shading, no pace, no threshold, no amber. Held three ways:
   //       a class scan at the DOM, a source scan over every `cls:` in the
   //       module, and a scan of the tile's own stylesheet block.
-  //   L8  passes are a count. No units, no "would have won", anywhere.
+  //   L8  passes are not drawn at all (v1.86.0).
   console.log('\nbets_ledger — The Ledger');
   const ledger = await import('../docs/tiles/bets_ledger.js');
   if (ledger) {
@@ -4202,7 +4202,7 @@ async function main() {
 
     // -- the windows strip (L3) -----------------------------------------------
     check('three window cells', countOf(full.root, 'ledger-win') === 3);
-    check('labelled 7d, 30d and slate in that order', textsOf(full.root, 'ledger-win-label').join() === '7d,30d,slate');
+    check('labelled 7d, 30d and season in that order', textsOf(full.root, 'ledger-win-label').join() === '7d,30d,season');
     check('each showing its record', textsOf(full.root, 'ledger-win-record').join() === '17-19,32-33,33-33');
     check('and its net', textsOf(full.root, 'ledger-win-net').join() === '+0.96u,+2.62u,+4.34u');
     check('with ROI in the small line', textsOf(full.root, 'ledger-win-roi').join() === 'ROI +3.6%,ROI +5.8%,ROI +9.4%');
@@ -4213,7 +4213,7 @@ async function main() {
     check('printing no "null" in its place', !/null|NaN|undefined/i.test(textOf(full.root)), textOf(full.root).slice(0, 120));
     check('a window the engine did not send is simply absent', (() => {
       const r = openLedger({ ...FULL, windows: { slate: FULL.windows.slate } });
-      return countOf(r.root, 'ledger-win') === 1 && textsOf(r.root, 'ledger-win-label')[0] === 'slate';
+      return countOf(r.root, 'ledger-win') === 1 && textsOf(r.root, 'ledger-win-label')[0] === 'season';
     })());
     check('the cells are not tappable in v1', full.root.querySelectorAll('.ledger-win').every((c) => !c.listeners.click));
     const negWin = openLedger({ ...FULL, windows: { '7d': { ...FULL.windows['7d'], net_u: -3.2, roi_pct: -11.4 } } });
@@ -4222,27 +4222,11 @@ async function main() {
     const flatWin = openLedger({ ...FULL, windows: { '7d': { ...FULL.windows['7d'], net_u: 0 } } });
     check('a dead-level window is neither', flatWin.root.querySelector('.ledger-win-net').className.includes('ledger-flat'));
 
-    // -- the footer chips (L8) ------------------------------------------------
+    // -- the footer chip ------------------------------------------------
     const chips = textsOf(full.root, 'ledger-chip');
-    check('two footer chips', chips.length === 2, chips.join(' | '));
-    // L8, as an exact string. A count and nothing else.
-    check('the passes chip is a count and nothing more', chips[0] === '🤚 14 passes this week', chips[0]);
-    check('carrying no units', !/u\b/.test(chips[0]));
-    check('and no hypothetical', !/would|could|missed|left/i.test(chips[0]));
-    check('one pass is not "1 passes"', (() => {
-      const r = openLedger({ ...FULL, passes: { '7d': 1 } });
-      return textsOf(r.root, 'ledger-chip')[0] === '🤚 1 pass this week';
-    })());
-    check('zero passes still says so', (() => {
-      const r = openLedger({ ...FULL, passes: { '7d': 0 } });
-      return textsOf(r.root, 'ledger-chip')[0] === '🤚 0 passes this week';
-    })());
-    check('no passes block means no chip, not a zero', (() => {
-      const r = openLedger({ ...FULL, passes: null });
-      return textsOf(r.root, 'ledger-chip').length === 1;
-    })());
-    check('the ticket chip counts rows since the slate', chips[1] === `66 tickets since ${FULL.slate_day}`, chips[1]);
-    check('printing the slate day verbatim (rule 7)', chips[1].includes(FULL.slate_day));
+    check('one footer chip', chips.length === 1, chips.join(' | '));
+    check('the ticket chip counts rows since the season opened', chips[0] === `66 tickets since ${FULL.slate_day}`, chips[0]);
+    check('printing that day verbatim (rule 7)', chips[0].includes(FULL.slate_day));
 
     // -- the sheet: by sport (L4) ---------------------------------------------
     const sheet = full.sheet;
@@ -4279,7 +4263,7 @@ async function main() {
     })());
     check('an empty leaderboard hides the whole section', (() => {
       const r = openLedger({ ...FULL, by_class: [] });
-      return countOf(r.sheet, 'ledger-class') === 0 && !/Angles/.test(textOf(r.sheet));
+      return countOf(r.sheet, 'ledger-class') === 0 && !/Tags/.test(textOf(r.sheet));
     })());
     check('even when class_other still has something in it', (() => {
       const r = openLedger({ ...FULL, by_class: [] });
@@ -4361,7 +4345,7 @@ async function main() {
     check('with no ROI, since nothing was staked to have one', countOf(thin.root, 'ledger-win-roi') === 0);
     check('no streak, no chip', countOf(thin.root, 'form-streak') === 0);
     check('the sheet hides by-sport', !/By sport/.test(textOf(thin.sheet)));
-    check('hides the leaderboard', !/Angles/.test(textOf(thin.sheet)));
+    check('hides the leaderboard', !/Tags/.test(textOf(thin.sheet)));
     check('hides dogs vs favorites', !/Dogs vs/.test(textOf(thin.sheet)));
     check('hides the receipts', !/Receipts/.test(textOf(thin.sheet)));
     check('and says so once rather than showing four empty frames', /Nothing settled yet/.test(textOf(thin.sheet)));
@@ -4482,15 +4466,15 @@ async function main() {
       return rules.length >= 6 && rules.every((r) => ['good', 'bad', 'flat'].includes(r));
     })());
 
-    // -- L8: passes, at the source --------------------------------------------
-    const passFrom = LEDGER_SRC.indexOf('function passesChip(');
-    const passTo = LEDGER_SRC.indexOf('function rowsChip(');
-    check('the passes chip has its own function', passFrom !== -1);
-    check('bounded by the next one', passTo !== -1 && passTo > passFrom, `${passFrom} -> ${passTo}`);
-    const PASS_REGION = passFrom !== -1 && passTo > passFrom ? LEDGER_SRC.slice(passFrom, passTo) : '';
-    check('and it reaches for no units formatter', PASS_REGION.length > 100 && !/signedUnits|exactUnits|units\(|\bu\b/.test(PASS_REGION), PASS_REGION.slice(0, 120));
-    check('the module never says "would have" anywhere', !/would have|would've|hypothetical|missed out/i.test(LEDGER_SRC));
-    check('and never puts units beside a pass count', !/passes[\s\S]{0,200}signedUnits/.test(LEDGER_SRC));
+    // -- v1.86.0: no pass chip, and the year is the season -----------------
+    const drawn = (n) => `${n.tagName || ''}.${n.className || ''}[${(n.childNodes || []).length ? [...n.childNodes].map(drawn).join() : n.textContent}]`;
+    check('the generator sends no passes', !('passes' in FULL));
+    const withPasses = openLedger({ ...FULL, passes: { '7d': 14, '30d': 20, slate: 23 } });
+    check('a payload that still carries passes draws the same sheet', drawn(withPasses.root) === drawn(full.root) && drawn(withPasses.sheet) === drawn(full.sheet) && !/pass/i.test(textOf(withPasses.root)));
+    check('the leaderboard is headed Tags', /Tags/.test(textOf(full.sheet)) && !/Angles/.test(textOf(full.sheet)));
+    check('an empty payload says this season', /Nothing settled this season\./.test(textOf(openLedger({}).root)));
+    check('nothing on the sheet says slate', !/slate/i.test(textOf(full.root) + textOf(full.sheet)));
+    check('the module never says "would have" anywhere', !/would have|would've|hypothetical|missed out|passes/i.test(LEDGER_SRC));
 
     // -- the registry ---------------------------------------------------------
     check('CW1: data only, on the DAILY band', /bets_ledger:\s*\{\s*band:\s*'DAILY',\s*dataOnly:\s*true\s*\}/.test(REGISTRY_SRC));

@@ -969,8 +969,8 @@ button:active:not(:disabled) { opacity: 0.6; }
 [data-tile="bets_live"] .ledger-spark-flat .ledger-spark-fill { fill: color-mix(in srgb, var(--text-dim) 12%, transparent); }
 [data-tile="bets_live"] .ledger-spark-flat .ledger-spark-now  { fill: var(--text-dim); }
 
-/* L3 — 7d · 30d · slate, three equal cells. Not tappable in v1: the sheet is
-   slate-wide on purpose, and a cell that looked like a filter and was not
+/* L3 — 7d · 30d · season, three equal cells. Not tappable in v1: the sheet is
+   season-wide on purpose, and a cell that looked like a filter and was not
    would be worse than no affordance at all. */
 [data-tile="bets_live"] .ledger-windows {
   display: grid;

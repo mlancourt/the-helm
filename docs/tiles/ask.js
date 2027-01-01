@@ -67,7 +67,7 @@ const BUILD_RE = /^\s*(add a tile\b|build\b|i want a tile\b)/i;
 const MAX_PIN_CHARS = 60000; // inside both rails' 128 KB body limit for the mostly-Latin text tiles carry
 const PIN_TOO_BIG = { _note: 'tile data omitted: too large to send' };
 
-/** Is this pinned tile small enough to post? */
+/** Is this pin small enough to post? */
 function pinFits(data) {
   try {
     return JSON.stringify(data ?? null).length <= MAX_PIN_CHARS;
@@ -76,10 +76,16 @@ function pinFits(data) {
   }
 }
 
+/** The pin as posted (H2-40): all the card draws, else its own data alone, else the note. */
+function pinToSend({ data, own }) {
+  if (pinFits(data)) return data;
+  return own != null && pinFits(own) ? own : PIN_TOO_BIG;
+}
+
 export function render(root, tile, ctx) {
   /** @type {{role:'user'|'assistant', content:string}[]} */
   const history = [];
-  let pinned = null; // {tile_id, data, title}
+  let pinned = null; // {tile_id, data, title, own}
   let busy = false;
 
   // ---------------------------------------------------------------- layout
@@ -281,9 +287,9 @@ export function render(root, tile, ctx) {
         history: priorTurns,
         tile_id: pinned?.tile_id,
         // Both rails refuse a body over 128 KB and read a pin over 64 KB as a
-        // size note anyway, so a tile too big to send goes as that note: the
+        // size note anyway, so a pin too big to send goes as that note: the
         // model is told the data was left out, not handed a null to explain.
-        tile_data: pinned ? (pinFits(pinned.data) ? pinned.data : PIN_TOO_BIG) : undefined,
+        tile_data: pinned ? pinToSend(pinned) : undefined,
       });
       transcript.removeChild(thinking);
       const turn = { role: 'assistant', content: String(res.answer ?? '') };
@@ -348,8 +354,8 @@ export function render(root, tile, ctx) {
 
   // The controller app.js drives when a tile asks to be explained.
   return {
-    pin(tile_id, data, title) {
-      setPinned({ tile_id, data, title });
+    pin(tile_id, data, title, own) {
+      setPinned({ tile_id, data, title, own });
       input.value = `Explain this tile.`;
       input.focus();
     },

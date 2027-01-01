@@ -656,13 +656,13 @@ console.log('\nsubhead never contains me.name');
         pins.length = 0;
         ask.openAsk(host, tiles[host].data);
         const want = Object.fromEntries([host, ...folds].map((id) => [id, { from: id }]));
-        check(`H2-40: ${host} pins its own data and ${folds.join(', ')}`, JSON.stringify(pins[0]) === JSON.stringify([host, want, REGISTRY[host].title]), JSON.stringify(pins[0]));
+        check(`H2-40: ${host} pins its own data and ${folds.join(', ')}`, JSON.stringify(pins[0]) === JSON.stringify([host, want, REGISTRY[host].title, tiles[host].data]), JSON.stringify(pins[0]));
       }
       check('H2-40: every dataOnly tile rides with exactly one card', Object.keys(REGISTRY).filter((id) => REGISTRY[id].dataOnly).sort().join() === Object.values(REGISTRY).flatMap((e) => e.draws || []).sort().join());
       pins.length = 0;
       ask.openAsk('cards', { n: 1 });
       ask.openAsk('frobnicator', { n: 2 });
-      check('a card that draws only itself pins its data as it was', JSON.stringify(pins) === '[["cards",{"n":1},"Cards"],["frobnicator",{"n":2},"frobnicator"]]', JSON.stringify(pins));
+      check('a card that draws only itself pins its data as it was', JSON.stringify(pins) === '[["cards",{"n":1},"Cards",{"n":1}],["frobnicator",{"n":2},"frobnicator",{"n":2}]]', JSON.stringify(pins));
       check('job 3: nothing in the shell asks /api/top to force', !/\bforce\b/.test(grab(/async function mockTop\(body\)\s*\{[\s\S]*?\n\}/)) && !/force: true/.test(APP));
     }
 

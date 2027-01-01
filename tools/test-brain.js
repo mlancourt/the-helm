@@ -327,6 +327,22 @@ const tap = (n) => n.listeners.click.forEach((f) => f());
     t.ctl.pin('cards', { finds: Array.from({ length: 400 }, (_, n) => ({ item_id: `v1|${n}|0`, title: 'x'.repeat(200) })) });
     await t.askQ('explain');
     check('a tile too big for either rail is pinned by its id with a size note, never its data', t.sent[1].tile_id === 'cards' && typeof t.sent[1].tile_data._note === 'string' && !('finds' in t.sent[1].tile_data));
+    // The WSS card's pin: a small scorecard under four folds that do not fit with it.
+    const gm = { as_of: 'Fri 1/1', rows: [{ id: 'revenue', value_text: 'invented' }] };
+    const rows = (n) => Array.from({ length: n }, (_, i) => ({ doc: String(i), customer: 'Invented Co '.repeat(10) }));
+    const wss = { wss_gm: gm, wss_invoices: { rows: rows(150) }, wss_ap: { rows: rows(150) }, wss_traffic: { rows: rows(150) }, wss_tape: { rows: rows(150) } };
+    const pinned = async (data, own) => {
+      const m = mount(() => ({ answer: 'ok', mode: 'vault', usd: 0 }));
+      m.input.focus = () => {};
+      m.ctl.pin('wss_gm', data, 'WSS', own);
+      await m.askQ('explain');
+      return m.sent[0].tile_data;
+    };
+    check('H2-40: a combined pin over the limit falls back to the host card’s own data', JSON.stringify(wss).length > 60000 && JSON.stringify(await pinned(wss, gm)) === JSON.stringify(gm));
+    check('  one that fits still goes whole', JSON.stringify(await pinned({ ...wss, wss_ap: null, wss_traffic: null, wss_tape: null }, gm)).includes('wss_invoices'));
+    const fatGm = { ...gm, more: rows(600) };
+    const note = await pinned({ ...wss, wss_gm: fatGm }, fatGm);
+    check('  and a host too big alone is the size note', typeof note._note === 'string' && Object.keys(note).length === 1);
     const bare = mount(() => ({ answer: 'ok', mode: 'vault', usd: 0 }));
     await bare.askQ('no pin at all');
     check('an unpinned question is sent, with no tile_id and no tile_data (the v1.80.0 miss)', bare.sent.length === 1 && bare.sent[0].q === 'no pin at all' && !('tile_id' in bare.sent[0]) && !('tile_data' in bare.sent[0]), JSON.stringify(bare.sent));

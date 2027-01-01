@@ -376,7 +376,7 @@ const actions = {
 
   openAsk(tileId, data) {
     openSheet();
-    if (askController && tileId) askController.pin(tileId, pinData(tileId, data), REGISTRY[tileId]?.title || tileId);
+    if (askController && tileId) askController.pin(tileId, pinData(tileId, data), REGISTRY[tileId]?.title || tileId, data);
     else if (askController) askController.focus();
   },
 };

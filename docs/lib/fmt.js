@@ -336,7 +336,7 @@ export function signedUnits(n) {
  * The Bookie's score, one decimal and signed: '+13.6' / '\u22122.1' / 'even'.
  *
  * Since Bookie SKILL v1.3.4 (2026-10-05) the score starts at even — net units
- * since the slate, no 100u starting stack — so the number that matters is its
+ * this season, no 100u starting stack — so the number that matters is its
  * SIGN, and it is printed with one. Anything that rounds to 0.0 reads 'even':
  * '+0.0' would claim a direction the score does not have. The minus is U+2212
  * for the same reason as `signedUnits`.
