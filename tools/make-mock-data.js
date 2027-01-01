@@ -9,7 +9,6 @@
  *   node tools/make-mock-data.js --cards-keep-net > docs/mock/cards-keep-net.json
  *   node tools/make-mock-data.js --newsstand-stale > docs/mock/newsstand-stale.json
  *   node tools/make-mock-data.js --top > docs/mock/top.json
- *   node tools/make-mock-data.js --events   > two POST /api/event bodies
  *
  * Git tracks helm-data, pending, espn-today and top; every other face is built
  * by `npm run mock` for a local server and ignored, and a test that needs one
@@ -165,20 +164,19 @@ function wrenLabel(t) {
 /**
  * v1.2 (WT17/WT18): the mock is CARRIED — the brief was written 14 h ago and
  * a quiet pass ran an hour ago — so `?mock=1` shows the face Matt sees on a
- * weekend evening. `--wren-current` / `--wren-silent` flip it.
+ * weekend evening.
  */
 function wrenTile() {
-  const face = process.argv.includes('--wren-silent') ? 'silent' : process.argv.includes('--wren-current') ? 'current' : 'carried';
-  const born = new Date(NOW - (face === 'current' ? 1 : 14) * 3600e3);
-  const last = new Date(NOW - (face === 'silent' ? 20 : 1) * 3600e3);
+  const born = new Date(NOW - 14 * 3600e3);
+  const last = new Date(NOW - 3600e3);
   return tile('DAILY', {
-    pass: { last_at: last.toISOString().replace(/\.\d{3}Z$/, 'Z'), last_label: wrenLabel(last), silent: face === 'silent' },
+    pass: { last_at: last.toISOString().replace(/\.\d{3}Z$/, 'Z'), last_label: wrenLabel(last), silent: false },
     brief: {
       path: `06-AI-Stack/Wren/Briefs/${TODAY.slice(0, 7)}/${TODAY} 0449 - Brief.md`,
       date: TODAY,
       generated_at: born.toISOString().replace(/\.\d{3}Z$/, 'Z'),
       when_label: wrenLabel(born),
-      carried: face !== 'current',
+      carried: true,
       title: 'Comms — mock morning, 4:52 CST',
       opening: 'Quiet-ish morning. Two things worth a minute; the rest can wait.',
       attention: [
@@ -3831,7 +3829,6 @@ const MODES = [
   ['--downlink-ent-gone', () => downlinkSnapshot('ent-gone')],
   ['--downlink-news-gone', () => downlinkSnapshot('news-gone')],
   ['--downlink-both-gone', () => downlinkSnapshot('both-gone')],
-  ['--events', () => mockEvents()],
   ['--pending', () => mockPending()],
   ['--espn', () => slate(TODAY, TOMORROW, addDays(TODAY, 2))],
   ['--cards-stale', () => cardsStaleSnapshot()],

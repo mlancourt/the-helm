@@ -92,7 +92,6 @@ const tick = () => new Promise((r) => setImmediate(r));
       },
     };
   }
-  const tileOf = (data, status = 'ok') => ({ band: 'DAILY', status, error: null, data });
   const secOf = (body, key) => body.querySelector('.inv-sec-' + key);
   const needRows = (body) => body.querySelectorAll('.inv-row-need');
   const buttons = (n, label) => n.querySelectorAll('button').filter((b) => !label || b.textContent === label);

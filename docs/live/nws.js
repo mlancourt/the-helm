@@ -49,7 +49,7 @@ const FETCH_TIMEOUT_MS = 12000;
  * because KUES reports hourly at :45 and a report that has not landed by the
  * next :45 is not late, it is missing.
  */
-export const OBS_MAX_AGE_MS = 75 * 60 * 1000;
+const OBS_MAX_AGE_MS = 75 * 60 * 1000;
 
 const str = (v) => (v === null || v === undefined ? '' : String(v));
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -65,13 +65,13 @@ function num(v) {
 // ------------------------------------------------------------------- units
 
 /** Celsius -> Fahrenheit. The only place this conversion is allowed (W7). */
-export function cToF(c) {
+function cToF(c) {
   const v = num(c);
   return v === null ? null : Math.round((v * 9) / 5 + 32);
 }
 
 /** km/h -> mph. Likewise. */
-export function kphToMph(k) {
+function kphToMph(k) {
   const v = num(k);
   return v === null ? null : Math.round(v * 0.621371);
 }
@@ -84,7 +84,7 @@ export function kphToMph(k) {
  * assuming is four lines and removes a whole class of "it was 16 degrees"
  * bugs.
  */
-export function toF(value, unitCode) {
+function toF(value, unitCode) {
   const v = num(value);
   if (v === null) return null;
   return /degC/i.test(str(unitCode)) ? cToF(v) : Math.round(v);

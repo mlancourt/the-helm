@@ -6,7 +6,7 @@
  * The Worker origin. Set this once after `npm run deploy` prints the
  * workers.dev URL.
  */
-export const WORKER_BASE = 'https://the-helm.mlancourt.workers.dev';
+const WORKER_BASE = 'https://the-helm.mlancourt.workers.dev';
 
 /**
  * The brain (Phase 2, Brain-Service-Spec A1): the vault-smart /ask on the
@@ -56,7 +56,7 @@ export const DATA_REFRESH_MS = 5 * 60 * 1000;
  *
  * Bump this with each ruling batch, alongside CACHE_VERSION in sw.js.
  */
-export const APP_VERSION = '1.86.0';
+export const APP_VERSION = '1.87.0';
 
 /** `v1.0` — what the header chip shows. */
 export const APP_VERSION_LABEL = `v${APP_VERSION.split('.').slice(0, 2).join('.')}`;

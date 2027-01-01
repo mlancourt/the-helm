@@ -756,16 +756,13 @@ function pcBody(pc, data, tile) {
 function planShopItem(raw) {
   const i = obj(raw);
   return {
-    id: str(i.item_id).trim(),
     title: str(i.title).trim(),
     price: num(i.price),
     type: str(i.type).trim().toUpperCase(),
     // Best Offer, as the engine found it. A boolean, treated as one: anything
     // that is not literally true is not an invitation to make an offer.
     offers: i.offers === true,
-    // A Central business date and a plain count. Both are printed, never
-    // parsed and never compared — rule 7, and the age ruling above.
-    listed: str(i.listed).trim(),
+    // A plain count, printed and never compared — the age ruling above.
     days: num(i.days_listed),
     url: str(i.url),
     image: str(i.image),
@@ -776,10 +773,8 @@ function planShopItem(raw) {
 function planGone(raw) {
   const g = obj(raw);
   return {
-    id: str(g.item_id).trim(),
     title: str(g.title).trim(),
     price: num(g.price),
-    listed: str(g.listed).trim(),
     since: str(g.gone_since).trim(),
   };
 }

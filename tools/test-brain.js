@@ -76,7 +76,6 @@ async function rejects(p) {
 }
 
 const flush = () => new Promise((r) => setImmediate(r));
-const byCls = (root, c) => root.querySelectorAll(`.${c}`);
 const tap = (n) => n.listeners.click.forEach((f) => f());
 
 (async () => {
@@ -326,7 +325,10 @@ const tap = (n) => n.listeners.click.forEach((f) => f());
     check('a pinned tile is sent with its data', t.sent[0].tile_id === 'dinner' && t.sent[0].tile_data && t.sent[0].tile_data.meal === 'tacos');
     t.ctl.pin('cards', { finds: Array.from({ length: 400 }, (_, n) => ({ item_id: `v1|${n}|0`, title: 'x'.repeat(200) })) });
     await t.askQ('explain');
-    check('a tile too big for either rail is pinned by its id with a size note, never its data', t.sent[1].tile_id === 'cards' && typeof t.sent[1].tile_data._note === 'string' && !('finds' in t.sent[1].tile_data));
+    {
+      const d = t.sent[1].tile_data;
+      check('a tile too big for either rail is pinned by its id, its list cut from the end', t.sent[1].tile_id === 'cards' && d.finds.length > 0 && d.finds.length < 400 && d.finds.every((f, n) => f.item_id === `v1|${n}|0`) && d._note === `lists cut to fit: finds showing ${d.finds.length} of 400`, d._note);
+    }
     // The WSS card's pin: a small scorecard under four folds that do not fit with it.
     const gm = { as_of: 'Fri 1/1', rows: [{ id: 'revenue', value_text: 'invented' }] };
     const rows = (n) => Array.from({ length: n }, (_, i) => ({ doc: String(i), customer: 'Invented Co '.repeat(10) }));
@@ -341,8 +343,28 @@ const tap = (n) => n.listeners.click.forEach((f) => f());
     check('H2-40: a combined pin over the limit falls back to the host card’s own data', JSON.stringify(wss).length > 60000 && JSON.stringify(await pinned(wss, gm)) === JSON.stringify(gm));
     check('  one that fits still goes whole', JSON.stringify(await pinned({ ...wss, wss_ap: null, wss_traffic: null, wss_tape: null }, gm)).includes('wss_invoices'));
     const fatGm = { ...gm, more: rows(600) };
-    const note = await pinned({ ...wss, wss_gm: fatGm }, fatGm);
-    check('  and a host too big alone is the size note', typeof note._note === 'string' && Object.keys(note).length === 1);
+    const cutGm = await pinned({ ...wss, wss_gm: fatGm }, fatGm);
+    check('  a host too big alone is cut to fit, its small list whole', cutGm.as_of === gm.as_of && cutGm.rows.length === 1 && cutGm.more.length < 600 && cutGm._note === `lists cut to fit: more showing ${cutGm.more.length} of 600`, cutGm._note);
+    const note = await pinned({ body: 'x'.repeat(70000), rows: rows(3) }, { body: 'x'.repeat(70000), rows: rows(3) });
+    check('  and one no cut can fit is the size note', typeof note._note === 'string' && Object.keys(note).length === 1);
+    {
+      // Downlink's size: about 101,000 characters, and words that weigh more in bytes than in characters.
+      const feed = {
+        as_of: '2027-01-01T12:00:00Z',
+        cards: Array.from({ length: 240 }, (_, n) => ({ title: `Invented story ${n}`, synopsis: '“Invented” — words. '.repeat(18), source: 'Mock Wire' })),
+        by_category: { Local: 120, World: 120 },
+        sources: { ok: 40, failed: ['a', 'b'], total: 42 },
+      };
+      const before = JSON.stringify(feed);
+      const d = await pinned({ newsstand: feed, entertainment: { podcasts: { items: rows(40) } } }, feed);
+      const size = Buffer.byteLength(JSON.stringify(d));
+      check('a Downlink-sized pin is cut to fit, in the bytes the rails count', before.length > 95000 && size <= 60000 && size > 58000, `${before.length} -> ${size}`);
+      check('  every key is there, and the first posts, in order', Object.keys(feed).every((k) => k in d) && d.cards.length > 50 && d.cards.every((c, n) => c.title === `Invented story ${n}`));
+      check('  the note names the one list cut and how much is left', d._note === `lists cut to fit: cards showing ${d.cards.length} of 240`, d._note);
+      check('  a short list inside an object is untouched, and so is the snapshot', d.sources.failed.length === 2 && JSON.stringify(feed) === before);
+      const two = await pinned({ pc: { finds: rows(400) }, shop: { listings: rows(300) }, few: [1, 2] });
+      check('two long lists are both cut, each by its path', /^lists cut to fit: pc\.finds showing \d+ of 400; shop\.listings showing \d+ of 300$/.test(two._note) && two.few.length === 2, two._note);
+    }
     const bare = mount(() => ({ answer: 'ok', mode: 'vault', usd: 0 }));
     await bare.askQ('no pin at all');
     check('an unpinned question is sent, with no tile_id and no tile_data (the v1.80.0 miss)', bare.sent.length === 1 && bare.sent[0].q === 'no pin at all' && !('tile_id' in bare.sent[0]) && !('tile_data' in bare.sent[0]), JSON.stringify(bare.sent));

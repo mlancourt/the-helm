@@ -107,7 +107,7 @@ export function paceLine(ticket, game, progress) {
 const REPLAYED = new Set(['ml', 'spread', 'total_over', 'total_under', 'team_total_over', 'team_total_under', 'draw', 'dc']);
 
 /** The plays the replay prices: both scores and a clock. */
-export function pricedPlays(plays) {
+function pricedPlays(plays) {
   return (Array.isArray(plays) ? plays : []).filter((p) => p && p.home !== null && p.away !== null && p.clock);
 }
 

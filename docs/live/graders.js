@@ -564,7 +564,7 @@ function gradeBtts(ticket, game) {
 
 // ------------------------------------------------------------------ router
 
-export const MARKETS = {
+const MARKETS = {
   ml: gradeMl,
   spread: (t, g) => gradeSpread(t, g, { half: false }),
   spread_1h: (t, g) => gradeSpread(t, g, { half: true }),

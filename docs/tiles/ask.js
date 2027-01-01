@@ -76,10 +76,44 @@ function pinFits(data) {
   }
 }
 
-/** The pin as posted (H2-40): all the card draws, else its own data alone, else the note. */
+/**
+ * A pin over the limit, cut to fit: every key stays, and the longest list
+ * gives up its last item until the whole fits (the lists lead with what is
+ * newest or matters most). `_note` names each list cut. Null when it cannot
+ * fit. Sized in bytes, as both rails size a pin.
+ */
+function cutToFit(data) {
+  const bytes = (v) => new TextEncoder().encode(JSON.stringify(v)).length;
+  const lists = [];
+  const copy = (v, path) => {
+    if (Array.isArray(v)) {
+      const sizes = v.map(bytes);
+      lists.push({ path, of: v.length, kept: [...v], sizes, size: sizes.reduce((a, b) => a + b, 0) });
+      return lists[lists.length - 1].kept;
+    }
+    if (!v || typeof v !== 'object') return v;
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copy(x, path ? `${path}.${k}` : k)]));
+  };
+  const out = copy(data, '');
+  let left = bytes(out);
+  for (;;) {
+    const cut = lists.filter((l) => l.kept.length < l.of).map((l) => `${l.path} showing ${l.kept.length} of ${l.of}`);
+    const noted = { _note: `lists cut to fit: ${cut.join('; ')}` };
+    if (left + bytes(noted) <= MAX_PIN_CHARS) return { ...out, ...noted };
+    const longest = lists.reduce((a, b) => (b.size > a.size ? b : a), { size: 0 });
+    if (!longest.size) return null;
+    longest.kept.pop();
+    const gone = longest.sizes.pop();
+    longest.size -= gone;
+    left -= gone;
+  }
+}
+
+/** The pin as posted (H2-40): all the card draws, else its own data alone, else that cut to fit, else the note. */
 function pinToSend({ data, own }) {
   if (pinFits(data)) return data;
-  return own != null && pinFits(own) ? own : PIN_TOO_BIG;
+  if (own != null && pinFits(own)) return own;
+  return cutToFit(own ?? data) ?? PIN_TOO_BIG;
 }
 
 export function render(root, tile, ctx) {
@@ -287,8 +321,8 @@ export function render(root, tile, ctx) {
         history: priorTurns,
         tile_id: pinned?.tile_id,
         // Both rails refuse a body over 128 KB and read a pin over 64 KB as a
-        // size note anyway, so a pin too big to send goes as that note: the
-        // model is told the data was left out, not handed a null to explain.
+        // size note anyway, so a pin too big to send is cut, or goes as that
+        // note: the model is told what was left out, not handed a null.
         tile_data: pinned ? pinToSend(pinned) : undefined,
       });
       transcript.removeChild(thinking);

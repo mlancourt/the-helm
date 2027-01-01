@@ -728,7 +728,7 @@ function stopStamp() {
 }
 
 /** `graded 12s ago`, or `graded 3m ago` once seconds stop being useful. */
-export function gradedAgo(fetchedAt, now = Date.now()) {
+function gradedAgo(fetchedAt, now = Date.now()) {
   const t = Date.parse(String(fetchedAt || ''));
   if (!Number.isFinite(t)) return '';
   const s = Math.floor(Math.max(0, now - t) / SECOND_MS);

@@ -95,51 +95,58 @@ link would make the page post Matt's bearer token straight at an attacker.
 ### Tests
 
 ```bash
-npm test            # 1140 assertions, no server needed
-npm run test:worker # 62 assertions, needs `npm run dev` running
+npm test            # every suite below but the last; no server, no network, no key
+npm run test:worker # needs `npm run dev` running
+node tools/test-fmt.js   # one suite on its own
 ```
 
-- **`test:fmt`** (148) — every date helper, run under `America/Chicago`,
-  `Asia/Tokyo`, `UTC` and `Pacific/Kiritimati`, asserting byte-identical output
-  in all four. This is the rule-7 tripwire.
-- **`test-graders`** (141) — every market across pre / in / post / push, run
-  against **real ESPN payloads** captured in `tools/fixtures/`. Inventing
-  fixtures would only prove the graders agree with my guess about ESPN's shape,
-  which is the exact thing worth testing.
-- **`test-band`** (56) — the LIVE loop's decisions rather than its arithmetic:
-  cadence, one summary per game and only once it is under way, one scoreboard
-  per league, event-id matching, and that a dead feed keeps the last good
-  grades instead of blanking them.
-- **`test-shell`** (81) — the header and the two sheets, which are the only
-  part of the page with no other coverage because `app.js` cannot be imported
-  outside a browser. It asserts the version comes from one constant, that the
-  subhead cannot print `me.name`, that the phone sheets carry no fixed height,
-  and that `style.css` reaches nowhere off this origin. Its sharpest assertion
-  is a **cascade-order** check: a desktop override written above the phone rule
-  it overrides loses silently, and only on a wide screen. That bug was real.
-- **`test:sw`** (42) — the service worker's routing policy: ESPN and `/ask` are
-  never cached, `/api/data` is network-first with a cache fallback, the shell is
-  stale-while-revalidate, and a 404 in the precache list cannot fail an install.
-  It also asserts precache parity: every module the registry names is in `SHELL`.
-- **`test:ask`** (82) — the whole `/ask` route, driven against a fake KV
-  namespace and a stubbed model API: pricing and cost estimation, history
-  trimming, the 8 KB per-tile truncation, the pinned tile, cap enforcement at
-  the configured number, and every degradation path (no key, no system prompt,
-  timeout, upstream error, corrupt snapshot, refusal, truncation). worker.js is
-  a plain ES module, so the route runs in Node with no wrangler and no network.
-  **No test ever calls a real model** — nothing here can spend money.
-- **`test-tiles`** (590) — every render module, against the mock snapshot and
-  against deliberately hostile payloads: empty, null, wrong-typed, all-fields-
-  missing, and carrying fields no module has heard of. No module may throw at
-  any of them, because a module that throws turns one card into "this tile
-  failed to render" on a phone. The DOM is a 60-line shim, not a dependency.
-  `HELM_SNAPSHOT=/path/to/snapshot.json node tools/test-tiles.js` runs the same
-  suite against a real snapshot and prints pass/fail only, never content.
-- **`test:worker`** (62) — token 401s, event shape rejection, per-event KV keys,
-  the delete-event actor check, snapshot validation, ack scoping, CORS, routing.
-  Its `/ask` checks are deliberately limited to the free paths (401, 400, and
-  "answered or degraded with a documented reason"), so pointing `wrangler dev`
-  at a live key cannot bill a model call on every test run.
+Each suite is one file, `tools/<name>.js`. `npm test` stops at the first one
+that fails.
+
+**The Worker**
+
+- **`test-router`**: a handler that throws still answers as the Worker's own JSON.
+- **`test-ask`**: the whole `/ask` route on a fake KV and a stubbed model:
+  pricing, history, tile size limits, the cap, every degradation path.
+- **`test-draft`**: the same for `/draft`.
+- **`test-top`**: the same for `/top`, and the ranking in code.
+- **`test-spoken`**: the spoken-message routes and the page's player.
+- **`test-worker`** (`npm run test:worker`): tokens, event shapes, KV keys, the
+  delete-event actor check, acks, CORS. Its `/ask` checks keep to the free paths.
+
+No test calls a real model, so nothing here can spend money.
+
+**The page's own logic**
+
+- **`test-fmt`**: every date helper under `America/Chicago`, `Asia/Tokyo`, `UTC`
+  and `Pacific/Kiritimati`, with byte-identical output. The rule 7 tripwire.
+- **`test-graders`**: every market, pre / in / post / push, on real ESPN payloads
+  captured in `tools/fixtures/`.
+- **`test-lean`**: a single ticket's live chance and the units figures off it.
+- **`test-band`**: the polling loops: cadence, one call per league and date,
+  event-id matching, and a dead feed keeping the last good grades.
+- **`test-brain`**: Ask tries the brain first, falls back to the Worker, and cuts
+  a pinned tile to fit.
+- **`test-sw`**: what the service worker caches and never caches, and that every
+  registered module is precached.
+- **`test-shell`**: `app.js`, the header, the sheets, and the order of CSS rules.
+- **`test-mock`**: the tracked mock files are what the generator makes.
+
+**The tiles**, all on `tools/dom-shim.js`
+
+- **`test-tiles`**: every render module on the mock snapshot and on hostile
+  payloads; none may throw. `HELM_SNAPSHOT=/path/to/snapshot.json node
+  tools/test-tiles.js` runs it on a real snapshot and prints pass/fail only.
+- **`test-hunter`**: Hunter. **`test-wren`** and **`test-yeoman`**: Comms and its
+  Draft tab.
+- **`test-calendar`**: Calendar. **`test-architect`**: Architect.
+- **`test-doc`** and **`test-nutrition`**: Health and its food blocks.
+- **`test-weather`**: Weather. **`test-downlink`**: Downlink.
+- **`test-wagering`**, **`test-parlay`**, **`test-game-sheet`**: Central Wagering,
+  its parlay cards and its game sheet.
+- **`test-purser-notes`**: Money. **`test-hull`**: Ship Status.
+- **`test-wss-gm`**, **`test-wss-invoices`**, **`test-wss-ap`**,
+  **`test-wss-traffic`**: WSS and its sections.
 
 Regenerate the fake data or the icons any time:
 

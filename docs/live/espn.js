@@ -23,7 +23,7 @@
  * Nothing in this file interprets a bet. It returns facts; graders.js judges.
  */
 
-export const ESPN_BASE = 'https://site.api.espn.com/apis/site/v2/sports';
+const ESPN_BASE = 'https://site.api.espn.com/apis/site/v2/sports';
 
 const FETCH_TIMEOUT_MS = 12000;
 

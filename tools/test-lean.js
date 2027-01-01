@@ -319,7 +319,6 @@ const near = (a, b, tol = 0.01) => typeof a === 'number' && Math.abs(a - b) <= t
   const summed = cells.reduce((n, t) => n + contribution(t), 0);
   const lean = statValue(root, 'lean now');
   check('the header is the sum of the printed rows (B28, off the DOM)', lean === (Math.abs(summed) < 0.005 ? '0.00u' : `${summed > 0 ? '+' : '−'}${Math.abs(summed).toFixed(2)}u`), `${lean} vs ${summed}`);
-  const rowOf = (id) => root.querySelectorAll('.ticket').find((r) => r.querySelector('.ticket-label').textContent === MIXED.find((t) => t.id === id).label && r.querySelector('.ticket-units')) || null;
   const rows = new Map(root.querySelectorAll('.ticket').map((r, i) => [i, r]));
   // Board order is by card; find each row by its units cell in snapshot order within card.
   const ev = (id) => {

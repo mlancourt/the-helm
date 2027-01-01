@@ -149,12 +149,12 @@ export function requirements(snapshot, now = new Date()) {
 }
 
 /** A parlay ticket (B16). Its games are in `games[]`, never in the ticket. */
-export function isParlay(t) {
+function isParlay(t) {
   return !!t && t.market === 'parlay';
 }
 
 /** A parlay's games, tolerating an older snapshot that sent none (rule 9). */
-export function parlayGames(t) {
+function parlayGames(t) {
   return (Array.isArray(t?.games) ? t.games : []).filter((g) => g && typeof g === 'object');
 }
 
@@ -451,8 +451,8 @@ export function createLiveBand(onUpdate, deps = {}) {
  */
 
 export const WX_NORMAL_MS = 5 * 60 * 1000;
-export const WX_WARNED_MS = 60 * 1000;
-export const WX_FORECAST_MS = 30 * 60 * 1000;
+const WX_WARNED_MS = 60 * 1000;
+const WX_FORECAST_MS = 30 * 60 * 1000;
 
 /** The weather tile's payload, or null when the snapshot does not carry one. */
 export function weatherConfig(snapshot) {
