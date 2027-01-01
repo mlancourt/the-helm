@@ -535,7 +535,7 @@ function sheetFoot(data) {
   const gap = rec ? num(rec.gap_u) : null;
   if (rec && gap !== null && gap !== 0) {
     bits.push(`rows ${str(rec.rows_record) || '—'} ${signedUnits(rec.rows_net_u)}`);
-    bits.push(`Bookie ledger ${str(rec.ledger_record) || '—'} ${signedUnits(rec.ledger_net_u)}`);
+    bits.push(`Bet-Log ${str(rec.ledger_record) || '—'} ${signedUnits(rec.ledger_net_u)}`);
   }
   return el('p', { cls: 'tile-foot', text: bits.join('  ·  ') });
 }

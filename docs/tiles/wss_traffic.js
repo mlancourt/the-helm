@@ -351,7 +351,8 @@ function footer(data, w, state, lower) {
   // S11's threshold, kept: at or above ERR_ROW_PCT the 5xx part wears the tone S11's 5xx row wore.
   const em = state.cf.down ? null : metric(cf, 'err5xx_pct');
   const err = num(em?.value);
-  const hot = err !== null && err >= ERR_ROW_PCT ? dotTone('err5xx_pct', em.ratio, lower.includes('err5xx_pct')) : 'none';
+  // A usual rate of zero has no ratio, and is the worst case rather than an unknown one (H2-55).
+  const hot = err === null || err < ERR_ROW_PCT ? 'none' : num(em.baseline) === 0 ? 'bad' : dotTone('err5xx_pct', em.ratio, lower.includes('err5xx_pct'));
   add(el('span', { cls: 'pulse-foot-5xx' + (hot === 'none' ? '' : ' pulse-value-' + hot), text: '5xx ' + (state.cf.down ? '—' : withUnit(err, '%')) }));
 
   if (!state.cf.down && cf && typeof cf.date === 'string') add('CF ' + day(cf.date));
@@ -600,7 +601,8 @@ function channelsSection(data) {
       el('span', { cls: 'pulse-ch-key' }, [el('span', { cls: 'pulse-ch-swatch pulse-ch-' + k }), k + ' ' + fmtNum(v)])
     )
   );
-  return section('channels', 'Channels · 7 days', [bar, legend]);
+  const n = num(data.channels_7d_days); // the days the engine had to sum (H2-71)
+  return section('channels', n === null ? 'Channels' : 'Channels · ' + fmtNum(n) + (n === 1 ? ' day' : ' days'), [bar, legend]);
 }
 
 /** S5(e) + S9: the last seven days' conversions, then every metric the contract does not name. */

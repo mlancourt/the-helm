@@ -94,6 +94,16 @@ function tap(p, slot, src) {
       paint(p);
     });
     a.addEventListener('error', () => fail(p));
+    // Paused or played from outside the page: the lock screen, a call, AirPods (H2-46).
+    // The element's own `paused` is read, because these events land after the tap that caused them.
+    const follow = () => {
+      const now = a.paused ? 'paused' : 'playing';
+      if (p.state === 'error' || p.state === now) return;
+      p.state = now;
+      paint(p);
+    };
+    a.addEventListener('pause', follow);
+    a.addEventListener('play', follow);
     a.addEventListener('timeupdate', () => report(p));
     a.addEventListener('durationchange', () => report(p));
     p.audio = a;

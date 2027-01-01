@@ -479,9 +479,9 @@ function fill(f, { name = 'Jeff', role = 'customer', context = 'waiting on a squ
     };
     const cases = [
       [429, 'cap', 'daily cap reached — resets midnight UTC'],
-      [502, 'upstream', 'the Yeoman’s out — try again'],
-      [504, 'timeout', 'the Yeoman’s out — try again'],
-      [503, 'no_system', 'the Yeoman has no voice book loaded yet'],
+      [502, 'upstream', 'Comms is out. Try again.'],
+      [504, 'timeout', 'Comms is out. Try again.'],
+      [503, 'no_system', 'No voice book is loaded yet.'],
     ];
     for (const [status, reason, copy] of cases) {
       const x = await openSheet(Y, 'Reply', { answer: fail(status, reason) });

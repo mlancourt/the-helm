@@ -629,6 +629,43 @@ console.log('\nsubhead never contains me.name');
       check('right-click still opens Explain with the tile pinned', JSON.stringify(asked) === '[["dinner",{"n":1}]]', JSON.stringify(asked));
     }
 
+    {
+      // H2-69: a module's greys() that throws costs its own card, not the board.
+      const ns = new Map([['cards', { greys() { throw new Error('mock: greys'); } }], ['yeoman', { greys: () => true }]]);
+      const guarded = new Function(
+        'el', 'pill', 'empty', 'clear', 'genericCard', 'ago', 'ctTime',
+        'actions', 'modules', 'moduleNs', 'attachExplain', 'state', 'tileActions',
+        `${ownsSrc}\n${cardSrc}\nreturn tileCard;`
+      )(dom.el, dom.pill, dom.empty, dom.clear, dom.genericCard, fmt.ago, fmt.ctTime, { openAsk: noop }, shellModules, ns, noop, shellState, noop);
+      const ok = { band: 'HOURLY', status: 'ok', error: null, data: { n: 1 } };
+      let card = null;
+      try { card = guarded('cards', REGISTRY.cards, ok); } catch { /* the finding */ }
+      check('H2-69: a greys() that throws is caught on its own card', !!card && card.classList.contains('card-degraded') && /failed to render: mock: greys/.test(card.textContent));
+      check('  and one that says true still greys', guarded('yeoman', REGISTRY.yeoman, ok).classList.contains('card-degraded'));
+    }
+    {
+      // H2-40: `?` pins what the card draws, and names it as the board does.
+      const grab = (re) => (CODE.match(re) || [''])[0];
+      const open = grab(/openAsk\(tileId, data\) \{[\s\S]*?\n  \},/).replace(/,$/, '');
+      const pins = [];
+      const tiles = Object.fromEntries(Object.keys(REGISTRY).map((id) => [id, { data: { from: id } }]));
+      const ask = new Function('openSheet', 'askController', 'REGISTRY', 'state',
+        `${grab(/function pinData\(id, data\)\s*\{[\s\S]*?\n\}/)}\nreturn { ${open} };`)(noop, { pin: (...a) => pins.push(a), focus: noop }, REGISTRY, { snapshot: { tiles } });
+      const FOLDS = { bets_live: ['today_games', 'bets_ledger'], calendar: ['reminders', 'local_events', 'dinner'], doc: ['nutrition'], newsstand: ['entertainment'], captains_log: ['open_items'], wss_gm: ['wss_invoices', 'wss_ap', 'wss_traffic', 'wss_tape'] };
+      for (const [host, folds] of Object.entries(FOLDS)) {
+        pins.length = 0;
+        ask.openAsk(host, tiles[host].data);
+        const want = Object.fromEntries([host, ...folds].map((id) => [id, { from: id }]));
+        check(`H2-40: ${host} pins its own data and ${folds.join(', ')}`, JSON.stringify(pins[0]) === JSON.stringify([host, want, REGISTRY[host].title]), JSON.stringify(pins[0]));
+      }
+      check('H2-40: every dataOnly tile rides with exactly one card', Object.keys(REGISTRY).filter((id) => REGISTRY[id].dataOnly).sort().join() === Object.values(REGISTRY).flatMap((e) => e.draws || []).sort().join());
+      pins.length = 0;
+      ask.openAsk('cards', { n: 1 });
+      ask.openAsk('frobnicator', { n: 2 });
+      check('a card that draws only itself pins its data as it was', JSON.stringify(pins) === '[["cards",{"n":1},"Cards"],["frobnicator",{"n":2},"frobnicator"]]', JSON.stringify(pins));
+      check('job 3: nothing in the shell asks /api/top to force', !/\bforce\b/.test(grab(/async function mockTop\(body\)\s*\{[\s\S]*?\n\}/)) && !/force: true/.test(APP));
+    }
+
     const boardEl = new El('main');
     const renderAll = new Function(
       'renderBanner', 'renderBoardBanner', 'renderHeader',
@@ -898,6 +935,48 @@ console.log('\nsubhead never contains me.name');
       const { log, refresh } = makeRefresh(async () => { throw Object.assign(new Error('unauthorized'), { status: 401 }); }, LOCAL);
       await refresh();
       check('a rotated token reaches the gate even after the saved board painted', log.gates[0] === 'Token rejected', JSON.stringify(log.gates));
+    }
+    {
+      // H2-50: a 401 that answers a token since replaced is not about the new one.
+      const wiped = [];
+      const gates = [];
+      let reject;
+      const box = new Function(
+        'state', 'loadData', 'readCachedSnapshot', 'renderAll', 'showGate', 'localStorage', 'document',
+        `const MOCK = false; const LS_TOKEN = 'k'; let token = 'old-token';\n${fnSrc('startLiveBand')}\n${fnSrc('paintCached')}\n${fnSrc('refresh')}\nreturn { refresh, save: (t) => { token = t; }, token: () => token };`
+      )({ snapshot: { from: 'live' } }, () => new Promise((_, no) => { reject = no; }), () => null, () => {}, (t) => gates.push(t), { removeItem: (k) => wiped.push(k) }, { visibilityState: 'visible' });
+      const late = box.refresh();
+      const no = () => reject(Object.assign(new Error('unauthorized'), { status: 401 }));
+      box.save('new-token');
+      no();
+      await late;
+      check('H2-50: a late 401 for the old token leaves the new one alone', wiped.length === 0 && gates.length === 0 && box.token() === 'new-token', JSON.stringify([wiped, gates, box.token()]));
+      const own = box.refresh();
+      no();
+      await own;
+      check('  its own 401 still reaches the gate', wiped.length === 1 && gates[0] === 'Token rejected');
+    }
+    {
+      // H2-51: two taps on Save token, one start.
+      const { El } = require('./dom-shim.js');
+      const dom = await import('../docs/lib/dom.js');
+      const main = new El('main');
+      const starts = [];
+      const nodes = { board: main, banner: new El('div'), 'board-banner': new El('div') };
+      new Function(
+        'document', 'clear', 'el', 'localStorage', 'modules', 'refresh', 'boot',
+        `const LS_TOKEN = 'k'; let token = null;\n${SRC.match(/function showGate\([\s\S]*?\n\}/)[0]}\nshowGate('No token', ['x'], { tokenForm: true });`
+      )({ getElementById: (id) => nodes[id] }, dom.clear, dom.el, { setItem() {} }, new Map(), () => starts.push('refresh'), () => starts.push('boot'));
+      const box = main.querySelector('.gate-input');
+      const btn = main.querySelector('.gate-btn');
+      box.value = 'short';
+      btn.listeners.click[0]({});
+      check('a malformed token starts nothing and can be tried again', starts.length === 0 && !btn.disabled);
+      box.value = 'invented-token-1';
+      btn.listeners.click[0]({});
+      btn.listeners.click[0]({});
+      box.listeners.keydown[0]({ key: 'Enter' });
+      check('H2-51: Save token starts the page once', starts.join() === 'boot', starts.join());
     }
     {
       const good = (st) => async () => { st.st.snapshot = { from: 'live' }; };

@@ -137,7 +137,7 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
   const Y = await import('../docs/tiles/yeoman.js');
   const { REGISTRY } = await import('../docs/tiles/_registry.js');
   const { askBrainFirst } = await import('../docs/lib/brain.js');
-  const { FAILURES } = await import('../docs/tiles/ask.js');
+  const { FAILURES, failureOf } = await import('../docs/tiles/ask.js');
 
   // -- registry ------------------------------------------------------------
   console.log('registry (WT1)');
@@ -267,7 +267,7 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
 
     check('stylesheet: the amber line is the warn tone, no new colour', /\.wren-silent-line\s*\{[^}]*color:\s*var\(--warn\)/.test(CSS_TOP) && !/\.wren-(silent-line|carried-line|chip)\s*\{[^}]*#[0-9a-f]{3,8}/i.test(CSS_TOP));
     check('stylesheet: the chip and the carried line carry no tone', !/\.wren-(carried-line|chip)\s*\{[^}]*var\(--(warn|bad|good|wren)\)/.test(CSS_TOP));
-    check('shell: tileCard greys a card whose module says greys(tile) === true', /const greyed = degraded \|\| moduleNs\.get\(id\)\?\.greys\?\.\(tile\) === true;/.test(APP) && /cls: `card \$\{greyed \? 'card-degraded' : ''\}`/.test(APP));
+    check('shell: tileCard greys a card whose module says greys(tile) === true', /if \(moduleNs\.get\(id\)\?\.greys\?\.\(tile\) === true\) card\.classList\.add\('card-degraded'\);/.test(APP));
     check('shell: the status pill stays the status\u2019s own', /degraded \? pill\(status/.test(APP));
   }
 
@@ -323,6 +323,29 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
     check('source scan: bold is split on the marker and built with createTextNode', /\.split\('\*\*'\)/.test(CODE) && /document\.createTextNode\(/.test(CODE));
     check('source scan: rule 7 — no clock in the module', !/new Date\(|Date\.(parse|now)/.test(CODE));
     check('source scan: the module fetches nothing itself', !/\bfetch\s*\(|XMLHttpRequest|sendBeacon/.test(CODE));
+  }
+
+  // -- H2-45: what was just filed, in a sheet opened again ---------------------
+  console.log('\na sheet reopened after a quiet send (H2-45)');
+  {
+    // tileCard and openFromQuery are app.js, so their ctx's `pending` is read off the source as it ships.
+    const pend = [...APP.matchAll(/snapshot: state\.snapshot, ((?:get )?pending[^,]*(?:\{[^}]*\})?), actions: tileActions\(id\)/g)].map((m) => m[1]);
+    check('both contexts the shell builds were found', pend.length === 2, pend.join(' | '));
+    for (const src of pend) {
+      const state = { pending: [] };
+      const h = harness({ submit: (ev) => { const s = { id: 'evt1', actor: 'Matt', ...ev }; state.pending = [...state.pending, s]; return s; } });
+      const live = Object.defineProperties({ id: 'yeoman', title: 'Comms', actions: h.ctx.actions, readout: h.readout }, Object.getOwnPropertyDescriptors(new Function('state', `return { ${src} };`)(state)));
+      const t = tileOf({ brief: BRIEF, questions: QUESTIONS });
+      Y.openSheet(t, live, 'questions');
+      const row = pane(h.panel.body, 'questions').querySelectorAll('.wren-q')[0];
+      tap(one(row, '.wren-tap'));
+      one(row, '.wren-answer').value = 'An invented answer.';
+      tap(one(row, '.wren-send'));
+      await flush();
+      Y.openSheet(t, live, 'questions');
+      const again = pane(h.panel.body, 'questions').querySelectorAll('.wren-q')[0];
+      check('opened again, the question shows the answer pending and no empty box', !!one(again, '.wren-pending') && one(again, '.wren-said').textContent === 'An invented answer.' && !one(again, '.wren-answer'));
+    }
   }
 
   // -- Questions ----------------------------------------------------------------
@@ -458,7 +481,19 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
       await flush();
       const shown = reason === 'signin' ? (visible(one(xp, '.ask-signin')) ? 'sign in' : '') : one(xp, '.pill-mode')?.textContent;
       check(`${reason} → chip "${chip}" (the ask tile's state)`, shown === chip && FAILURES[reason][1] === chip, shown);
-      check(`${reason} → the ask tile's words in the transcript`, xp.querySelectorAll('.bubble').some((b) => b.textContent === FAILURES[reason][0]));
+      check(`${reason} → the ask tile's words in the transcript`, xp.querySelectorAll('.bubble').some((b) => b.textContent === failureOf({ reason })[0]));
+    }
+
+    {
+      // H2-56: Hunter's voice, when nothing better is known.
+      const x = harness({ ask: () => Promise.reject(new Error('')) });
+      Y.openSheet(tileOf(data), x.ctx, 'talk');
+      const xp = pane(x.panel.body, 'talk');
+      check('H2-56: the empty Talk pane invites a question for Hunter', /^Ask Hunter about the brief/.test(one(xp, '.ask-hint')?.textContent || ''));
+      one(xp, '.ask-input').value = 'hi';
+      tap(byText(xp, 'button', 'Send'));
+      await flush();
+      check('H2-56: a failure with no reason is Hunter’s', xp.querySelectorAll('.bubble').some((b) => b.textContent === 'Hunter can’t be reached right now.'));
     }
 
     // The brain call itself: persona rides to the brain; the Worker answers
@@ -605,6 +640,8 @@ const pane = (s, key) => one(s, `.wren-pane-${key}`);
     check('the module has string literals to scan', strings.length > 50, String(strings.length));
     const named = strings.filter((x) => /Wren/.test(x));
     check('no user-visible string in yeoman.js says "Wren"', named.length === 0, named.join(' | '));
+    const old = strings.filter((x) => /\bYeoman\b|\b[Ss]he\b|\b[Hh]er\b/.test(x));
+    check('H2-56: nor "Yeoman", "she" or "her"', old.length === 0, old.join(' | '));
     check('the shell-less fallback title is Comms', /\(ctx && ctx\.title\) \|\| 'Comms'/.test(SRC));
 
     // The same, as Matt's thumb and a screen reader meet it.

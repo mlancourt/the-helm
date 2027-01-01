@@ -71,7 +71,7 @@ export async function askBrainFirst(payload, { brainBase, workerAsk, fetchImpl =
     /* an HTML error page from the tunnel */
   }
 
-  if (res.status === 429) throw fail('cap');
+  if (res.status === 429) throw fail('cap', { brain: true }); // the brain's cap, which resets on its own clock
   if (res.status >= 500 || res.status === 0) return fallback();
   if (!res.ok) throw fail(data?.reason || `http ${res.status}`);
   if (!data || typeof data.answer !== 'string') return fallback();

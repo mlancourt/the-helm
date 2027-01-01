@@ -113,7 +113,7 @@ function all(n, out = []) {
   const REG = read('docs', 'tiles', '_registry.js');
   check(
     'doc: DAILY, position 27, Health (HP10), no feed',
-    /doc:\s*\{\s*band:\s*'DAILY',\s*position:\s*27,\s*module:\s*'\.\/tiles\/doc\.js',\s*title:\s*'Health'\s*\}/.test(REG)
+    /doc:\s*\{\s*band:\s*'DAILY',\s*position:\s*27,\s*module:\s*'\.\/tiles\/doc\.js',\s*title:\s*'Health'\s*[,}]/.test(REG)
   );
   const { REGISTRY } = await import('../docs/tiles/_registry.js');
   check("after Captain's Log (25), before weather (40), and neither moved",

@@ -57,7 +57,7 @@
  */
 
 import { el, clear, pill } from '../lib/dom.js';
-import { FAILURES } from './ask.js';
+import { failureOf } from './ask.js';
 
 const RECENTS_KEY = 'helm.yeoman.recents';
 const MAX_RECENTS = 12;
@@ -82,9 +82,9 @@ const NUDGES = ['shorter', 'warmer', 'firmer', 'more casual', 're-roll'];
 const COPY = {
   drafting: 'drafting…',
   cap: 'daily cap reached — resets midnight UTC',
-  out: 'the Yeoman’s out — try again',
+  out: 'Comms is out. Try again.',
   offline: 'needs a connection',
-  noVoice: 'the Yeoman has no voice book loaded yet',
+  noVoice: 'No voice book is loaded yet.',
   needRole: 'who are they? pick a role first',
   needInput: 'paste a message or say what you want to happen',
   needIntent: 'say what you want to happen',
@@ -448,7 +448,7 @@ function talkPane(pane, data, ctx) {
 
   function paint() {
     clear(transcript);
-    if (!history.length) transcript.appendChild(el('p', { cls: 'empty ask-hint', text: 'Ask her about the brief, a person, or how to handle something.' }));
+    if (!history.length) transcript.appendChild(el('p', { cls: 'empty ask-hint', text: 'Ask Hunter about the brief, a person, or how to handle something.' }));
     for (const m of history) {
       transcript.appendChild(el('div', { cls: `bubble bubble-${m.role}` }, [el('div', { cls: 'bubble-text', text: m.content })]));
     }
@@ -490,7 +490,7 @@ function talkPane(pane, data, ctx) {
     const btn = el('button', {
       cls: 'btn btn-small wren-note-btn',
       text: 'Send as note',
-      attrs: { type: 'button', title: 'File your last message to her State/ as a note' },
+      attrs: { type: 'button', title: 'File your last message to Hunter’s State/ as a note' },
       on: {
         click: async () => {
           const text = lastMine();
@@ -536,8 +536,8 @@ function talkPane(pane, data, ctx) {
       setChip(res && res.mode ? String(res.mode) : chip.textContent, res && typeof res.usd === 'number' ? `last answer cost $${res.usd.toFixed(4)}` : '');
     } catch (e) {
       transcript.removeChild(thinking);
-      const known = e && Object.prototype.hasOwnProperty.call(FAILURES, e.reason) ? FAILURES[e.reason] : [];
-      history.push({ role: 'assistant', content: known[0] || (e && e.message) || 'She can’t be reached right now.' });
+      const known = failureOf(e);
+      history.push({ role: 'assistant', content: known[0] || (e && e.message) || 'Hunter can’t be reached right now.' });
       if (e && e.reason === 'signin' && typeof e.login === 'string') loginUrl = e.login;
       setChip(known[1] || 'off', e && e.reason ? `/ask failed: ${e.reason}` : '/ask failed');
     } finally {

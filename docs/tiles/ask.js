@@ -22,6 +22,7 @@
  */
 
 import { el, clear, pill } from '../lib/dom.js';
+import { ctTime } from '../lib/fmt.js';
 
 const MAX_TURNS = 10;
 
@@ -31,7 +32,7 @@ const MAX_TURNS = 10;
  * already short and human.
  */
 export const FAILURES = {
-  cap: ['The day\u2019s ask budget is spent. It resets at midnight.', 'cap'],
+  cap: ['The day\u2019s ask budget is spent.', 'cap'],
   signin: ['The brain wants you to sign in. Tap \u201csign in\u201d, enter the code, then ask again.', 'sign in'],
   timeout: ['The model did not answer in time. Worth another go.', 'slow'],
   upstream: ['The model API is not answering right now.', 'off'],
@@ -40,6 +41,22 @@ export const FAILURES = {
   too_large: ['That question carried too much with it.', 'snapshot'],
   unauthorized: ['The Worker did not recognise this token.', 'off'],
 };
+
+/**
+ * What a failed ask says, as [text, chip], or [] for a reason nobody mapped.
+ * There are two caps (H2-56): the brain's day is Central and ends at midnight;
+ * the Worker's is the UTC day, so it ends at 6 PM Central (7 PM in summer).
+ * `brain` is set by lib/brain.js on a 429 the brain itself sent.
+ */
+export function failureOf(e) {
+  // hasOwnProperty, not a bare lookup: a reason of "constructor" would
+  // otherwise hand back an Object method and throw inside the catch.
+  if (!e || !Object.prototype.hasOwnProperty.call(FAILURES, e.reason)) return [];
+  const [text, chip] = FAILURES[e.reason];
+  if (e.reason !== 'cap') return [text, chip];
+  const resets = e.brain === true ? 'midnight' : ctTime(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+  return [`${text} It resets at ${resets}.`, chip];
+}
 
 /** `[[Some-Note]]` → `Some-Note`; a plain path passes through. */
 const unbracket = (f) => String(f).replace(/^\[\[|\]\]$/g, '');
@@ -62,7 +79,7 @@ function pinFits(data) {
 export function render(root, tile, ctx) {
   /** @type {{role:'user'|'assistant', content:string}[]} */
   const history = [];
-  let pinned = null; // {tile_id, data}
+  let pinned = null; // {tile_id, data, title}
   let busy = false;
 
   // ---------------------------------------------------------------- layout
@@ -165,7 +182,7 @@ export function render(root, tile, ctx) {
       return;
     }
     pinBar.classList.remove('hidden');
-    pinBar.appendChild(el('span', { cls: 'ask-pin-label', text: `pinned: ${next.tile_id}` }));
+    pinBar.appendChild(el('span', { cls: 'ask-pin-label', text: `pinned: ${next.title}` }));
     pinBar.appendChild(
       el('button', {
         cls: 'link-btn',
@@ -263,7 +280,7 @@ export function render(root, tile, ctx) {
         q,
         history: priorTurns,
         tile_id: pinned?.tile_id,
-        // Both rails refuse a body over 128 KB and read a tile over 8 KB as a
+        // Both rails refuse a body over 128 KB and read a pin over 64 KB as a
         // size note anyway, so a tile too big to send goes as that note: the
         // model is told the data was left out, not handed a null to explain.
         tile_data: pinned ? (pinFits(pinned.data) ? pinned.data : PIN_TOO_BIG) : undefined,
@@ -281,9 +298,7 @@ export function render(root, tile, ctx) {
     } catch (e) {
       transcript.removeChild(thinking);
       // Rule 8: /ask down means the chat says so, plainly.
-      // hasOwnProperty, not a bare lookup: a reason of "constructor" would
-      // otherwise hand back an Object method and throw inside the catch.
-      const [text, chip] = Object.prototype.hasOwnProperty.call(FAILURES, e.reason) ? FAILURES[e.reason] : [];
+      const [text, chip] = failureOf(e);
       history.push({ role: 'assistant', content: text || e.message || 'Ask is unavailable right now.' });
       if (e.reason === 'signin' && typeof e.login === 'string') loginUrl = e.login;
       setChip(chip || 'off', e.reason ? `/ask failed: ${e.reason}` : '/ask failed');
@@ -333,8 +348,8 @@ export function render(root, tile, ctx) {
 
   // The controller app.js drives when a tile asks to be explained.
   return {
-    pin(tile_id, data) {
-      setPinned({ tile_id, data });
+    pin(tile_id, data, title) {
+      setPinned({ tile_id, data, title });
       input.value = `Explain this tile.`;
       input.focus();
     },

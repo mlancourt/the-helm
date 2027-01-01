@@ -152,6 +152,7 @@ const tap = (n) => n.listeners.click.forEach((f) => f());
     const { deps, seen } = rig(() => resp(429, { reason: 'cap' }));
     const e = await rejects(askBrainFirst(Q, deps));
     check('429 → throws reason cap', e && e.reason === 'cap');
+    check('H2-56: and says it was the brain’s cap', e && e.brain === true);
     check('and does NOT spend the Worker’s rail instead (A7)', seen.worker.length === 0);
   }
   {
@@ -284,6 +285,21 @@ const tap = (n) => n.listeners.click.forEach((f) => f());
     check('the cap message stays (FAILURES intact)', /budget is spent/.test(t.root.querySelectorAll('.bubble-text').pop().textContent));
   }
   {
+    // H2-56: two caps, two clocks.
+    const said = async (extra) => { const t = mount(() => { throw Object.assign(new Error('cap'), { reason: 'cap' }, extra); }); await t.askQ('x'); return t.root.querySelectorAll('.bubble-text').pop().textContent; };
+    const brain = await said({ brain: true });
+    check('H2-56: the brain’s cap resets at midnight', / It resets at midnight\.$/.test(brain), brain);
+    const RealDate = Date;
+    const on = async (iso) => {
+      global.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [iso])); } };
+      try { return await said({}); } finally { global.Date = RealDate; }
+    };
+    const winter = await on('2027-01-01T18:00:00Z');
+    const summer = await on('2027-07-01T18:00:00Z');
+    check('H2-56: the Worker’s at 6:00 PM Central', / It resets at 6:00 PM\.$/.test(winter), winter);
+    check('  which is 7:00 PM under daylight time', / It resets at 7:00 PM\.$/.test(summer), summer);
+  }
+  {
     const t = mount(() => {
       const e = new Error('upstream');
       e.reason = 'upstream';
@@ -304,7 +320,8 @@ const tap = (n) => n.listeners.click.forEach((f) => f());
   {
     const t = mount(() => ({ answer: 'ok', mode: 'vault', usd: 0 }));
     t.input.focus = () => {};
-    t.ctl.pin('dinner', { meal: 'tacos' });
+    t.ctl.pin('dinner', { meal: 'tacos' }, 'Invented Title');
+    check('H2-56: the pin bar wears the card’s title, never its id', t.root.querySelector('.ask-pin-label').textContent === 'pinned: Invented Title', t.root.querySelector('.ask-pin-label').textContent);
     await t.askQ('explain');
     check('a pinned tile is sent with its data', t.sent[0].tile_id === 'dinner' && t.sent[0].tile_data && t.sent[0].tile_data.meal === 'tacos');
     t.ctl.pin('cards', { finds: Array.from({ length: 400 }, (_, n) => ({ item_id: `v1|${n}|0`, title: 'x'.repeat(200) })) });

@@ -113,7 +113,9 @@ function screenPosts(data) {
   const list = (face, title, source, tag) => {
     if (!items(data[face]).length) return;
     const stamp = data[face].updated_at;
-    add(face, stamp, { key: `${face}|${str(stamp)}`, title, source, tag, list: true });
+    // The audiobook list is rebuilt every run while one series fails, so its week is the key (H2-54).
+    const mark = (face === 'listening' && str(data[face].week_of)) || str(stamp);
+    add(face, stamp, { key: `${face}|${mark}`, title, source, tag, list: true });
   };
   list('top5', 'Top 5 this week', 'TMDB', 'SCREEN');
   list('listening', 'Coming up in your series', 'Audible', 'AUDIO');
@@ -145,6 +147,7 @@ function modelOf(tile, ctx) {
     troubled: tile.status === 'stale' || (tile.status === 'error' && news.length > 0),
     screen,
     screenError: str(ent && ent.error),
+    screenTroubled: !!ent && ent.status === 'stale',
     arrivals,
     latest: merge(news, arrivals),
   };
@@ -320,7 +323,14 @@ function screenBody(root, m) {
   for (const [face, label, build] of SECTIONS) {
     const node = el('section', { cls: 'dl-section' }, [el('h3', { cls: 'readout dl-section-head', text: label })]);
     const data = obj(m.screen[face]);
-    if (data) build(data, items(data), str(m.screen.attribution))(node);
+    // H2-30: a source that failed sends no list, or an empty one with its errors.
+    const errors = data && Array.isArray(data.errors) ? data.errors.filter(Boolean).map(String) : [];
+    if (data ? !items(data).length && errors.length : m.screenTroubled) {
+      const why = errors.join(' · ') || m.screenError;
+      node.appendChild(empty('Unavailable'));
+      if (why) node.appendChild(el('p', { cls: 'ent-errors', text: why })); // on the page: a phone has no tooltip
+    }
+    else if (data) build(data, items(data), str(m.screen.attribution))(node);
     else node.appendChild(empty('Nothing here yet.'));
     root.appendChild(node);
     nodes[face] = node;

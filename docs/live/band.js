@@ -550,7 +550,8 @@ export function createWeatherBand(onUpdate, deps = {}) {
     if (gen !== generation) return 0;
 
     if (Array.isArray(hours)) hourly = hours;
-    if (Array.isArray(days) && days.length) forecastAt = t;
+    // Both, or the curve stays gone until the next half hour (H2-47).
+    if (Array.isArray(days) && days.length && Array.isArray(hours) && hours.length) forecastAt = t;
 
     // The now-line is rebuilt every cycle even when the observation failed:
     // the hourly period covering the clock is still a truthful answer, and it

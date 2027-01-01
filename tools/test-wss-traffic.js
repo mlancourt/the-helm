@@ -256,6 +256,11 @@ const cls = (node) => node.className;
     check('exactly 0.5% at ratio 5 (lower is better) → bad', cls(at(0.5, 5)) === 'pulse-foot-5xx pulse-value-bad');
     check('0.6% at ratio 1.5 → warn', cls(at(0.6, 1.5)) === 'pulse-foot-5xx pulse-value-warn');
     check('0.6% with no daily baseline → no tone (S11’s row was hollow too)', cls(at(0.6, null)) === 'pulse-foot-5xx');
+    {
+      const zero = (v) => { const t = clone(clean); t.data.latest.cf.err5xx_pct = { value: v, dod: v, baseline: 0, ratio: null }; return cls(render(t).root.querySelector('.pulse-foot-5xx')); };
+      check('H2-55: 0.5% over a usual zero → bad', zero(0.5) === 'pulse-foot-5xx pulse-value-bad', zero(0.5));
+      check('  under the threshold it stays plain', zero(0.4) === 'pulse-foot-5xx', zero(0.4));
+    }
     check('5xx never earns a row on the face any more', !lineOf(render(clean).root, 'err5xx_pct'));
     const none = clone(clean);
     none.data.weekly.flagged = [];
@@ -449,6 +454,11 @@ const cls = (node) => node.className;
     check('page row: path · clicks · impr', prow.textContent === '/machines/example-mini-hd9 · 88');
     const segs = body.querySelectorAll('.pulse-ch');
     check('channels: four segments, the zero key skipped', segs.length === 4 && !body.querySelector('.pulse-ch-other'));
+    {
+      const head = (n) => { const t = clone(clean); if (n === undefined) delete t.data.channels_7d_days; else t.data.channels_7d_days = n; const s = render(t).sheet().querySelector('.pulse-sec-channels'); return s.textContent.match(/^Channels(?: · \d+ days?)?/)[0]; };
+      check('H2-71: the channels head prints the days the engine summed', head(5) === 'Channels · 5 days' && head(1) === 'Channels · 1 day', `${head(5)} ${head(1)}`);
+      check('  and claims no number when none is sent', head(undefined) === 'Channels', head(undefined));
+    }
     check('legend in contract order', body.querySelectorAll('.pulse-ch-key').map((n) => n.textContent).join('|') === 'organic 412|paid 96|direct 74|referral 21');
     const trs = body.querySelector('.pulse-table').querySelectorAll('.pulse-tr');
     check('last 7 days: a header + seven rows', trs.length === 8, String(trs.length));

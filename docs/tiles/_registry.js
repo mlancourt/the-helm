@@ -25,6 +25,9 @@
  * `dataOnly` marks a snapshot tile another tile draws: the shell gives it no
  * card at all, present or missing (Calendar-Agenda-Spec CA1).
  *
+ * `draws` names, on the host, the `dataOnly` tiles its card draws, so its `?`
+ * can hand Ask their data with its own (H2-40).
+ *
  * Rule 9 — the page tolerates schema growth in both directions:
  *   - a snapshot tile with no entry here renders as a generic key/value card
  *   - an entry here missing from the snapshot renders as an empty grey card
@@ -45,32 +48,32 @@ export const REGISTRY = {
   yeoman: { band: 'ASK', position: 7, module: './tiles/yeoman.js', title: 'Comms' },
   // The one agenda (Calendar-Agenda-Spec CA1): it draws the next three as well,
   // and its day headers read the weather band's week.
-  calendar: { band: 'DAILY', position: 10, module: './tiles/calendar.js', title: '📅 Calendar', feed: 'weather' },
+  calendar: { band: 'DAILY', position: 10, module: './tiles/calendar.js', title: '📅 Calendar', feed: 'weather', draws: ['reminders', 'local_events', 'dinner'] },
   reminders: { band: 'DAILY', dataOnly: true },
   local_events: { band: 'DAILY', dataOnly: true },
   dinner: { band: 'DAILY', dataOnly: true }, // Calendar-Dinner-Spec DN1
   // The Architect (Architect-Tile-Spec AT1): the Captain's Log brief, and the
   // open items it draws as well. Slotted in at 25 without touching a single
   // other number — which is what the tens were for (ruling, 2026-09-20).
-  captains_log: { band: 'DAILY', position: 25, module: './tiles/captains_log.js', title: 'Architect' },
+  captains_log: { band: 'DAILY', position: 25, module: './tiles/captains_log.js', title: 'Architect', draws: ['open_items'] },
   open_items: { band: 'DAILY', dataOnly: true },
   // Health (Health-Vitals-Spec HV1; id still `doc`): the watch's vitals, and
   // the fuel it draws as well, after the morning brief.
-  doc: { band: 'DAILY', position: 27, module: './tiles/doc.js', title: 'Health' },
+  doc: { band: 'DAILY', position: 27, module: './tiles/doc.js', title: 'Health', draws: ['nutrition'] },
   nutrition: { band: 'DAILY', dataOnly: true },
   weather: { band: 'LIVE', position: 40, module: './tiles/weather.js', title: 'Weather', feed: 'weather' },
-  newsstand: { band: 'HOURLY', position: 50, module: './tiles/newsstand.js', title: 'Downlink' },
+  newsstand: { band: 'HOURLY', position: 50, module: './tiles/newsstand.js', title: 'Downlink', draws: ['entertainment'] },
   entertainment: { band: 'DAILY', dataOnly: true }, // Downlink-Feed-Spec DL1
   // Central Wagering (Central-Wagering-Spec CW1): the open bets, and the board
   // and the ledger it draws as well. The band reads both payloads off the
   // snapshot, card or no card.
-  bets_live: { band: 'LIVE', position: 90, module: './tiles/bets_live.js', title: 'Central Wagering', feed: 'live' },
+  bets_live: { band: 'LIVE', position: 90, module: './tiles/bets_live.js', title: 'Central Wagering', feed: 'live', draws: ['today_games', 'bets_ledger'] },
   today_games: { band: 'LIVE', dataOnly: true },
   bets_ledger: { band: 'DAILY', dataOnly: true },
   purser_due: { band: 'DAILY', position: 120, module: './tiles/purser_due.js', title: 'Money' },
   // WSS (WSS-Station-Spec WH1; id still `wss_gm`): the business's scorecard,
   // and the four payloads it draws as well.
-  wss_gm: { band: 'DAILY', position: 136, module: './tiles/wss_gm.js', title: 'WSS' },
+  wss_gm: { band: 'DAILY', position: 136, module: './tiles/wss_gm.js', title: 'WSS', draws: ['wss_invoices', 'wss_ap', 'wss_traffic', 'wss_tape'] },
   wss_invoices: { band: 'DAILY', dataOnly: true },
   wss_ap: { band: 'DAILY', dataOnly: true },
   wss_traffic: { band: 'DAILY', dataOnly: true },

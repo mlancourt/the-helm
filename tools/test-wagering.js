@@ -112,6 +112,13 @@ async function main() {
   check('no tickets: No open tickets. and the whole board', /No open tickets\./.test(noTix.text) && noTix.count('wager-chip') === full.count('wager-chip') && noTix.count('wager-day') === 7);
   const ticketsDown = draw({ ...T, bets_live: { status: 'error', error: 'x', data: null } }, LIVE);
   check('the tickets in error: the board still draws', ticketsDown.count('wager-chip') > 0 && ticketsDown.count('wager-day') === 7);
+  check('H2-33: failed tickets read unavailable, never an empty book', /Tickets unavailable/.test(ticketsDown.text) && !/No open tickets|0\.00u/.test(ticketsDown.text), ticketsDown.text.slice(0, 120));
+  {
+    // H2-68: one hostile entry in the list must not take the card down.
+    let out = null;
+    try { out = draw({ ...T, bets_live: { ...T.bets_live, data: { ...T.bets_live.data, tickets: [null, 'x', ...T.bets_live.data.tickets] } } }, LIVE); } catch (e) { out = { text: e.message, count: () => 0 }; }
+    check('H2-68: a null in the ticket list draws every real ticket', out.count('ticket') === full.count('ticket') && out.count('bets-stats') === 1, out.text.slice(0, 120));
+  }
   const gone = draw({ bets_live: { status: 'error', error: 'x', data: null } }, LIVE);
   check('both gone: the generic card, nothing laid out', gone.count('wager-sec') === 0 && gone.count('bets-stats') === 0 && gone.root.childNodes.length > 0);
 

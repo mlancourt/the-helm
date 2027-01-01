@@ -17,7 +17,7 @@
  * Bump CACHE_VERSION to evict the old shell on deploy.
  */
 
-const CACHE_VERSION = 'helm-v137';
+const CACHE_VERSION = 'helm-v138';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 
@@ -70,17 +70,21 @@ const SHELL = [
   './icons/apple-touch-icon.png',
 ];
 
+/** What the board cannot open without: the page (`./` is index.html), every script, the stylesheet. */
+const NEEDED = /(\/|\.html|\.js|\.css)$/;
+
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(SHELL_CACHE)
-      // One missing file must not fail the whole install, so each is added
-      // individually and allowed to fail.
+      // A missing icon must not fail the install; the page, a script or a
+      // stylesheet must (H2-49): a failed install never activates, so the
+      // cache that works is kept and the browser tries again later.
       // cache: 'reload' — precache from the NETWORK, never the HTTP cache.
       // GitHub Pages serves max-age=600; without this, a new SW version
       // re-bottles the previous deploy's files under a new cache name and a
       // deploy never lands on the phone (found 2026-09-17, three deploys deep).
-      .then((c) => Promise.all(SHELL.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => null))))
+      .then((c) => Promise.all(SHELL.map((u) => c.add(new Request(u, { cache: 'reload' })).catch((err) => { if (NEEDED.test(u)) throw err; }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -150,14 +154,16 @@ self.addEventListener('fetch', (e) => {
 
   // Everything else is shell: stale-while-revalidate.
   if (url.origin === location.origin) {
+    // A page load is the one saved page whatever its query string (H2-48).
+    const key = req.mode === 'navigate' ? url.origin + url.pathname : req;
     e.respondWith(
-      caches.match(req).then((hit) => {
+      caches.match(key).then((hit) => {
         // Revalidate against the server, not the 10-minute HTTP cache.
         const net = fetch(new Request(req, { cache: 'no-cache' }))
           .then((res) => {
             if (res.ok) {
               const copy = res.clone();
-              caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
+              caches.open(SHELL_CACHE).then((c) => c.put(key, copy));
             }
             return res;
           })

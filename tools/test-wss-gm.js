@@ -89,7 +89,7 @@ function all(n, out = []) {
   // -- the registry ------------------------------------------------------------
   console.log('\nregistry + ship');
   const REG = read('docs', 'tiles', '_registry.js');
-  check('WH1: wss_gm is DAILY, position 136, WSS, no emoji, no feed', /wss_gm: \{ band: 'DAILY', position: 136, module: '\.\/tiles\/wss_gm\.js', title: 'WSS' \}/.test(REG));
+  check('WH1: wss_gm is DAILY, position 136, WSS, no emoji, no feed', /wss_gm: \{ band: 'DAILY', position: 136, module: '\.\/tiles\/wss_gm\.js', title: 'WSS'\s*[,}]/.test(REG));
   const { REGISTRY } = await import('../docs/tiles/_registry.js');
   check('no other tile sits at 136', Object.values(REGISTRY).filter((e) => e.position === 136).length === 1);
   check('the SW precaches the module', /'\.\/tiles\/wss_gm\.js'/.test(read('docs', 'sw.js')));

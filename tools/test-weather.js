@@ -510,6 +510,26 @@ const liveState = (over = {}) => ({
     check('and says so rather than claiming the feed is fine', last.partial === true && last.error === null);
   }
   {
+    // H2-47: one half of the forecast failing leaves it due on the next tick.
+    for (const half of ['fetchForecast', 'fetchHourly']) {
+      let down = true;
+      let asked = 0;
+      let last = null;
+      const good = { fetchForecast: async () => [{ date: '2026-09-19' }], fetchHourly: async () => hourly };
+      const b = band.createWeatherBand((s) => { last = s; }, {
+        fetchAlerts: async () => [], fetchObservation: async () => obs(), ...good, now: () => NOW,
+        [half]: async () => { asked++; if (down) throw new Error('network down'); return good[half](); },
+      });
+      const snap = { schema: 1, tiles: { weather: cfgTile() } };
+      await b.runOnce(snap);
+      down = false;
+      await b.runOnce(snap);
+      check(`H2-47: ${half} failed once, so it is asked again on the next tick`, asked === 2 && last.partial !== true, String(asked));
+      await b.runOnce(snap);
+      check('  and with both in hand the forecast clock runs', asked === 2, String(asked));
+    }
+  }
+  {
     // H2-18: a good cycle, then six hours of nothing. Invented alerts: the
     // Warning runs out an hour in, the Watch does not.
     const snap = { schema: 1, tiles: { weather: cfgTile() } };

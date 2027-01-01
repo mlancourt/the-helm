@@ -71,8 +71,8 @@ function makeWorld({ netOk = true, cacheHas = true } = {}) {
       log.deleted.push(name);
       return true;
     },
-    match: async () =>
-      cacheHas
+    match: async (key) =>
+      (typeof cacheHas === 'function' ? cacheHas(String(key.url ?? key)) : cacheHas)
         ? { marker: 'CACHE', ok: true, body: 'CACHED_BODY', status: 200, statusText: 'OK', headers: new Headers({ 'Content-Type': 'application/json' }) }
         : undefined,
   };
@@ -135,10 +135,10 @@ function makeWorld({ netOk = true, cacheHas = true } = {}) {
 }
 
 /** Drive a fetch event and report what the worker decided. */
-async function route(world, url, method = 'GET') {
+async function route(world, url, method = 'GET', mode) {
   let responded = null;
   const evt = {
-    request: { method, url },
+    request: { method, url, mode },
     respondWith: (p) => {
       responded = p;
     },
@@ -207,6 +207,20 @@ async function route(world, url, method = 'GET') {
     check('offline shell still serves from cache', r.value?.marker === 'CACHE');
   }
 
+  {
+    // H2-48: one page is saved, and every page load is it. Query strings are this page's own (?tile=, ?t=).
+    const saved = `${ORIGIN}/the-helm/`;
+    const w = makeWorld({ netOk: false, cacheHas: (k) => k === saved });
+    const r = await route(w, `${saved}?tile=yeoman`, 'GET', 'navigate');
+    check('H2-48: /?tile=yeoman opens offline from the saved shell', r.value?.marker === 'CACHE', r.value?.marker);
+    const on = makeWorld({ netOk: true, cacheHas: false });
+    await route(on, `${saved}?t=invented-token`, 'GET', 'navigate');
+    await new Promise((done) => setTimeout(done, 0));
+    check('  and is saved under the bare address', on.log.puts.map((p) => p.url).join() === saved, on.log.puts.map((p) => p.url).join());
+    const asset = makeWorld({ netOk: false, cacheHas: (k) => k === `${ORIGIN}/the-helm/app.js` });
+    check('  an asset still matches on its whole address', (await route(asset, `${ORIGIN}/the-helm/app.js?v=2`)).value?.marker !== 'CACHE');
+  }
+
   console.log('\nscope');
   {
     const w = makeWorld();
@@ -236,23 +250,25 @@ async function route(world, url, method = 'GET') {
     check('install calls skipWaiting', w.log.skipWaiting === 1);
   }
   {
-    // A shell entry that 404s must not abort the whole install.
-    const w = makeWorld();
-    const src = SRC.replace("'./style.css'", "'./MISSING.css'");
-    const sandbox = { ...w.sandbox };
-    let installed;
-    const listeners = {};
-    sandbox.self = { ...w.sandbox.self, addEventListener: (t, f) => (listeners[t] = f) };
-    vm.createContext(sandbox);
-    vm.runInContext(src, sandbox);
-    listeners.install({ waitUntil: (p) => (installed = p) });
-    let threw = false;
-    try {
-      await installed;
-    } catch {
-      threw = true;
+    // H2-49: a shell missing the page, a script or the stylesheet must not
+    // replace one that works; a missing icon may.
+    const installWithout = async (file) => {
+      const w = makeWorld();
+      const sandbox = { ...w.sandbox };
+      let installed;
+      const listeners = {};
+      sandbox.self = { ...w.sandbox.self, addEventListener: (t, f) => (listeners[t] = f) };
+      vm.createContext(sandbox);
+      vm.runInContext(SRC.replace(`'${file}'`, `'${file.replace(/([^/]*)$/, 'MISSING$1')}'`), sandbox);
+      listeners.install({ waitUntil: (p) => (installed = p) });
+      return { failed: await installed.then(() => false, () => true), took: w.log.skipWaiting };
+    };
+    for (const f of ['./index.html', './app.js', './style.css', './live/band.js']) {
+      const r = await installWithout(f);
+      check(`H2-49: ${f} missing fails the install, and it never takes over`, r.failed && r.took === 0, JSON.stringify(r));
     }
-    check('one missing shell file does not fail the install', !threw);
+    const icon = await installWithout('./icons/apple-touch-icon.png');
+    check('a missing icon does not fail the install', !icon.failed && icon.took === 1, JSON.stringify(icon));
   }
   {
     const w = makeWorld();

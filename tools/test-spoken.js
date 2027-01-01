@@ -255,6 +255,19 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
   a1.fire('ended');
   check('ended returns it to Play', b1.textContent === 'Play');
 
+  // H2-46: the lock screen, a call, AirPods — the element moves and nobody tapped.
+  b1.listeners.click[0](tapEvt);
+  a1.paused = true;
+  a1.fire('pause');
+  check('H2-46: a pause made outside the page reads Play', b1.textContent === 'Play');
+  a1.paused = false;
+  a1.fire('play');
+  check('H2-46: a play made outside it reads Pause', b1.textContent === 'Pause');
+  a1.paused = true;
+  a1.fire('pause');
+  a1.fire('ended');
+  check('  the pause that comes with the end still ends on Play', b1.textContent === 'Play');
+
   console.log('page — rebuilds, new hashes, one at a time');
   b1.listeners.click[0](tapEvt);
   const b2 = S.spokenButton(said(), src); // a feed tick / rebuilt board draws the card again

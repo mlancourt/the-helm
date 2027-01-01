@@ -105,7 +105,7 @@ const FAST_MS = 1000;
 const SLOW_MS = 30000;
 
 const LS_SEEN = 'helm.cards.seen';
-const SEEN_EXTRA = 200; // seen keys kept past the finds still in the snapshot
+const SEEN_EXTRA = 2000; // seen keys kept past the finds still in the snapshot
 const IN_VIEW = 0.99; // a row's whole height, give or take a subpixel
 const LS_TRACK = 'helm.cards.track';
 const TRACK_EXTRA = 50; // tracked keys kept while their find is out of the snapshot
@@ -537,6 +537,7 @@ function planFind(raw) {
     oneOfOne: f.one_of_one === true,
     grade: str(f.grade).trim(),
     bids: num(f.bids),
+    bidAt: str(f.bid_at).trim(), // when the engine last read that bid
   };
 }
 
@@ -571,6 +572,11 @@ function pcFootLine(find) {
   const bits = [];
   // The engine's count on an auction it re-read this pass; absent otherwise.
   if (find.bids !== null) bits.push(el('span', { text: `${find.bids} ${find.bids === 1 ? 'bid' : 'bids'}` }));
+  // H2-52: how old the bid is. An instant only, so a stamp with no offset prints nothing (rule 7).
+  if (find.type === 'AUCTION' && msUntil(find.bidAt) !== null) {
+    if (bits.length) bits.push(sep());
+    bits.push(el('span', { cls: 'readout', text: `as of ${ctTime(find.bidAt)}` }));
+  }
   if (find.seller) {
     if (bits.length) bits.push(sep());
     bits.push(el('span', { text: find.seller }));

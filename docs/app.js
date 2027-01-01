@@ -337,7 +337,7 @@ const actions = {
   /**
    * Downlink's Priority tab (N14). No body: GET /api/top, the Worker's
    * cache — null on 204. A body: POST /api/top, which re-ranks only when the
-   * Worker says it is due, or on `{force: true}`. Never cached by the SW.
+   * Worker says it is due. Never cached by the SW.
    */
   async top(body) {
     if (MOCK) return mockTop(body);
@@ -375,10 +375,21 @@ const actions = {
 
   openAsk(tileId, data) {
     openSheet();
-    if (askController && tileId) askController.pin(tileId, data);
+    if (askController && tileId) askController.pin(tileId, pinData(tileId, data), REGISTRY[tileId]?.title || tileId);
     else if (askController) askController.focus();
   },
 };
+
+/**
+ * What `?` hands Ask (H2-40): the tile's data, or, for a card that draws other
+ * tiles, its data and theirs keyed by tile id. Both rails take any JSON here.
+ */
+function pinData(id, data) {
+  const draws = REGISTRY[id]?.draws;
+  if (!draws) return data;
+  const tiles = state.snapshot?.tiles || {};
+  return Object.fromEntries([[id, data ?? null], ...draws.map((d) => [d, tiles[d]?.data ?? null])]);
+}
 
 /**
  * `?mock=1`'s /api/draft: a canned answer in the Worker's contract shape, with
@@ -402,8 +413,7 @@ function mockDraft(req) {
 
 /**
  * `?mock=1`'s /api/top: docs/mock/top.json (invented by make-mock-data.js
- * --top). A plain POST answers `fresh:false` like a warm cache; a forced one
- * comes back re-stamped `fresh:true`, so ↻ can be watched swapping rows.
+ * --top). A POST answers `fresh:false`, like a warm cache.
  */
 async function mockTop(body) {
   let top = null;
@@ -413,11 +423,7 @@ async function mockTop(body) {
   } catch {
     /* no mock list: no Priority tab */
   }
-  if (!top || body === undefined) return top;
-  if (!body.force) return { ...top, fresh: false };
-  return new Promise((resolve) =>
-    setTimeout(() => resolve({ ...top, ranked_at: new Date().toISOString(), fresh: true, cards: [...top.cards].reverse().map((c, k) => ({ ...c, rank: k + 1 })) }), 900)
-  );
+  return !top || body === undefined ? top : { ...top, fresh: false };
 }
 
 // -------------------------------------------------------------------- load
@@ -521,13 +527,9 @@ function tileCard(id, entry, tile) {
   const title = entry?.title || id;
   const status = tile?.status || (tile ? 'ok' : 'missing');
   const degraded = status === 'error' || status === 'stale' || status === 'missing';
-  // A module may ask for the grey without a status of its own — Wren gone
-  // silent (WT18) is healthy data about an unhealthy pass. Exactly true; the
-  // status pill stays the status's.
-  const greyed = degraded || moduleNs.get(id)?.greys?.(tile) === true;
 
   // `data-tile` is the one per-tile hook the stylesheet gets (WT14).
-  const card = el('section', { cls: `card ${greyed ? 'card-degraded' : ''}`.trim(), attrs: { 'data-tile': id } });
+  const card = el('section', { cls: `card ${degraded ? 'card-degraded' : ''}`.trim(), attrs: { 'data-tile': id } });
 
   // The head's one slot a tile may write in (`ctx.readout`, HS4/HS14: Hunter
   // and Comms); left empty, it takes no room.
@@ -572,8 +574,12 @@ function tileCard(id, entry, tile) {
 
     const mod = modules.get(id);
     try {
+      // A module may ask for the grey without a status of its own — Wren gone
+      // silent (WT18) is healthy data about an unhealthy pass. Exactly true;
+      // the status pill stays the status's.
+      if (moduleNs.get(id)?.greys?.(tile) === true) card.classList.add('card-degraded');
       if (mod) {
-        const teardown = mod(body, tile, { id, title, readout, snapshot: state.snapshot, pending: state.pending, actions: tileActions(id), live: state.live, weather: state.weather });
+        const teardown = mod(body, tile, { id, title, readout, snapshot: state.snapshot, get pending() { return state.pending; }, actions: tileActions(id), live: state.live, weather: state.weather });
         // A tile that started a clock hands back its teardown (bets_live's
         // graded-ago stamp); it is run before that card is drawn again —
         // by renderAll for the whole board, by renderFeed for one card.
@@ -1021,10 +1027,12 @@ function showGate(title, lines, { tokenForm = false } = {}) {
     const input = el('input', { cls: 'gate-input', attrs: { id: 'gate-token', type: 'text', inputmode: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'paste token' } });
     const btn = el('button', { cls: 'gate-btn', attrs: { id: 'gate-save', type: 'button' }, text: 'Save token' });
     const submit = () => {
+      if (btn.disabled) return; // one tap, one start (H2-51)
       const v = (input.value || '').trim();
       if (!/^[A-Za-z0-9_-]{8,128}$/.test(v)) { input.classList.add('bad'); return; }
       try { localStorage.setItem(LS_TOKEN, v); } catch { /* private mode */ }
       token = v;
+      btn.disabled = true;
       // boot() exited early at the gate, so modules + the ask sheet are not
       // loaded yet; a rejected-token gate arrives after boot, so only refresh.
       if (modules.size) refresh(); else boot();
@@ -1060,6 +1068,7 @@ function paintCached() {
 
 async function refresh() {
   if (!MOCK && !state.snapshot) paintCached();
+  const sent = token;
   try {
     await loadData();
     renderAll();
@@ -1067,6 +1076,7 @@ async function refresh() {
     if (!state.offline && document.visibilityState !== 'hidden') startLiveBand();
   } catch (e) {
     if (e.status === 401) {
+      if (sent !== token) return; // a late answer about a token since replaced (H2-50)
       try {
         localStorage.removeItem(LS_TOKEN);
       } catch {
@@ -1137,7 +1147,7 @@ function openFromQuery() {
   let tile = state.snapshot?.tiles?.[id] || null;
   if (!tile && entry?.band === 'ASK') tile = { band: 'ASK', status: 'ok', error: null, data: null };
   try {
-    ns.openSheet(tile, { id, title: entry?.title || id, snapshot: state.snapshot, pending: state.pending, actions: tileActions(id), live: state.live, weather: state.weather });
+    ns.openSheet(tile, { id, title: entry?.title || id, snapshot: state.snapshot, get pending() { return state.pending; }, actions: tileActions(id), live: state.live, weather: state.weather });
   } catch {
     /* rule 8: a sheet that will not open leaves the board as it was */
   }

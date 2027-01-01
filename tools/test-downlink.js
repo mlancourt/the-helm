@@ -306,8 +306,35 @@ const SIX = () => [story('a', 10), story('b', 20), story('c', 30), story('d', 40
     const w = await draw({ e: T(sick) });
     const t = await w.open();
     w.tab(t, 'SCREEN + AUDIO');
-    check('one face in error prints its own line and the rest draw', /feed trouble: mock: no answer/.test(txt(t)) && /The Quiet Ledger/.test(txt(t)) && /Last Ride/.test(txt(t)));
+    check('one face in error prints its own line and the rest draw', /mock: no answer/.test(txt(t)) && /The Quiet Ledger/.test(txt(t)) && /Last Ride/.test(txt(t)));
     check('a face not sent is one quiet line', /Nothing here yet\./.test(txt(t)));
+
+    // H2-30: a failed list against an empty one.
+    const part = (root, label) => txt(root.querySelectorAll('.dl-section').find((n) => txt(n.querySelector('.dl-section-head')) === label)).slice(label.length);
+    check('H2-30: an empty list with its own errors is Unavailable, and says why', part(t, 'Podcasts') === 'Unavailablemock: no answer', part(t, 'Podcasts'));
+    const down = ENT();
+    down.watching = null;
+    down.top5 = null;
+    down.podcasts = { updated_at: ago(1), items: [] };
+    const x = await draw({ e: T(down, 'stale', 'mock: TMDB timed out') });
+    const u = await x.open();
+    x.tab(u, 'SCREEN + AUDIO');
+    check('H2-30: a null list on a stale tile is Unavailable, with the tile’s error', ['Watching', 'Top 5'].every((l) => part(u, l) === 'Unavailablemock: TMDB timed out'), part(u, 'Watching'));
+    check('  an empty list with no error is not called failed', !/Unavailable/.test(part(u, 'Podcasts')), part(u, 'Podcasts'));
+  }
+  {
+    // H2-54: the audiobook list is rebuilt hourly while a series fails; its week is what makes it new.
+    const at = (mins, week) => { const e = ENT(); e.listening = { ...e.listening, updated_at: ago(mins), ...(week ? { week_of: week } : {}) }; return T(e); };
+    const NAME = 'Coming up in your series';
+    const isNew = async (e, store) => { const v = await draw({ e, store }); return dots(await v.open()).length ? dots(v.sheet).includes(NAME) : false; };
+    const store = storage([]);
+    const first = await draw({ e: at(65, '2026-12-28'), store });
+    const sheet = await first.open();
+    first.tab(sheet, 'LATEST');
+    check('H2-54: the list is new at first', dots(sheet).includes(NAME));
+    click(sheet, sheet.querySelectorAll('button').find((n) => /MARK ALL SEEN/.test(txt(n))));
+    check('H2-54: rebuilt in the same week, it is not new again', !(await isNew(at(5, '2026-12-28'), store)));
+    check('  a new week is', await isNew(at(5, '2027-01-04'), store));
   }
 
   // ------------------------------------------------------------------ unread first
@@ -525,6 +552,7 @@ const SIX = () => [story('a', 10), story('b', 20), story('c', 30), story('d', 40
     const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     const SRC = strip(read('docs', 'tiles', 'newsstand.js'));
     const ENTSRC = strip(read('docs', 'tiles', 'entertainment.js'));
+    check('H2-61: entertainment.js holds no raw NUL byte', !read('docs', 'tiles', 'entertainment.js').includes('\0'));
     check('DL15: the ranker is reached through actions.top only', !/fetch\(|XMLHttp|\/api\/|https?:/.test(SRC + ENTSRC) && (SRC.match(/actions\.top\b/g) || []).length === 2);
     check('rule 7: no clock and no parse in the module', !/new Date|Date\.(parse|now)|Intl\./.test(SRC));
     check('rule 7: entertainment.js neither', !/new Date|Date\.(parse|now)|Intl\./.test(ENTSRC));

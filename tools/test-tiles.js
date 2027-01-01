@@ -3556,12 +3556,12 @@ async function main() {
         const byUrl = [find({ item_id: null, url: 'https://example.com/mock/pc/u' }), find({ item_id: null, url: null })];
         check('no item_id: the url is the key; neither, and it is never unseen', pill(board(store([]), byUrl)) === '1 NEW');
 
-        const long = store(Array.from({ length: 260 }, (_, i) => `old${i}`));
+        const long = store(Array.from({ length: 2060 }, (_, i) => `old${i}`));
         const trim = board(long);
         const trimSheet = trim.tap();
         show(trimSheet.querySelectorAll('.pc-row')[0], 1);
         trim.pnl.close();
-        check('the trim: what is in the snapshot plus the newest 200', long.keys().length === 201 && long.keys()[0] === 'old60' && long.keys()[200] === 'b1', `${long.keys().length} ${long.keys()[0]}`);
+        check('the trim: what is in the snapshot plus the newest 2,000 (H2-53)', long.keys().length === 2001 && long.keys()[0] === 'old60' && long.keys()[2000] === 'b1', `${long.keys().length} ${long.keys()[0]}`);
 
         const boom = () => { throw new Error('blocked'); };
         for (const [label, st] of [['reads throw', { getItem: boom, setItem: boom }], ['writes throw', { getItem: () => null, setItem: boom }], ['there is none', undefined]]) {
@@ -3604,6 +3604,20 @@ async function main() {
         const press = (btn) => { const seenEvt = { prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } }; btn.listeners.click[0](seenEvt); return seenEvt; };
         const foot = (v) => v.root.querySelectorAll('.tile-foot').map((n) => n.textContent)[0] || '';
 
+        {
+          // H2-52: how old the engine's bid is, in Central, and only for an instant it sent.
+          const aged = board(both([]), [
+            { ...AUCTIONS[1], bid_at: '2027-01-02T01:48:00Z' },
+            { ...AUCTIONS[2], bid_at: '2027-01-01T19:48' },
+            AUCTIONS[3],
+            { ...AUCTIONS[0], bid_at: '2027-01-02T01:48:00Z' },
+          ]);
+          const agedRows = aged.tap().querySelectorAll('.pc-row').map((r) => r.querySelector('.pc-foot-line'));
+          check('H2-52: an auction prints its bid, then `as of` and the Central time', /^3 bids·as of 7:48 PM/.test(agedRows[0].textContent), agedRows[0].textContent);
+          check('  in the readout style', agedRows[0].querySelectorAll('.readout').map((n) => n.textContent).join() === 'as of 7:48 PM');
+          check('  no stamp, one with no offset, or not an auction: no age', agedRows.slice(1).every((n) => !/as of/.test(n.textContent)));
+          aged.pnl.close();
+        }
         const none = both(['f1', 'a1']);
         const t = board(none, AUCTIONS);
         const tSheet = t.tap();
@@ -4319,15 +4333,15 @@ async function main() {
     const foot = sheet.querySelectorAll('.tile-foot')[0].textContent;
     check('the footer says settled rows only', /^settled rows only/.test(foot), foot);
     check('and counts the voids', /voids 3/.test(foot));
-    check('the reconcile line appears when the gap is open', /rows 33-33 \+4\.34u/.test(foot) && /Bookie ledger 35-33 \+5\.24u/.test(foot), foot);
+    check('the reconcile line appears when the gap is open', /rows 33-33 \+4\.34u/.test(foot) && /Bet-Log 35-33 \+5\.24u/.test(foot), foot);
     check('and vanishes when it is closed', (() => {
       const r = openLedger({ ...FULL, reconcile: { ...FULL.reconcile, gap_u: 0 } });
       const f = r.sheet.querySelectorAll('.tile-foot')[0].textContent;
-      return /settled rows only/.test(f) && !/Bookie ledger/.test(f);
+      return /settled rows only/.test(f) && !/Bet-Log/.test(f);
     })());
     check('a missing reconcile block is not a gap', (() => {
       const r = openLedger({ ...FULL, reconcile: null });
-      return !/Bookie ledger/.test(r.sheet.querySelectorAll('.tile-foot')[0].textContent);
+      return !/Bet-Log/.test(r.sheet.querySelectorAll('.tile-foot')[0].textContent);
     })());
     // The wording rule, in reverse. `bets_live` must say "lean, not
     // settlement" under every board; this tile must NOT, because nothing on
@@ -4349,7 +4363,7 @@ async function main() {
     check('hides dogs vs favorites', !/Dogs vs/.test(textOf(thin.sheet)));
     check('hides the receipts', !/Receipts/.test(textOf(thin.sheet)));
     check('and says so once rather than showing four empty frames', /Nothing settled yet/.test(textOf(thin.sheet)));
-    check('its footer keeps the voids and drops the reconcile', /voids 0/.test(textOf(thin.sheet)) && !/Bookie ledger/.test(textOf(thin.sheet)));
+    check('its footer keeps the voids and drops the reconcile', /voids 0/.test(textOf(thin.sheet)) && !/Bet-Log/.test(textOf(thin.sheet)));
     check('nothing on the thin face reads as a bug', !/undefined|NaN|Invalid Date/.test(`${textOf(thin.root)} ${textOf(thin.sheet)}`));
 
     // -- degradation ----------------------------------------------------------

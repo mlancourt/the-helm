@@ -404,8 +404,7 @@ function readDays(data, tickets) {
   return days.every((d) => d && typeof d === 'object' && typeof d.date === 'string') ? days : null;
 }
 
-function headerStats(data, grades, games, days, today) {
-  const tickets = arr(data.tickets);
+function headerStats(data, tickets, grades, games, days, today) {
   return el('div', { cls: 'bets-stats' }, [
     // B9: the score is a plain number. No colour, no drawdown, no comment —
     // the Bookie's charter says scoreboard, not a leash, and so does this tile.
@@ -1696,8 +1695,10 @@ export function render(el_, tile, ctx) {
   headReadout(ctx && ctx.readout, ctx && ctx.live, tickets, slates);
 
   const today = ctToday();
-  const days = readDays(data, tickets);
-  el_.appendChild(headerStats(data, grades, games, days, today));
+  // H2-33: tickets that failed are not an empty book, so no cell sums them to zero.
+  const failed = !!tile && tile.status === 'error' && !tickets.length;
+  const days = failed ? null : readDays(data, tickets);
+  el_.appendChild(headerStats(data, tickets, failed ? null : grades, games, days, today));
   const pulse = pulseStamp(ctx && ctx.live);
   if (pulse) el_.appendChild(pulse);
   const link = ledgerLink(laneOf(ctx, 'bets_ledger'), actions.openPanel);
@@ -1716,7 +1717,7 @@ export function render(el_, tile, ctx) {
 
   el_.appendChild(secHead('OPEN TICKETS'));
   if (!tickets.length) {
-    el_.appendChild(empty('No open tickets.'));
+    el_.appendChild(empty(failed ? 'Tickets unavailable' : 'No open tickets.'));
     rememberStates(tickets, grades);
     drawBoard(el_, slates, boardTile);
     return stopStamp;
